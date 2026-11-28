@@ -5,12 +5,14 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 ## Unreleased
 
 ### Features
-- **inspector:** new package `@cslug/inspector`, a development-only recorder (guide 27). It runs only with
+- **inspector:** new package `@cslug/inspector`, a development-only recorder and dashboard (guide 27). It runs only with
   `APP_ENV=development` and does nothing in any other environment. It records requests, exceptions, queries, log
   lines, events, jobs, scheduled runs, mail, notifications, cache operations, outgoing `fetch` calls, views and AI
   runs, each with the request or job it belongs to, redacted, in `.cslug/inspector.sqlite` (shared by the
   processes of `cslug dev`). `cslug inspector:clear`, `cslug inspector:prune`. `cslug add inspector` lists the
-  provider first.
+  provider first. The dashboard at `/_inspector` (no build step, every preset): entries by kind, live updates,
+  filters, each request with everything it caused, job → dispatching request, mail previews in a sandboxed frame,
+  copy as cURL, pause and clear.
 - **http:** while something observes `Instrumentation`, a request's payload is reported even when the action never
   read it.
 - **core:** `Instrumentation`: packages report what they do, in full, for development tools (`observe(fn)`,

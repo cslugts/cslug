@@ -8,12 +8,16 @@ import {
   parseDuration,
   ServiceProvider,
 } from '@cslug/core'
+import { Router } from '@cslug/http'
 import { Recorder } from './recorder'
+import { inspectorRoutes } from './routes'
 import { InspectorStore } from './store'
 
 export type InspectorConfig = {
   /** Only ever on with `APP_ENV=development`; false turns it off there too. */
   enabled?: boolean
+  /** Where the dashboard is served (default `/_inspector`). */
+  path?: string
   /** The SQLite file, relative to the app (default `.cslug/inspector.sqlite`, git-ignored). */
   file?: string
   /** The kinds to record (default: all). */
@@ -78,14 +82,16 @@ export class InspectorProvider extends ServiceProvider {
     pruneStore(this.app, this.store)
     this.pruner = setInterval(() => this.store && pruneStore(this.app, this.store), HOUR)
     this.pruner.unref?.()
+    const path = c.path ?? '/_inspector'
     this.recorder = new Recorder(this.app, this.store, {
       watch: c.watch,
-      ignorePaths: c.ignore?.paths,
+      ignorePaths: [path, ...(c.ignore?.paths ?? [])],
       redact: c.redact,
       slowQueryMs: c.slowQueryMs,
       slowRequestMs: c.slowRequestMs,
     })
     this.recorder.start()
+    if (this.app.has(Router)) inspectorRoutes(this.app.resolve(Router), () => this.store ?? openStore(this.app), path)
   }
 
   shutdown() {

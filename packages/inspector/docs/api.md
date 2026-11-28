@@ -2,7 +2,7 @@
 
 ```ts
 import { InspectorProvider, InspectorStore, Recorder, inspectorEnabled, openStore, pruneStore, redact,
-  describeEntry, IGNORED_PATHS, type Entry, type EntryQuery, type InspectorConfig } from '@cslug/inspector'
+  describeEntry, inspectorRoutes, IGNORED_PATHS, KINDS, MUTATION_HEADER, type Entry, type EntryQuery, type InspectorConfig } from '@cslug/inspector'
 ```
 
 | | |
@@ -16,3 +16,6 @@ import { InspectorProvider, InspectorStore, Recorder, inspectorEnabled, openStor
 | `redact(value, fragments?)` | The JSON-safe, redacted copy entries store |
 | `describeEntry(kind, data, options)` | `{ summary, tags }` for lists and filters (`status:2xx`, `slow`, `failed`, `hit`, `miss`, a log level, a job status) |
 | `IGNORED_PATHS` | Paths never recorded |
+| `inspectorRoutes(router, store, path)` | The dashboard and its API (docs/README.md) |
+| `KINDS` | Every kind, in the sidebar's order |
+| `MUTATION_HEADER` | `x-cslug-inspector`: required (`1`) on clear and pause |

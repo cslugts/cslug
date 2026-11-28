@@ -6,6 +6,7 @@ import { defineConfig } from '@cslug/core'
  */
 export default defineConfig({
   enabled: true, // false: off in development too
+  path: '/_inspector', // the dashboard
   keep: '24h', // older entries are deleted (and beyond maxEntries)
   maxEntries: 20_000,
   ignore: { paths: [] }, // request paths not recorded, with what they did: '/assets', '/api/*/ping'

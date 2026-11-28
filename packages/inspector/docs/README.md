@@ -28,6 +28,22 @@ in batches every 250 ms, so a request never waits on the file.
 Not recorded: `/_inspector`, `/__cslug/live`, `/health/`, `/favicon.ico` and `inspector.ignore.paths`, with
 everything those requests did; static files; kinds missing from `inspector.watch`.
 
+## Dashboard
+
+`inspectorRoutes()`, registered at boot under `inspector.path` (default `/_inspector`), outside the web group (no
+session, no CSRF):
+
+| Route | |
+|---|---|
+| `GET /_inspector` | The page (`ui/index.html`, with the base path written in), `app.js`, `app.css`: vanilla JS, no build; its own `Content-Security-Policy` (`'self'` only) |
+| `GET /_inspector/api/entries?kind&tag&q&before&batch&limit` | `{ entries (summaries, no data), counts, paused }` |
+| `GET /_inspector/api/entries/:id` | `{ entry, related (its batch and the jobs it dispatched), origin (the request that dispatched a job) }` |
+| `GET /_inspector/api/entries/:id/mail` | The mail's HTML: `default-src 'none'` with inline styles, `X-Frame-Options: SAMEORIGIN`, shown in a sandboxed iframe |
+| `DELETE /_inspector/api/entries` | Clear (needs `X-Cslug-Inspector: 1`) |
+| `POST /_inspector/api/pause` `{ paused }` | Pause or resume every process (needs `X-Cslug-Inspector: 1`) |
+
+The client builds every node with `textContent`: recorded data is never parsed as HTML outside the mail frame.
+
 ## Storage
 
 `InspectorStore`: SQLite (`bun:sqlite`) at `inspector.file` (default `.cslug/inspector.sqlite`, git-ignored), WAL
@@ -41,6 +57,7 @@ stops writing.
 | Key | Default | |
 |---|---|---|
 | `enabled` | `true` | `false`: off in development too |
+| `path` | `/_inspector` | Where the dashboard is served (also never recorded) |
 | `file` | `.cslug/inspector.sqlite` | Relative to the app |
 | `watch` | every kind | The kinds to record |
 | `ignore.paths` | `[]` | Prefixes (`/assets`) or globs (`/api/*/ping`, `/files/**`) |
