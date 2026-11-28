@@ -4,6 +4,7 @@ import {
   currentApp,
   currentContext,
   type Duration,
+  Instrumentation,
   parseDuration,
   resolve,
   Tracer,
@@ -121,6 +122,21 @@ export class PendingDispatch implements PromiseLike<string | null> {
       options.uniqueFor = this.uniqueFor + Math.max(0, options.runAt - resolve(Clock).now().getTime())
 
     const tx = currentContext()?.tx as TransactionHooks | undefined
+    const app = currentContext()?.app ?? currentApp()
+    if (app.has(Instrumentation))
+      app.resolve(Instrumentation).report('job', () => ({
+        status: 'dispatched',
+        id: envelope.id,
+        name: envelope.name,
+        queue: envelope.queue,
+        payload: envelope.payload,
+        tries: envelope.tries,
+        priority: envelope.priority,
+        unique: envelope.unique,
+        runAt: options.runAt,
+        afterCommit: !this.now && !!tx && typeof tx.afterCommit === 'function',
+        durable: this.isDurable,
+      }))
     if (this.isDurable && tx && typeof tx.afterCommit === 'function') {
       if (!currentApp().has(Outbox))
         throw new CslugError(

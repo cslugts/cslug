@@ -1,5 +1,14 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
-import { Application, BasicMetrics, BasicTracer, Metrics, runInContext, Tracer } from '@cslug/core'
+import {
+  Application,
+  BasicMetrics,
+  BasicTracer,
+  Instrumentation,
+  Metrics,
+  type Observation,
+  runInContext,
+  Tracer,
+} from '@cslug/core'
 import { type Database, querySummary, sql } from '../src'
 import { describeDb, testDatabase } from './support'
 
@@ -41,5 +50,24 @@ describeDb('database tracing', () => {
     const histogram = (await metrics.collect()).find((p) => p.name === 'db.client.operation.duration')
     expect(histogram).toMatchObject({ type: 'histogram', count: 2 })
     await app.shutdown()
+  })
+
+  test('Instrumentation: every query with its SQL, params, duration and row count (failed ones too)', async () => {
+    const app = new Application()
+    await app.start()
+    const seen: Observation[] = []
+    app.resolve(Instrumentation).observe((o) => seen.push(o))
+    await runInContext({ app, scope: app.createScope(), requestId: 'r1' }, async () => {
+      await db.value(sql`select ${'value'}::text as v`)
+      await db.transaction((tx) => tx.exec(sql`select 1`))
+      await expect(db.exec(sql`select * from missing_table`)).rejects.toThrow()
+    })
+    expect(seen.map((o) => [o.kind, o.requestId, o.data.sql, o.data.params, o.data.rows, o.data.transaction])).toEqual([
+      ['query', 'r1', 'select $1::text as v', ['value'], 1, false],
+      ['query', 'r1', 'select 1', [], 1, true],
+      ['query', 'r1', 'select * from missing_table', [], undefined, false],
+    ])
+    expect(seen[2]?.data.error).toContain('missing_table')
+    expect(seen[0]?.data.ms).toBeNumber()
   })
 })

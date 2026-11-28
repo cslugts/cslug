@@ -109,6 +109,12 @@ export {
 } from './i18n'
 export { inject, type Lifetime } from './inject'
 export {
+  Instrumentation,
+  type Observation,
+  type ObservationBatch,
+  type ObservationKind,
+} from './instrumentation'
+export {
   DEFAULT_REDACT,
   type LogFields,
   type LogFormat,

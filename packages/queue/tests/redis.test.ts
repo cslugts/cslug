@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { join } from 'node:path'
-import { type Application, runInContext } from '@cslug/core'
+import { type Application, Instrumentation, type Observation, runInContext } from '@cslug/core'
 import { Queue, QueueHealthCommand, QueueStatsCommand, RedisQueue, Workers } from '../src'
 import {
   cleanRedis,
@@ -40,6 +40,33 @@ describe.skipIf(!REDIS_URL)('the queue on Redis Streams (guide 11)', () => {
   const work = (...queues: string[]) =>
     app.resolve(Workers).start((queues.length ? queues : ['default']).map((name) => ({ name, concurrency: 3 })))
   const queue = () => app.resolve(RedisQueue)
+
+  test("Instrumentation: processed, retrying and failed runs, in the job's batch with the dispatching request", async () => {
+    const seen: Observation[] = []
+    const off = app
+      .resolve(Instrumentation)
+      .observe((o) => o.kind === 'job' && o.data.status !== 'dispatched' && seen.push(o))
+    await work()
+    await runInContext({ app, scope: app.createScope(), requestId: 'req-1' }, async () => {
+      await RecordJob.dispatch({ n: 1 })
+      await FailingJob.dispatch({ n: 2 })
+    })
+    await until(() => seen.length === 4, 3000, 'four job runs')
+    off()
+    const record = seen.find((o) => o.data.name === 'RecordJob')
+    expect(record).toMatchObject({ requestId: `job:${record?.jobId}`, originRequestId: 'req-1' })
+    expect(record?.data).toMatchObject({ status: 'processed', queue: 'default', attempt: 1, payload: { n: 1 } })
+    const failing = seen
+      .filter((o) => o.data.name === 'FailingJob')
+      .map((o) => [o.data.status, o.data.attempt, o.data.error])
+    expect(failing).toEqual([
+      ['retrying', 1, 'boom 2'],
+      ['retrying', 2, 'boom 2'],
+      ['failed', 3, 'boom 2'],
+    ])
+    await until(async () => (await queue().failed()).length === 1)
+    for (const f of await queue().failed()) await queue().forget(f.envelope.id)
+  })
 
   test('a dispatched job runs in a worker, payload intact (bigint, Date); the stream is emptied', async () => {
     await work()

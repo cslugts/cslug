@@ -1,4 +1,13 @@
-import { type Context, currentContext, Logger, Metrics, runInContext, Tracer, type TransactionHooks } from '@cslug/core'
+import {
+  type Context,
+  currentContext,
+  Instrumentation,
+  Logger,
+  Metrics,
+  runInContext,
+  Tracer,
+  type TransactionHooks,
+} from '@cslug/core'
 import { SQL } from 'bun'
 import { isRetryable, RowCountError, toQueryError } from './errors'
 import { SqlFragment } from './sql'
@@ -50,10 +59,14 @@ export function querySummary(text: string): { operation: string; summary: string
 }
 
 /** The app's tracer and metrics, when the query runs in a context (no-op ones unless @cslug/telemetry is set up). */
-function telemetry(): { tracer: Tracer; metrics: Metrics } | undefined {
+function telemetry(): { tracer: Tracer; metrics: Metrics; instrumentation?: Instrumentation } | undefined {
   const app = currentContext()?.app
   if (!app || typeof app.has !== 'function' || !app.has(Tracer)) return undefined
-  return { tracer: app.resolve(Tracer), metrics: app.resolve(Metrics) }
+  return {
+    tracer: app.resolve(Tracer),
+    metrics: app.resolve(Metrics),
+    instrumentation: app.has(Instrumentation) ? app.resolve(Instrumentation) : undefined,
+  }
 }
 
 /** Query methods shared by the database and a transaction handle. */
@@ -106,8 +119,10 @@ export abstract class Queryable {
     const traced = t?.tracer.enabled || t?.metrics.enabled
     const { operation, summary } = traced ? querySummary(text) : { operation: '', summary: '' }
     const exec = () => this.driver().unsafe(text, params)
+    let rows: number | undefined
+    let failure: unknown
     try {
-      return await (t?.tracer.enabled
+      const result = await (t?.tracer.enabled
         ? t.tracer.span(
             summary,
             {
@@ -121,10 +136,21 @@ export abstract class Queryable {
             exec,
           )
         : exec())
+      rows = Number(result.count ?? result.length)
+      return result
     } catch (error) {
-      throw toQueryError(error, text)
+      failure = toQueryError(error, text)
+      throw failure
     } finally {
       const ms = performance.now() - started
+      t?.instrumentation?.report('query', () => ({
+        sql: text,
+        params,
+        ms: Math.round(ms * 100) / 100,
+        rows,
+        transaction: this instanceof Transaction,
+        error: failure instanceof Error ? failure.message : undefined,
+      }))
       if (t?.metrics.enabled)
         t.metrics.record('db.client.operation.duration', ms / 1000, {
           'db.system.name': 'postgresql',

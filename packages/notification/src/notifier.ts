@@ -4,6 +4,7 @@ import {
   type Class,
   CslugError,
   currentLocale,
+  Instrumentation,
   type Logger,
   withLocale,
 } from '@cslug/core'
@@ -95,14 +96,16 @@ export class Notifier {
       const message = await withLocale(route.locale ?? currentLocale(), async () =>
         notification.messageFor(channel, route),
       )
-      await this.deliver({
+      const delivery: Delivery = {
         id: Bun.randomUUIDv7(),
         recipientId: route.id,
         type: notification.type,
         channel,
         to: route,
         message,
-      })
+      }
+      this.observe(delivery, 'sending')
+      await this.deliver(delivery)
     }
   }
 
@@ -137,6 +140,20 @@ export class Notifier {
     await this.store?.record({ ...delivery, message: null }, queued ? 'queued' : 'sent') // the mail job reports itself
   }
 
+  private observe(delivery: Delivery, status: string, error?: unknown): void {
+    this.app.resolve(Instrumentation).report('notification', () => ({
+      status,
+      id: delivery.id,
+      type: delivery.type,
+      channel: delivery.channel,
+      recipientId: delivery.recipientId,
+      to: delivery.to,
+      // a mail channel's Mailable is reported by @cslug/mail once rendered
+      message: delivery.channel === 'mail' ? undefined : delivery.message,
+      error: error instanceof Error ? error.message : error === undefined ? undefined : String(error),
+    }))
+  }
+
   /** Deliver on a channel (the job, or after COMMIT without a queue) and record the outcome. */
   async run(delivery: Delivery): Promise<void> {
     try {
@@ -144,7 +161,9 @@ export class Notifier {
       await channel.send(delivery.to, delivery.message, delivery)
       await this.store?.mark(delivery.id, channel.manual ? 'manual' : 'sent')
       this.log.info('notification.sent', { id: delivery.id, channel: delivery.channel, type: delivery.type })
+      this.observe(delivery, channel.manual ? 'manual' : 'sent')
     } catch (error) {
+      this.observe(delivery, 'failed', error)
       await this.store?.mark(delivery.id, 'failed', error instanceof Error ? error.message : String(error))
       this.log.error('notification.failed', { id: delivery.id, channel: delivery.channel, error })
       throw error

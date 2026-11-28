@@ -4,6 +4,7 @@ import {
   Clock,
   CslugError,
   currentContext,
+  Instrumentation,
   type Logger,
   resolve,
   runInContext,
@@ -208,6 +209,16 @@ export class Ai {
     const id = Bun.randomUUIDv7()
     const clock = this.app.resolve(Clock)
     const startedAt = clock.now()
+    const observe = (rest: Record<string, unknown>) =>
+      this.app.resolve(Instrumentation).report('ai', () => ({
+        id,
+        agent: agent.constructor.name,
+        model: this.config.models?.[agent.model] ?? agent.model,
+        conversationId: meta.conversationId,
+        streaming,
+        ms: clock.now().getTime() - startedAt.getTime(),
+        ...rest,
+      }))
     const record = async (rest: Pick<RunRecord, 'status' | 'steps' | 'usage' | 'costUsd' | 'error'>) => {
       if (!this.recorder) return
       const userId = currentContext()?.userId
@@ -227,12 +238,14 @@ export class Ai {
         if (event.type === 'result') {
           const { steps, usage, costUsd } = event.result
           await record({ status: 'completed', steps, usage: { ...NO_USAGE, ...usage }, costUsd })
+          observe({ status: 'completed', steps, usage, costUsd, messages: event.result.messages })
         }
         yield event
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       await record({ status: 'failed', steps: 0, usage: NO_USAGE, costUsd: undefined, error: message })
+      observe({ status: 'failed', error: message })
       throw error
     }
   }

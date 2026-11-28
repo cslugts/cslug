@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { Application, Clock, CslugError, FakeClock, Logger } from '@cslug/core'
+import { Application, Clock, CslugError, FakeClock, Instrumentation, Logger, type Observation } from '@cslug/core'
 import { buildSchedule, Cron, defineSchedule, localTime, Queue, QueueFake, type ScheduleEntry, Scheduler } from '../src'
 import { NoPayloadJob, RecordJob } from './support'
 
@@ -182,4 +182,18 @@ describe('defineSchedule (guide 12)', () => {
     await Promise.all([s.runDue(), s.runDue()])
     expect(ran).toEqual(['once'])
   })
+})
+
+test('Instrumentation: each scheduled run is reported with its status', async () => {
+  const s = scheduler((s) => {
+    s.call('cleanup', () => {}).everyMinute()
+    s.job(RecordJob, { n: 1 }).everyMinute()
+  })
+  const seen: Observation[] = []
+  app.resolve(Instrumentation).observe((o) => o.kind === 'schedule' && seen.push(o))
+  await s.runDue(minutes('2027-05-15T05:00:00Z'))
+  expect(seen.map((o) => [o.requestId, o.data.name, o.data.status])).toEqual([
+    ['schedule:cleanup', 'cleanup', 'ok'],
+    ['schedule:record', 'record', 'dispatched'],
+  ])
 })

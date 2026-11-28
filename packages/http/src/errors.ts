@@ -1,4 +1,4 @@
-import { AppError, type Application, Logger, t, validationTranslator } from '@cslug/core'
+import { AppError, type Application, Instrumentation, Logger, t, validationTranslator } from '@cslug/core'
 import { ValidationError } from '@cslug/validation'
 import type { HttpContext } from './context'
 import { isResponsable, json } from './responses'
@@ -171,6 +171,20 @@ export class ExceptionHandler {
       }
     }
     const matched = this.matching(error, status)
+    this.app.resolve(Instrumentation).report('exception', () => {
+      const e = error instanceof Error ? error : undefined
+      return {
+        class: e?.constructor.name ?? typeof error,
+        message: e?.message ?? String(error),
+        code: (error as { code?: unknown })?.code,
+        status,
+        stack: e?.stack,
+        cause: e?.cause instanceof Error ? { class: e.cause.constructor.name, message: e.cause.message } : undefined,
+        handlers: matched.map((h) => h.name),
+        method: ctx.request.method,
+        path: ctx.request.path,
+      }
+    })
     const handlers: (ErrorHandler & ErrorHandlerHooks)[] = []
     for (const cls of matched) {
       try {

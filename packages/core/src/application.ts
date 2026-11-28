@@ -18,6 +18,7 @@ import { Encrypter, parseKeys } from './encrypter'
 import { ProviderError } from './errors'
 import { EventBus, loadListeners } from './events'
 import { type I18nConfig, Translator } from './i18n'
+import { Instrumentation } from './instrumentation'
 import { Logger, type LoggerOptions } from './logger'
 import { dependenciesOf, type ProviderClass, type ProviderHooks, type ServiceProvider } from './provider'
 import { Metrics, NoopMetrics, NoopTracer, Tracer } from './telemetry'
@@ -73,6 +74,7 @@ export class Application extends Container {
     // no-op until @cslug/telemetry binds real ones
     this.singleton(Tracer, () => new NoopTracer())
     this.singleton(Metrics, () => new NoopMetrics())
+    this.singleton(Instrumentation, () => new Instrumentation())
     this.singleton(Lock, () => new MemoryLock())
     this.singleton(RateLimiter, () => new MemoryRateLimiter())
     this.singleton(SessionStore, () => new MemorySessionStore())

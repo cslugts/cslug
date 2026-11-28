@@ -1,4 +1,4 @@
-import { type Application, Clock, Lock, type Logger, resolve, runInContext } from '@cslug/core'
+import { type Application, Clock, Instrumentation, Lock, type Logger, resolve, runInContext } from '@cslug/core'
 import type { Redis } from '@cslug/redis'
 import { decode, encode } from '@cslug/redis'
 import { localTime } from './cron'
@@ -98,6 +98,18 @@ export class Scheduler {
     run.finishedAt = this.now()
     if (run.status !== 'failed')
       this.log.info(`schedule.${run.status}`, { entry: entry.name, tick: tick.toISOString() })
+    this.app.resolve(Instrumentation).report(
+      'schedule',
+      () => ({
+        name: entry.name,
+        status: run.status,
+        scheduledFor: tick.toISOString(),
+        ms: (run.finishedAt as Date).getTime() - run.startedAt.getTime(),
+        job: entry.job ? (entry.job as { name?: string }).name : undefined,
+        error: run.error,
+      }),
+      { requestId: `schedule:${entry.name}` },
+    )
     await this.record(run)
     return run
   }

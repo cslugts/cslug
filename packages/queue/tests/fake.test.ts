@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { Application, EventBus, Logger } from '@cslug/core'
+import { Application, EventBus, Instrumentation, Logger, type Observation } from '@cslug/core'
 import { testApp } from '@cslug/testing'
 import { ValidationError } from '@cslug/validation'
 import { backoffDelay, Job, parseRead, Queue, QueuedListenerJob } from '../src'
@@ -133,4 +133,21 @@ describe('chains and batches (guide 11) with the fake', () => {
     await RecordJob.dispatch({ n: 1 }).durable()
     t.queue?.assertPushed(RecordJob)
   })
+})
+
+test('Instrumentation: a dispatch is reported with its job, queue, payload and options', async () => {
+  const seen: Observation[] = []
+  const off = t.resolve(Instrumentation).observe((o) => seen.push(o))
+  const id = await RecordJob.dispatch({ n: 9 }).onQueue('urgent').priority(2)
+  off()
+  expect(seen.map((o) => o.data)).toEqual([
+    expect.objectContaining({
+      status: 'dispatched',
+      id,
+      name: 'RecordJob',
+      queue: 'urgent',
+      payload: { n: 9 },
+      priority: 2,
+    }),
+  ])
 })
