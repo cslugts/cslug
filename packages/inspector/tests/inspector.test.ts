@@ -58,7 +58,7 @@ async function inspectorApp(env: string | undefined, inspector: Record<string, u
     r.get('/missing', () => {
       throw new NotFoundError('booking')
     })
-    r.get('/_inspector/api/entries', (ctx) => {
+    r.get('/_inspector/own', (ctx) => {
       ctx.log.info('own traffic')
       return []
     })
@@ -126,7 +126,7 @@ describe('recording (development)', () => {
   test("exceptions are recorded; the inspector's own paths and health checks are not, nor their logs", async () => {
     const { call, flushed } = await inspectorApp('development')
     await call('/missing')
-    await call('/_inspector/api/entries')
+    await call('/_inspector/own')
     await call('/health/live')
     const store = await flushed()
     const exception = store.list({ kind: 'exception' })

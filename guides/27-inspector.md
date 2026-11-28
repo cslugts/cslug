@@ -40,6 +40,30 @@ Entries go to `.cslug/inspector.sqlite` (git-ignored), never to your database. `
 workers and the scheduler as separate processes; they all write to that file, and entries survive the restarts
 `cslug dev` does when a file changes.
 
+## The dashboard
+
+Open **`/_inspector`** while `cslug dev` runs (for example `http://localhost:3000/_inspector`).
+
+- The sidebar lists the kinds with their counts; the list updates every 2 seconds while the tab is visible.
+- Type in the filter box to search the summaries; click a tag (`slow`, `status:5xx`, `miss`…) to filter by it.
+  "Older entries" loads the next page.
+- Click an entry to open it. A request shows its headers, payload, response headers and body, then **what it did**:
+  its log lines, queries, events, cache calls, outgoing HTTP calls, mail and the jobs it dispatched, in order, with
+  their offset in milliseconds. A job links back to the request that dispatched it. "As a list" shows the whole
+  batch.
+- A query shows its SQL (with a copy button) and parameters; an exception its stack; a mail its recipients, a
+  preview of the HTML (in a sandboxed frame: no scripts run) and the text part.
+- "Copy as cURL" replays a request from a terminal (redacted headers are left out).
+- **Pause** stops recording in every process (web, workers, scheduler) until you resume; **Clear** deletes every
+  entry.
+
+The page needs no build step and works in every preset, API-only apps included. It sends its own
+`Content-Security-Policy` (its own files only), so your app's CSP does not apply to it. Clear and pause need an
+`X-Cslug-Inspector: 1` header, which a page on another site cannot send without a CORS preflight.
+
+Change the path with `path` in `config/inspector.ts`. Like everything else here, the dashboard exists only in
+development: in any other environment `/_inspector` is a 404.
+
 ## What is recorded
 
 | Kind | What | From |
@@ -62,7 +86,7 @@ A job's entries belong to the job (`job:<id>`) and point back to the request tha
 in the worker process. Entries are tagged for filtering: `status:2xx`…`status:5xx`, `slow` (queries over
 `slowQueryMs`, requests over `slowRequestMs`), `failed`, `hit` / `miss`, a log level, a job status.
 
-Not recorded: the inspector's own paths (`/_inspector`), the live-reload stream, `/health/*`, static files, and
+Not recorded: the dashboard's own requests (`/_inspector`, or your `path`), the live-reload stream, `/health/*`, static files, and
 paths in `ignore.paths`, along with everything those requests did.
 
 ## Configuration
@@ -73,6 +97,7 @@ import { defineConfig } from '@cslug/core'
 
 export default defineConfig({
   enabled: true, // false: off in development too
+  path: '/_inspector', // where the dashboard is served
   keep: '24h', // older entries are deleted
   maxEntries: 20_000,
   watch: ['request', 'exception', 'query', 'log', 'job', 'mail'], // default: every kind
@@ -126,7 +151,8 @@ report is one boolean check. In development the inspector listens, redacts, and 
 
 ```ts
 import { InspectorProvider, InspectorStore, Recorder, inspectorEnabled, openStore, pruneStore, redact,
-  describeEntry, IGNORED_PATHS, type Entry, type EntryQuery, type InspectorConfig } from '@cslug/inspector'
+  describeEntry, inspectorRoutes, IGNORED_PATHS, KINDS, MUTATION_HEADER, type Entry, type EntryQuery,
+  type InspectorConfig } from '@cslug/inspector'
 ```
 
 | | |
@@ -136,5 +162,6 @@ import { InspectorProvider, InspectorStore, Recorder, inspectorEnabled, openStor
 | `InspectorStore` | `list({ kind, tag, q, before, batch, limit })`, `get(id)`, `related(batchId)`, `counts()`, `clear()`, `prune()`, `paused` |
 | `Recorder` | Turns `Instrumentation` reports, log lines, cache calls, `fetch` calls and views into entries |
 | `redact(value, fragments?)` | The redacted, JSON-safe copy that entries store |
+| `inspectorRoutes(router, store, path)` | The dashboard and its JSON API (registered by the provider) |
 
 Package docs: [packages/inspector/docs](../packages/inspector/docs/README.md).

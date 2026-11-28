@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Inspector</title>
+    <link rel="stylesheet" href="{{base}}/app.css" />
+    <script type="module" src="{{base}}/app.js"></script>
+  </head>
+  <body data-base="{{base}}">
+    <header class="bar">
+      <a class="brand" href="#/">Inspector</a>
+      <span class="env">development</span>
+      <input id="search" type="search" placeholder="Filter by text…" autocomplete="off" spellcheck="false" />
+      <span id="live" class="live" title="Updates every 2 seconds">live</span>
+      <button id="pause" type="button">Pause</button>
+      <button id="clear" type="button" class="danger">Clear</button>
+    </header>
+    <div class="layout">
+      <nav id="kinds" class="kinds" aria-label="Entry kinds"></nav>
+      <main id="main" class="main" tabindex="-1"></main>
+    </div>
+  </body>
+</html>
