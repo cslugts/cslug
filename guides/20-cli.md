@@ -19,6 +19,7 @@ installed packages: `migrate` exists only with `@cslug/database`, `queue:work` o
 | Webhooks | `webhooks:replay` | webhook |
 | Search | `search:reindex` | search |
 | Security | `audit:prune` | security |
+| Inspector | `inspector:clear`, `inspector:prune` (development only) | inspector |
 | AI | `ai:prompts`, `ai:record`, `ai:eval`, `mcp:serve` | ai |
 | Agents | `mcp:dev`, `agents:sync` | cli |
 | Packages | `add` | cli |
@@ -87,8 +88,8 @@ cslug add queue,mail        # bun add @cslug/queue @cslug/mail (at the CLI's ver
                             # config/mail.ts, routes/schedule.ts, a worker and the scheduler in cslug.config.ts
 ```
 
-Names: `queue`, `mail`, `storage`, `notification`, `webhook`, `search`, `telemetry`, `security`, `workflow`, `ai`,
-`tailwind`. Running it twice changes nothing. A file it cannot edit is reported with what to add by hand; `--no-install`
+Names: `queue`, `mail`, `storage`, `notification`, `webhook`, `search`, `telemetry`, `security`, `workflow`,
+`inspector`, `ai`, `tailwind`. Running it twice changes nothing. A file it cannot edit is reported with what to add by hand; `--no-install`
 only edits files.
 
 ## Writing a command

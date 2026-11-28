@@ -30,11 +30,12 @@ under `bun --watch` with `CSLUG_DEV=1`; islands are hot-updated when `.vue` file
 | `webhook` | `@cslug/webhook` | `WebhookProvider`; `config/webhooks.ts`; then `cslug migrate` |
 | `security` | `@cslug/security` | `SecurityProvider`; `config/security.ts` (CSP, a per-IP limit, IP filter, `security.txt` from `SECURITY_CONTACT`, lockout, audit log); then `cslug migrate` |
 | `workflow` | `@cslug/workflow` | `WorkflowProvider`; then `cslug migrate` (needs `queue`) |
+| `inspector` | `@cslug/inspector` | `InspectorProvider` **first** in the list; `config/inspector.ts` (development only, guide 27) |
 | `ai` | `@cslug/ai` | `AiProvider`; `config/ai.ts` (Anthropic, roles `fast` and `smart`) |
 | `tailwind` | `tailwindcss`, `bun-plugin-tailwind` (dev) | `resources/styles/tailwind.css`, its import in `resources/client.ts`, `assets.tailwind: true` |
 
 `@cslug/*` packages are installed at the CLI's own version (every package of a release shares it). Providers go into
-`bootstrap/providers.ts` before `AppServiceProvider`; config files are written only when missing and listed in
+`bootstrap/providers.ts` before `AppServiceProvider` (the inspector's at the top); config files are written only when missing and listed in
 `config/index.ts`. Running it again changes nothing. When a file does not have the shape `bun create cslug` writes,
 it says what to add by hand. `--no-install` edits the files without running `bun add`.
 

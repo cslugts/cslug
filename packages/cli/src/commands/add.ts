@@ -8,7 +8,8 @@ const STUBS = join(import.meta.dir, '../../stubs/add')
 type Addition = {
   packages: string[]
   dev?: boolean
-  providers?: { from: string; names: string[] }
+  /** `first`: at the top of the list (it boots first and shuts down last), else before AppServiceProvider. */
+  providers?: { from: string; names: string[]; first?: boolean }
   config?: string
   files?: Record<string, string>
   processes?: string
@@ -63,6 +64,12 @@ export const ADDITIONS: Record<string, Addition> = {
     packages: ['@cslug/workflow'],
     providers: { from: '@cslug/workflow', names: ['WorkflowProvider'] },
     next: 'cslug migrate (creates cslug_workflow_runs, _steps and _signals); needs the queue (cslug add queue)',
+  },
+  inspector: {
+    packages: ['@cslug/inspector'],
+    providers: { from: '@cslug/inspector', names: ['InspectorProvider'], first: true },
+    config: 'inspector',
+    next: 'run `cslug dev` with APP_ENV=development and open /_inspector (it never runs in any other environment)',
   },
   ai: {
     packages: ['@cslug/ai'],
@@ -141,7 +148,7 @@ export class AddCommand extends Command {
     return true
   }
 
-  private addProviders({ from, names }: { from: string; names: string[] }) {
+  private addProviders({ from, names, first }: { from: string; names: string[]; first?: boolean }) {
     const missing = names.filter((n) => !this.read('bootstrap/providers.ts')?.includes(n))
     if (!missing.length) return
     const imported = `import { ${missing.join(', ')} } from '${from}'\n`
@@ -149,7 +156,8 @@ export class AddCommand extends Command {
     // before the app's own provider (it may use what the package binds), else at the end of the list
     const entries = missing.map((n) => `  ${n},\n`).join('')
     const text = this.read('bootstrap/providers.ts') ?? ''
-    if (/^ *AppServiceProvider,/m.test(text))
+    if (first) this.edit('bootstrap/providers.ts', /(export const providers = \[\n)/, `$1${entries}`)
+    else if (/^ *AppServiceProvider,/m.test(text))
       this.edit('bootstrap/providers.ts', /^( *AppServiceProvider,)/m, `${entries}$1`)
     else
       this.edit('bootstrap/providers.ts', /(export const providers = \[[\s\S]*?)(\n\])/, `$1\n${entries.trimEnd()}$2`)

@@ -63,6 +63,7 @@ my-app/
 │   └── console.ts                         # closure commands (optional)
 ├── public/                                # static files served as-is; build output in public/build
 ├── storage/                               # local disk, logs (gitignored)
+├── .cslug/                                # dev.log (cslug dev), inspector.sqlite (@cslug/inspector); gitignored
 ├── tests/
 │   ├── feature/                           # HTTP + DB, one file per flow
 │   └── unit/
@@ -111,6 +112,7 @@ bun/
 │   ├── notification/                      # @cslug/notification
 │   ├── storage/                           # @cslug/storage
 │   ├── webhook/                           # @cslug/webhook
+│   ├── inspector/                         # @cslug/inspector (development only)
 │   ├── ai/                                # @cslug/ai
 │   ├── cli/                               # @cslug/cli (the `cslug` binary)
 │   ├── testing/                           # @cslug/testing

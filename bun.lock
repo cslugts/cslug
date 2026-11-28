@@ -6,7 +6,7 @@
       "name": "cslug-monorepo",
       "devDependencies": {
         "@biomejs/biome": "^2.6.9",
-        "@types/bun": "^1.3.14",
+        "@types/bun": "^1.4.5",
         "typescript": "^7.0.2",
       },
     },
@@ -118,6 +118,22 @@
         "@cslug/core": "workspace:*",
         "@cslug/validation": "workspace:*",
       },
+    },
+    "packages/inspector": {
+      "name": "@cslug/inspector",
+      "version": "0.14.0",
+      "devDependencies": {
+        "@cslug/testing": "workspace:*",
+        "@cslug/vue": "workspace:*",
+      },
+      "peerDependencies": {
+        "@cslug/core": "workspace:*",
+        "@cslug/http": "workspace:*",
+        "@cslug/vue": "workspace:*",
+      },
+      "optionalPeers": [
+        "@cslug/vue",
+      ],
     },
     "packages/mail": {
       "name": "@cslug/mail",
@@ -394,6 +410,8 @@
     "@cslug/database": ["@cslug/database@workspace:packages/database"],
 
     "@cslug/http": ["@cslug/http@workspace:packages/http"],
+
+    "@cslug/inspector": ["@cslug/inspector@workspace:packages/inspector"],
 
     "@cslug/mail": ["@cslug/mail@workspace:packages/mail"],
 

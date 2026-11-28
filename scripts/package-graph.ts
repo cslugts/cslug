@@ -97,6 +97,12 @@ export const graph: Record<string, PackageSpec> = {
     requires: ['core', 'database', 'queue'],
     optional: ['security'],
   },
+  inspector: {
+    description:
+      'A development-only dashboard: requests, exceptions, queries, logs, jobs, mail, and what each request caused.',
+    requires: ['core', 'http'],
+    optional: ['vue'],
+  },
   ai: {
     description: 'Agents, tools, structured output, conversations and MCP.',
     requires: ['core', 'validation'],
