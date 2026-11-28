@@ -4,6 +4,11 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+## 0.15.0 (2026-11-29)
+
+`@cslug/inspector`: a development-only recorder and dashboard at `/_inspector`, fed by core's new
+`Instrumentation`.
+
 ### Features
 - **inspector:** new package `@cslug/inspector`, a development-only recorder and dashboard (guide 27). It runs only with
   `APP_ENV=development` and does nothing in any other environment. It records requests, exceptions, queries, log
