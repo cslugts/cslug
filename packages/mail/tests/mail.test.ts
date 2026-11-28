@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { Application, Logger, runInContext } from '@cslug/core'
+import { Application, Instrumentation, Logger, type Observation, runInContext } from '@cslug/core'
 import { testApp } from '@cslug/testing'
 import {
   type ArrayTransport,
@@ -114,6 +114,24 @@ describe('Mailable rendering (guide 14)', () => {
 
 describe('Mailer with a real transport', () => {
   const t = testApp({ create: () => mailApp() })
+
+  test('Instrumentation: a mail is reported rendered (HTML and text), with its recipients and whether it is queued', async () => {
+    const seen: Observation[] = []
+    const off = t.resolve(Instrumentation).observe((o) => seen.push(o))
+    await t.resolve(Mailer).to({ email: 'ada@example.test', name: 'Ada' }).sendNow(TodoDueMail.preview())
+    off()
+    expect(seen.map((o) => o.kind)).toEqual(['mail'])
+    expect(seen[0]?.data).toMatchObject({
+      mailable: 'TodoDueMail',
+      to: [{ address: 'ada@example.test', name: 'Ada' }],
+      subject: '2 todos are due',
+      queued: false,
+      transport: 'ArrayTransport',
+    })
+    expect(String(seen[0]?.data.html)).toContain('<')
+    expect(seen[0]?.data.text).toBeString()
+    ;(t.resolve(Mailer).transport as ArrayTransport).messages.length = 0
+  })
 
   test('queued mail without @cslug/queue is sent after the current task (after COMMIT in a transaction)', async () => {
     const transport = t.resolve(Mailer).transport as ArrayTransport

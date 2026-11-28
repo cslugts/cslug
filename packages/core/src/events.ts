@@ -1,5 +1,6 @@
 import type { Container } from './container'
 import { afterCommit, currentApp, currentContext, runInContext } from './context'
+import { Instrumentation } from './instrumentation'
 import { Logger } from './logger'
 import type { Class } from './token'
 
@@ -126,6 +127,14 @@ export class EventBus {
 
   async emit<P>(event: EventClass<P>, payload: P): Promise<void> {
     const instance = new event(payload)
+    if (this.app.has(Instrumentation))
+      this.app.resolve(Instrumentation).report('event', () => ({
+        name: event.eventName,
+        class: event.name,
+        payload,
+        listeners: (this.closures.get(event)?.length ?? 0) + (classListeners.get(event)?.length ?? 0),
+        queued: (classListeners.get(event) ?? []).filter((l) => l.options.queued).map((l) => l.cls.name),
+      }))
     for (const handler of this.closures.get(event) ?? []) await (handler as EventHandler<P>)(payload, instance)
     for (const { cls, options } of classListeners.get(event) ?? []) {
       if (options.queued) {

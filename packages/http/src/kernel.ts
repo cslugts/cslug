@@ -2,10 +2,12 @@ import { existsSync } from 'node:fs'
 import {
   type Application,
   BadRequestError,
+  type Context,
   CslugError,
   currentContext,
   HEALTH_CHECKS,
   type HealthCheck,
+  Instrumentation,
   Logger,
   Metrics,
   NotFoundError,
@@ -146,66 +148,80 @@ export class HttpKernel {
     let routeName: string | undefined
     let routePath: string | undefined
     let traceId: string | undefined
+    let observed: Response | undefined
+    let servedFile = false
     const tracer = this.app.resolve(Tracer)
+    const instrumentation = this.app.resolve(Instrumentation)
+    const store: Context = {
+      ...(currentContext() ?? {}),
+      app: this.app,
+      scope,
+      requestId,
+      locale: defaultLocale,
+      http: ctx,
+    }
     try {
-      return await runInContext(
-        { ...(currentContext() ?? {}), app: this.app, scope, requestId, locale: defaultLocale, http: ctx },
-        () =>
-          // a server span per request, continuing the caller's trace (W3C `traceparent`)
-          tracer.span(
-            request.method,
-            {
-              kind: 'server',
-              parent: request.headers.get('traceparent') ?? undefined,
-              attributes: tracer.enabled
-                ? { 'http.request.method': request.method, 'url.path': url.pathname, 'server.address': host }
-                : undefined,
-            },
-            async (span) => {
-              traceId = span.traceId || undefined
-              const run = async (): Promise<Response> => {
-                // HTML forms can only send GET/POST: `<input name="_method" value="PUT">` spoofs the others
-                let method = request.method
-                if (method === 'POST' && req.isForm) {
-                  const spoofed = (await req.body())._method
-                  if (typeof spoofed === 'string' && ['PUT', 'PATCH', 'DELETE'].includes(spoofed.toUpperCase()))
-                    method = spoofed.toUpperCase()
-                }
-                const { route, params, allowed } = this.match(method, host, url.pathname)
-                if (!route) {
-                  if (this.publicDir && (request.method === 'GET' || request.method === 'HEAD')) {
-                    const file = serveStatic(this.publicDir, url.pathname, request)
-                    if (file) return file
-                  }
-                  if (allowed.size) {
-                    const allow = [...allowed, ...(allowed.has('GET') ? ['HEAD'] : [])].join(', ')
-                    return json(
-                      { title: 'Method Not Allowed', status: 405, code: 'http.method_not_allowed', requestId },
-                      { status: 405, headers: { allow } },
-                    )
-                  }
-                  throw new NotFoundError('route')
-                }
-                routeName = route.name
-                routePath = route.path
-                span.updateName(`${method} ${route.path}`)
-                Object.assign(ctx.params, params)
-                Object.assign(ctx, { routeName: route.name })
-                return this.pipeline(ctx, route.middleware, () => this.callAction(ctx, route))
+      return await runInContext(store, () =>
+        // a server span per request, continuing the caller's trace (W3C `traceparent`)
+        tracer.span(
+          request.method,
+          {
+            kind: 'server',
+            parent: request.headers.get('traceparent') ?? undefined,
+            attributes: tracer.enabled
+              ? { 'http.request.method': request.method, 'url.path': url.pathname, 'server.address': host }
+              : undefined,
+          },
+          async (span) => {
+            traceId = span.traceId || undefined
+            const run = async (): Promise<Response> => {
+              // HTML forms can only send GET/POST: `<input name="_method" value="PUT">` spoofs the others
+              let method = request.method
+              if (method === 'POST' && req.isForm) {
+                const spoofed = (await req.body())._method
+                if (typeof spoofed === 'string' && ['PUT', 'PATCH', 'DELETE'].includes(spoofed.toUpperCase()))
+                  method = spoofed.toUpperCase()
               }
-              let res: Response
-              try {
-                res = await this.pipeline(ctx, this.global, run)
-              } catch (error) {
-                res = await this.errors.handle(error, ctx)
-                if (res.status >= 500) span.recordError(error)
+              const { route, params, allowed } = this.match(method, host, url.pathname)
+              if (!route) {
+                if (this.publicDir && (request.method === 'GET' || request.method === 'HEAD')) {
+                  const file = serveStatic(this.publicDir, url.pathname, request)
+                  if (file) {
+                    servedFile = true
+                    return file
+                  }
+                }
+                if (allowed.size) {
+                  const allow = [...allowed, ...(allowed.has('GET') ? ['HEAD'] : [])].join(', ')
+                  return json(
+                    { title: 'Method Not Allowed', status: 405, code: 'http.method_not_allowed', requestId },
+                    { status: 405, headers: { allow } },
+                  )
+                }
+                throw new NotFoundError('route')
               }
-              res = this.finalize(res, ctx, request.method)
-              status = res.status
-              span.setAttributes({ 'http.response.status_code': status, 'http.route': routePath })
-              return res
-            },
-          ),
+              routeName = route.name
+              routePath = route.path
+              span.updateName(`${method} ${route.path}`)
+              Object.assign(ctx.params, params)
+              Object.assign(ctx, { routeName: route.name })
+              return this.pipeline(ctx, route.middleware, () => this.callAction(ctx, route))
+            }
+            let res: Response
+            try {
+              res = await this.pipeline(ctx, this.global, run)
+            } catch (error) {
+              res = await this.errors.handle(error, ctx)
+              if (res.status >= 500) span.recordError(error)
+            }
+            res = this.finalize(res, ctx, request.method)
+            status = res.status
+            // only text bodies are cloned: a cloned stream (SSE) could not be cancelled by the client
+            if (instrumentation.active && !servedFile) observed = observable(res) ? res.clone() : res
+            span.setAttributes({ 'http.response.status_code': status, 'http.route': routePath })
+            return res
+          },
+        ),
       )
     } finally {
       await scope.dispose()
@@ -217,6 +233,30 @@ export class HttpKernel {
           'http.route': routePath,
           'http.response.status_code': status,
         })
+      if (instrumentation.active && !servedFile) {
+        const batch = { requestId, traceId, userId: store.userId === undefined ? undefined : String(store.userId) }
+        void observedBody(observed).then((body) =>
+          instrumentation.report(
+            'request',
+            () => ({
+              method: request.method,
+              url: request.url,
+              path: url.pathname,
+              route: routeName,
+              routePath,
+              status,
+              ms: Math.round(ms * 10) / 10,
+              ip,
+              headers: headerRecord(request.headers),
+              query: req.queryAll(),
+              payload: request.method === 'GET' || request.method === 'HEAD' ? undefined : req.parsedBody,
+              responseHeaders: observed ? headerRecord(observed.headers) : undefined,
+              response: body,
+            }),
+            batch,
+          ),
+        )
+      }
       this.log.info('request', {
         method: request.method,
         path: url.pathname,
@@ -351,6 +391,30 @@ export class HttpKernel {
     )
     const ok = results.every(([, r]) => r === 'ok')
     return json({ status: ok ? 'ok' : 'unavailable', checks: Object.fromEntries(results) }, { status: ok ? 200 : 503 })
+  }
+}
+
+const OBSERVED_TYPES = /^(application\/(.+\+)?json|text\/(html|plain|xml|csv)|application\/(.+\+)?xml)/
+const OBSERVED_LIMIT = 64 * 1024
+
+/** A response body for `Instrumentation` (`request`): text types only, capped; never a stream (SSE) or a file. */
+const headerRecord = (headers: Headers) => {
+  const out: Record<string, string> = {}
+  headers.forEach((value, name) => {
+    out[name] = value
+  })
+  return out
+}
+
+const observable = (res: Response) => !!res.body && OBSERVED_TYPES.test(res.headers.get('content-type') ?? '')
+
+async function observedBody(res: Response | undefined): Promise<string | undefined> {
+  if (!res || !observable(res)) return undefined
+  try {
+    const text = await res.text()
+    return text.length > OBSERVED_LIMIT ? `${text.slice(0, OBSERVED_LIMIT)}\n… (${text.length} characters)` : text
+  } catch {
+    return undefined
   }
 }
 

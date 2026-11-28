@@ -4,6 +4,18 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+### Features
+- **core:** `Instrumentation`: packages report what they do, in full, for development tools (`observe(fn)`,
+  `report(kind, data)`; the data closure runs only when something observes, so production pays one boolean check).
+  Each observation carries its unit of work (`requestId`, `jobId`, `originRequestId`, `traceId`, `userId`, `role`).
+  `EventBus.emit` reports events.
+- **http:** requests (headers, query, payload, response headers and text bodies up to 64 KB) and exceptions of
+  every status are reported.
+- **database:** every query with its SQL, parameters, duration, row count and error.
+- **queue:** dispatches, processed / retrying / failed runs (in the job's batch, with the dispatching request), and
+  scheduled runs.
+- **mail, notification, ai:** rendered mail, notification deliveries and their outcome, AI runs with their messages.
+
 ## 0.14.0 (2026-11-28)
 
 HTTPS for local development: `cslug serve` takes a certificate, and `cslug dev:cert` makes a trusted one with

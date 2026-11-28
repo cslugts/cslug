@@ -1,4 +1,12 @@
-import { type Application, afterCommit, CslugError, currentLocale, type Logger, withLocale } from '@cslug/core'
+import {
+  type Application,
+  afterCommit,
+  CslugError,
+  currentLocale,
+  Instrumentation,
+  type Logger,
+  withLocale,
+} from '@cslug/core'
 import { htmlToText, inlineCss } from './html'
 import { type Mailable, type MailableClass, PARTS } from './mailable'
 import { type Address, type AddressLike, address, type Message } from './message'
@@ -89,6 +97,22 @@ export class Mailer {
     const message = await renderMail(mailable, { to, cc: options.cc, bcc: options.bcc }, { locale, from })
     const cls = mailable.constructor as MailableClass
     const queued = !options.now && (options.queued ?? cls.queued ?? this.config.queued ?? false)
+    this.app.resolve(Instrumentation).report('mail', () => ({
+      mailable: cls.name,
+      from: message.from,
+      to: message.to,
+      cc: message.cc,
+      bcc: message.bcc,
+      replyTo: message.replyTo,
+      subject: message.subject,
+      html: message.html,
+      text: message.text,
+      attachments: message.attachments.map((a) => ({ name: a.name, type: a.type, size: a.content.length })),
+      tags: message.tags,
+      locale,
+      queued,
+      transport: this.transport.constructor.name,
+    }))
     await this.deliver({ mailable, message, locale, queued })
   }
 

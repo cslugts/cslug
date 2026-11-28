@@ -78,6 +78,27 @@ metrics: { token: env.METRICS_TOKEN, allow: ['10.0.0.0/8'] }
 
 The same numbers are exported over OTLP every minute when an endpoint is set.
 
+## Instrumentation (for development tools)
+
+Spans are for production: sampled, small, never carrying values. Development tools need the opposite: the SQL with
+its parameters, the request and response bodies, the rendered mail. Packages report all of that through core's
+`Instrumentation`, which nothing listens to by default (a report then costs one boolean check):
+
+```ts
+// app/providers/app-service-provider.ts → boot()
+import { Instrumentation, Logger } from '@cslug/core'
+
+if (this.app.config('app.env') === 'development')
+  this.app.resolve(Instrumentation).observe((o) => {
+    if (o.kind === 'query' && Number(o.data.ms) > 50) this.app.resolve(Logger).warn('slow', o.data)
+  })
+```
+
+Kinds: `request`, `exception`, `query`, `event`, `job`, `schedule`, `mail`, `notification`, `ai` (core api docs list
+the data of each). Every observation carries the unit of work it belongs to (`requestId`, or `job:<id>` with the
+dispatching request in `originRequestId`), so everything one request caused can be put together. The data is raw:
+an observer redacts passwords and tokens itself.
+
 ## Health
 
 `/health/live` and `/health/ready` (guide 21) stay the checks for a load balancer; metrics and traces are for people.
@@ -85,7 +106,7 @@ The same numbers are exported over OTLP every minute when an endpoint is set.
 ## Reference
 
 ```ts
-import { Logger, Tracer, Metrics, BasicTracer, BasicMetrics, parseTraceparent } from '@cslug/core'
+import { Logger, Tracer, Metrics, BasicTracer, BasicMetrics, parseTraceparent, Instrumentation, type Observation } from '@cslug/core'
 import { TelemetryProvider, Telemetry } from '@cslug/telemetry'
 ```
 

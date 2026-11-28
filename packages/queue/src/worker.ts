@@ -1,5 +1,5 @@
 import { hostname } from 'node:os'
-import { type Application, type Logger, Metrics, type RateLimit, RateLimiter } from '@cslug/core'
+import { type Application, Instrumentation, type Logger, Metrics, type RateLimit, RateLimiter } from '@cslug/core'
 import { decode, type Redis } from '@cslug/redis'
 import { backoffDelay, findJob, settingsOf } from './job'
 import { type Envelope, runFailedHook, runJob } from './queue'
@@ -211,6 +211,23 @@ export class Worker {
     )
     const started = Date.now()
     const metrics = this.app.resolve(Metrics)
+    const instrumentation = this.app.resolve(Instrumentation)
+    const observe = (status: 'processed' | 'retrying' | 'failed', extra: Record<string, unknown> = {}) =>
+      instrumentation.report(
+        'job',
+        () => ({
+          status,
+          id: envelope.id,
+          name: envelope.name,
+          queue: envelope.queue,
+          payload: envelope.payload,
+          attempt,
+          tries: envelope.tries,
+          ms: Date.now() - started,
+          ...extra,
+        }),
+        { requestId: `job:${envelope.id}`, jobId: envelope.id, originRequestId: envelope.origin?.requestId },
+      )
     const measure = (outcome: 'done' | 'retry' | 'failed') =>
       metrics.enabled &&
       metrics.record('messaging.process.duration', (Date.now() - started) / 1000, {
@@ -228,6 +245,7 @@ export class Worker {
         .finished(envelope, true)
         .catch((e) => this.log.error('queue.chain_failed', { ...fields, error: e }))
       measure('done')
+      observe('processed')
       this.log.info('queue.job.done', { ...fields, ms: Date.now() - started })
     } catch (thrown) {
       const error = thrown instanceof Error ? thrown : new Error(String(thrown))
@@ -238,6 +256,7 @@ export class Worker {
           .retry(stream, id, envelope, this.queue.now() + wait)
           .catch((e) => this.log.error('queue.retry_failed', { ...fields, error: e }))
         measure('retry')
+        observe('retrying', { error: error.message, stack: error.stack, retryInMs: wait })
         this.log.warn('queue.job.retrying', { ...fields, error, retryInMs: wait })
       } else {
         const hookError = await runFailedHook(this.app, envelope, error)
@@ -246,6 +265,7 @@ export class Worker {
           .fail(stream, id, envelope, error)
           .catch((e) => this.log.error('queue.fail_failed', { ...fields, error: e }))
         measure('failed')
+        observe('failed', { error: error.message, stack: error.stack })
         this.log.error('queue.job.failed', { ...fields, error })
         await this.queue
           .finished(envelope, false)

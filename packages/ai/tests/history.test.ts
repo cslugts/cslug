@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { join } from 'node:path'
-import { Application, inject, Logger, runInContext } from '@cslug/core'
+import { Application, Instrumentation, inject, Logger, type Observation, runInContext } from '@cslug/core'
 import { testApp } from '@cslug/testing'
 import { v } from '@cslug/validation'
 import {
@@ -153,4 +153,22 @@ describe('the ai fake with history', () => {
     t.ai.assertRan(TripAgent, (run) => run.history.length === 2 && run.input === 'longer?')
     expect(await t.resolve(TripAgent).run({ input: 'plain run' })).toEqual({ nights: 2 })
   })
+})
+
+test('Instrumentation: a run is reported with its agent, model, usage and messages; a failure with its error', async () => {
+  const app = await aiApp()
+  app.resolve(Ai).extend('script', new Scripted([said('Visa on arrival.')]))
+  const seen: Observation[] = []
+  app.resolve(Instrumentation).observe((o) => seen.push(o))
+  const agent = within(app, () => app.resolve(VisaAssistantAgent))
+  await within(app, () => agent.result({ input: 'Visa?' }))
+  await expect(within(app, () => agent.result({ input: 'Again?' }))).rejects.toThrow('script exhausted')
+  expect(seen.map((o) => [o.kind, o.data.agent, o.data.model, o.data.status])).toEqual([
+    ['ai', 'VisaAssistantAgent', 'claude-sonnet-5-5', 'completed'],
+    ['ai', 'VisaAssistantAgent', 'claude-sonnet-5-5', 'failed'],
+  ])
+  expect(seen[0]?.data).toMatchObject({ steps: 1, usage: { inputTokens: 1, outputTokens: 1 }, streaming: false })
+  expect(((seen[0]?.data.messages ?? []) as Message[]).map((m) => m.role)).toEqual(['user', 'assistant'])
+  expect(seen[1]?.data.error).toBe('script exhausted')
+  await app.shutdown()
 })

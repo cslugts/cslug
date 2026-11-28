@@ -234,6 +234,40 @@ What the packages record (OpenTelemetry semantic conventions):
 | database | `SELECT bookings` (client; the operation and first table, never values) | `db.client.operation.duration` |
 | ai | `invoke_agent <Agent>`, `chat <model>` (tokens), `execute_tool <name>` | |
 
+## Instrumentation
+
+What the packages did, reported in full (SQL with its parameters, request and response bodies, rendered mail) for
+development tools such as `@cslug/inspector`. Unlike spans, nothing is sampled or trimmed: an observer sees raw
+data and redacts it itself. Nothing observes in production, where a report costs one boolean check.
+
+```ts
+import { Instrumentation, type Observation } from '@cslug/core'
+
+const off = app.resolve(Instrumentation).observe((o: Observation) => console.log(o.kind, o.requestId, o.data))
+app.resolve(Instrumentation).report('query', () => ({ sql, params, ms })) // the closure runs only when observed
+```
+
+| | |
+|---|---|
+| `observe(fn)` | Every report from now on; returns a function that stops. An observer that throws is ignored |
+| `report(kind, data, batch?)` | `data` is called only when something observes. The observation gets `at`, and `requestId`, `jobId`, `originRequestId`, `traceId`, `userId` from the context (or `batch`), and `role` (`CSLUG_ROLE`) |
+| `active` | Something observes: skip costly gathering otherwise |
+
+| Kind | Reported by | Data |
+|---|---|---|
+| `request` | http, once the response body is read | method, url, path, route, routePath, status, ms, ip, headers, query, payload, responseHeaders, response (text types, up to 64 KB; never streams or files) |
+| `exception` | http `ExceptionHandler`, every status | class, message, code, status, stack, cause, handlers, method, path |
+| `query` | database | sql, params, ms, rows, transaction, error |
+| `event` | core `EventBus.emit` | name, class, payload, listeners, queued |
+| `job` | queue: `dispatched`, then `processed`, `retrying`, `failed` (in the job's batch, `originRequestId` the dispatching request) | id, name, queue, payload, attempt, tries, ms, error, stack; dispatch options |
+| `schedule` | queue `Scheduler` | name, status, scheduledFor, ms, job, error |
+| `mail` | mail, once rendered | mailable, from, to, cc, bcc, subject, html, text, attachments (name, type, size), queued, transport |
+| `notification` | notification: `sending`, then `sent`, `manual` or `failed` | type, channel, recipientId, to, message, error |
+| `ai` | ai, at the end of a run | agent, model, status, steps, usage, costUsd, messages, ms, error |
+
+`log`, `cache`, `http_client` and `view` are reserved for observers that gather them themselves (`Logger.addTarget`,
+`onView` from `@cslug/vue`).
+
 ## i18n
 
 `Translator` is bound from `resources/lang/` and `config('i18n')` (`{ locales, default, fallback }`).

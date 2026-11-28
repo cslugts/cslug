@@ -1,5 +1,13 @@
 import { afterAll, describe, expect, test } from 'bun:test'
-import { Application, currentLocale, inject, Logger, type ProviderClass } from '@cslug/core'
+import {
+  Application,
+  currentLocale,
+  Instrumentation,
+  inject,
+  Logger,
+  type Observation,
+  type ProviderClass,
+} from '@cslug/core'
 import { Database, DatabaseProvider, sql } from '@cslug/database'
 import { Mailable, MailProvider } from '@cslug/mail'
 import { QueueProvider } from '@cslug/queue'
@@ -156,6 +164,31 @@ describe('channels without a queue or a database', () => {
     expect(notifier.send(ada, new CheckinDueNotification('ALB-1'))).rejects.toThrow(
       'The database channel needs @cslug/database',
     )
+  })
+})
+
+describe('Instrumentation', () => {
+  const t = testApp({ create: () => notifyApp({ notification: { queued: false } }) })
+  test('each delivery is reported when sent, then with its outcome', async () => {
+    t.resolve(Notifier).extend('sms', { send: async () => {} })
+    t.resolve(Notifier).extend('fax', {
+      send: async () => {
+        throw new Error('no line')
+      },
+    })
+    const seen: Observation[] = []
+    const off = t.resolve(Instrumentation).observe((o) => o.kind === 'notification' && seen.push(o))
+    await t.resolve(Notifier).send(ada, new PingNotification('sms'))
+    await t.resolve(Notifier).send(ada, new PingNotification('fax'))
+    await Bun.sleep(5) // without a queue, channels run after the current task
+    off()
+    expect(seen.map((o) => [o.data.type, o.data.channel, o.data.status, o.data.error])).toEqual([
+      ['ping', 'sms', 'sending', undefined],
+      ['ping', 'fax', 'sending', undefined],
+      ['ping', 'sms', 'sent', undefined],
+      ['ping', 'fax', 'failed', 'no line'],
+    ])
+    expect(seen[0]?.data).toMatchObject({ recipientId: 't1', message: { text: 'ping' } })
   })
 })
 
