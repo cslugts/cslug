@@ -247,10 +247,10 @@ export class HttpKernel {
               status,
               ms: Math.round(ms * 10) / 10,
               ip,
-              headers: Object.fromEntries(request.headers),
+              headers: headerRecord(request.headers),
               query: req.queryAll(),
               payload: request.method === 'GET' || request.method === 'HEAD' ? undefined : req.parsedBody,
-              responseHeaders: observed ? Object.fromEntries(observed.headers) : undefined,
+              responseHeaders: observed ? headerRecord(observed.headers) : undefined,
               response: body,
             }),
             batch,
@@ -398,6 +398,14 @@ const OBSERVED_TYPES = /^(application\/(.+\+)?json|text\/(html|plain|xml|csv)|ap
 const OBSERVED_LIMIT = 64 * 1024
 
 /** A response body for `Instrumentation` (`request`): text types only, capped; never a stream (SSE) or a file. */
+const headerRecord = (headers: Headers) => {
+  const out: Record<string, string> = {}
+  headers.forEach((value, name) => {
+    out[name] = value
+  })
+  return out
+}
+
 const observable = (res: Response) => !!res.body && OBSERVED_TYPES.test(res.headers.get('content-type') ?? '')
 
 async function observedBody(res: Response | undefined): Promise<string | undefined> {
