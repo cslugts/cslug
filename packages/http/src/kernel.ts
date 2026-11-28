@@ -235,7 +235,10 @@ export class HttpKernel {
         })
       if (instrumentation.active && !servedFile) {
         const batch = { requestId, traceId, userId: store.userId === undefined ? undefined : String(store.userId) }
-        void observedBody(observed).then((body) =>
+        const withBody = request.method !== 'GET' && request.method !== 'HEAD'
+        // the payload even when the action never read it (only while something observes)
+        const payload = withBody ? req.body().catch(() => req.parsedBody) : Promise.resolve(undefined)
+        void Promise.all([observedBody(observed), payload]).then(([body, input]) =>
           instrumentation.report(
             'request',
             () => ({
@@ -249,7 +252,7 @@ export class HttpKernel {
               ip,
               headers: headerRecord(request.headers),
               query: req.queryAll(),
-              payload: request.method === 'GET' || request.method === 'HEAD' ? undefined : req.parsedBody,
+              payload: input,
               responseHeaders: observed ? headerRecord(observed.headers) : undefined,
               response: body,
             }),

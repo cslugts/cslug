@@ -92,6 +92,20 @@ export const providers = [
     expect(['bootstrap/providers.ts', 'config/index.ts', 'config/storage.ts'].map((p) => read(root, p))).toEqual(before)
   })
 
+  test('inspector: the provider first in the list (it boots first), its config', async () => {
+    const root = newApp()
+    roots.push(root)
+    const { code, out } = await cli(['add', 'inspector', '--no-install'], { root })
+    expect(code).toBe(0)
+    expect(out).toContain('/_inspector')
+    expect(read(root, 'bootstrap/providers.ts')).toContain("import { InspectorProvider } from '@cslug/inspector'\n")
+    expect(read(root, 'bootstrap/providers.ts')).toContain(
+      'export const providers = [\n  InspectorProvider,\n  DatabaseProvider,',
+    )
+    expect(read(root, 'config/inspector.ts')).toContain("keep: '24h'")
+    expect(read(root, 'config/index.ts')).toContain('export const configs = { app, http, inspector }')
+  })
+
   test('tailwind: the stylesheet, its import and the plugin flag', async () => {
     const root = newApp()
     roots.push(root)
@@ -107,7 +121,7 @@ export const providers = [
     const unknown = await cli(['add', 'queue,payments', '--no-install'], { root })
     expect(unknown.code).toBe(1)
     expect(unknown.out).toContain(
-      'Unknown: payments. Available: queue, mail, storage, notification, webhook, search, telemetry, security, workflow, ai, tailwind',
+      'Unknown: payments. Available: queue, mail, storage, notification, webhook, search, telemetry, security, workflow, inspector, ai, tailwind',
     )
     const { code, out } = await cli(['add', 'webhook', '--no-install'], { root })
     expect(code).toBe(0)

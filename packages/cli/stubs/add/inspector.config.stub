@@ -1,0 +1,14 @@
+import { defineConfig } from '@cslug/core'
+
+/**
+ * The inspector (/_inspector): what the app did, request by request. It runs only with APP_ENV=development and
+ * does nothing in any other environment, whatever this file says. Entries live in .cslug/inspector.sqlite.
+ */
+export default defineConfig({
+  enabled: true, // false: off in development too
+  keep: '24h', // older entries are deleted (and beyond maxEntries)
+  maxEntries: 20_000,
+  ignore: { paths: [] }, // request paths not recorded, with what they did: '/assets', '/api/*/ping'
+  redact: [], // more key fragments never stored, on top of password, token, secret, cookie, authorization…
+  slowQueryMs: 100, // tagged "slow"
+})

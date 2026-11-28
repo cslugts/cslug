@@ -1,0 +1,47 @@
+{
+  "name": "@cslug/inspector",
+  "version": "0.14.0",
+  "description": "A development-only dashboard for cslug apps: requests, exceptions, queries, logs, jobs, mail and more, with everything one request caused.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cslugts/cslug.git",
+    "directory": "packages/inspector"
+  },
+  "homepage": "https://github.com/cslugts/cslug/tree/main/packages/inspector",
+  "keywords": [
+    "cslug",
+    "bun",
+    "framework",
+    "debug",
+    "devtools",
+    "inspector",
+    "development"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "docs",
+    "README.md"
+  ],
+  "engines": {
+    "bun": ">=1.3.14"
+  },
+  "peerDependencies": {
+    "@cslug/core": "workspace:*",
+    "@cslug/http": "workspace:*",
+    "@cslug/vue": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@cslug/vue": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@cslug/testing": "workspace:*",
+    "@cslug/vue": "workspace:*"
+  }
+}
