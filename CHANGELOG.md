@@ -4,6 +4,14 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+### Features
+- **vue:** components from packages (D21, the first step of M16). `.vue` files of installed packages compile on the
+  server and in the browser build like the app's, with island ids `pkg:<package>/<path>`. A package declares, in
+  its package.json's `cslug` field, the components it exports by name (so `<LineChart hydrate>` imported by name
+  becomes an island), a browser `runtime` script, and `views` searched for islands. `useRuntime('<package>')` in a
+  component makes `<Assets>` add that script to the page, once and only there. The manifest gains `runtimes`.
+  Linked workspace packages outside the app folder build too. `vuePackages()`, `packageOf()`.
+
 ## 0.23.0 (2026-11-29)
 
 Billing drivers: Stripe and now Omise (Southeast Asia, Japan), behind one `BillingDriver` interface. The README now

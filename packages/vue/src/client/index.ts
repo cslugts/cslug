@@ -21,6 +21,9 @@ export { csrfHeaders, type HttpResult, http, type Progress, type RequestOptions 
 export { defineStore } from '../shared/store'
 export { type PageData, pageData, sharedData } from './data'
 
+/** Server only: asks `<Assets>` for a package's browser script. Nothing to do in the browser. */
+export function useRuntime(_packageName: string): void {}
+
 /** Translations for islands: the namespaces they declared with `defineOptions({ lang: [...] })`. */
 export function useT() {
   const data = pageData()

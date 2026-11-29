@@ -12,6 +12,14 @@ if (!existsSync(link)) {
   mkdirSync(`${FIXTURE}/node_modules/@cslug`, { recursive: true })
   symlinkSync(join(import.meta.dir, '..'), link, 'dir')
 }
+// @acme/ui: a Vue package outside the app (like a linked workspace package), importing @cslug/vue itself
+const linkTo = (path: string, target: string) => {
+  if (existsSync(path)) return
+  mkdirSync(join(path, '..'), { recursive: true })
+  symlinkSync(target, path, 'dir')
+}
+linkTo(`${FIXTURE}/node_modules/@acme/ui`, '../../../fixture-packages/acme-ui')
+linkTo(`${import.meta.dir}/fixture-packages/acme-ui/node_modules/@cslug/vue`, '../../../../..')
 registerVueLoader(FIXTURE)
 
 /** Import a fixture view or component (after the loader is registered). */

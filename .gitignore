@@ -14,5 +14,7 @@ coverage/
 
 # the vue test fixture imports @cslug/vue like an app (a committed relative symlink)
 !packages/vue/tests/fixture/node_modules/
+# …and so does the Vue package beside it (@acme/ui, like a linked workspace package)
+!packages/vue/tests/fixture-packages/acme-ui/node_modules/
 # copies of the fixture the HMR test edits
 packages/vue/tests/.hmr-*/

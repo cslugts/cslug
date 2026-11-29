@@ -3,11 +3,21 @@
  * the app's client entries plus **one entry per island component**, so each island is its own chunk and the
  * manifest maps island ids to chunk URLs. Vue itself becomes a shared chunk.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import type { BunPlugin } from 'bun'
 import { parse } from 'vue/compiler-sfc'
 import { compileScss, componentId, SfcCache } from './compiler'
+import { type VuePackage, vuePackages } from './packages'
 import type { AssetManifest } from './render'
 
 export type BuildOptions = {
@@ -40,10 +50,15 @@ type Node = {
   children?: Node[]
 }
 
-/** Component files used with `hydrate` anywhere under resources/ (resolved through the importing file's imports). */
-export function findIslands(root: string): string[] {
+/**
+ * Component files used with `hydrate` anywhere under resources/ and in the view folders of Vue packages, resolved
+ * through the importing file's imports: a default import of a `.vue` file, or a named import from a package that
+ * lists the name in its `cslug.components`.
+ */
+export function findIslands(root: string, packages: VuePackage[] = vuePackages(root)): string[] {
   const found = new Set<string>()
-  for (const file of vueFiles(join(root, 'resources'))) {
+  const dirs = [join(root, 'resources'), ...packages.flatMap((p) => (p.views ? [p.views] : []))]
+  for (const file of dirs.flatMap(vueFiles)) {
     const source = readFileSync(file, 'utf8')
     if (!source.includes('hydrate')) continue
     const { descriptor } = parse(source, { filename: file })
@@ -60,12 +75,28 @@ export function findIslands(root: string): string[] {
     for (const tag of tags) {
       const pascal = tag.replace(/(^|-)(\w)/g, (_m, _d, c: string) => c.toUpperCase())
       const spec = new RegExp(`import\\s+${pascal}\\s+from\\s+['"]([^'"]+\\.vue)['"]`).exec(script)?.[1]
-      if (!spec)
-        throw new Error(`${relative(root, file)}: <${tag} hydrate> must be imported from a .vue file in this component`)
-      found.add(Bun.resolveSync(spec, dirname(file)))
+      const named = spec ? undefined : namedImport(script, pascal, packages)
+      if (!spec && !named)
+        throw new Error(
+          `${relative(root, file)}: <${tag} hydrate> must be imported from a .vue file in this component, or by name from a package that lists it in package.json "cslug.components"`,
+        )
+      found.add(named ?? Bun.resolveSync(spec as string, dirname(file)))
     }
   }
   return [...found].sort()
+}
+
+/** `import { LineChart } from '@cslug/vue-components'` (or `{ LineChart as Chart }`): the package's `.vue` file. */
+function namedImport(script: string, local: string, packages: VuePackage[]): string | undefined {
+  for (const m of script.matchAll(/import\s*(?:type\s+)?\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g)) {
+    const pkg = packages.find((p) => p.name === m[2])
+    if (!pkg) continue
+    for (const part of (m[1] as string).split(',')) {
+      const [exported, alias] = part.trim().split(/\s+as\s+/)
+      if ((alias ?? exported) === local && exported && pkg.components[exported]) return pkg.components[exported]
+    }
+  }
+  return undefined
 }
 
 /** `@/…` → `resources/…` in imports. */
@@ -105,7 +136,10 @@ export function vuePlugins(root: string, dev: boolean): BunPlugin[] {
   ]
 }
 
-/** Build the client entries and the islands; write `manifest.json`. */
+/** Where entries for files outside the app are written during a build (no dot: outputs keep the path). */
+const STUB_DIR = 'cslug-build-entries'
+
+/** Build the client entries, the islands and the packages' runtimes; write `manifest.json`. */
 export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
   const started = performance.now()
   const { root } = options
@@ -113,7 +147,9 @@ export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
   const outdir = join(root, options.outdir ?? 'public/build')
   const publicPath = options.publicPath ?? '/build/'
   const entries = options.entries ?? { client: 'resources/client.ts' }
-  const islands = findIslands(root)
+  const packages = vuePackages(root)
+  const islands = findIslands(root, packages)
+  const runtimes = packages.filter((p) => p.runtime)
   const plugins = vuePlugins(root, dev)
   if (options.tailwind) {
     const tailwind = (await import(Bun.resolveSync('bun-plugin-tailwind', root))).default as BunPlugin
@@ -123,35 +159,58 @@ export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
   for (const e of entryFiles) if (!existsSync(e)) throw new Error(`Asset entry ${relative(root, e)} does not exist`)
 
   rmSync(outdir, { recursive: true, force: true })
-  const result = await Bun.build({
-    entrypoints: [...entryFiles, ...islands],
-    root,
-    outdir,
-    target: 'browser',
-    format: 'esm',
-    splitting: true,
-    minify: !dev,
-    sourcemap: dev ? 'linked' : 'none',
-    conditions: ['browser'],
-    // no publicPath: Bun would prefix it to relative chunk paths (/build/../chunks/…); relative imports resolve
-    // correctly from wherever the entry is served
-    naming: dev
-      ? { entry: '[dir]/[name].[ext]', chunk: 'chunks/[name]-[hash].[ext]', asset: 'assets/[name]-[hash].[ext]' }
-      : {
-          entry: '[dir]/[name]-[hash].[ext]',
-          chunk: 'chunks/[name]-[hash].[ext]',
-          asset: 'assets/[name]-[hash].[ext]',
-        },
-    define: {
-      'process.env.NODE_ENV': JSON.stringify(dev ? 'development' : 'production'),
-      __VUE_OPTIONS_API__: 'true',
-      __VUE_PROD_DEVTOOLS__: 'false',
-      __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: dev ? 'true' : 'false',
-    },
-    plugins,
-    // report the errors ourselves: with `throw`, Bun only says "Bundle failed"
-    throw: false,
-  })
+  // a file outside the app (a workspace package, linked) is built through a small entry written inside it: Bun names
+  // outputs by their path under `root`. Removed after the build.
+  const stubs = join(root, STUB_DIR)
+  rmSync(stubs, { recursive: true, force: true })
+  const realRoot = realpathSync(root)
+  const entryOf = (file: string, name: string, code: string) => {
+    if (realpathSync(file).startsWith(`${realRoot}/`)) return file
+    mkdirSync(stubs, { recursive: true })
+    const stub = join(stubs, `${name.replace(/[^a-zA-Z0-9-]+/g, '_')}.ts`)
+    writeFileSync(stub, code)
+    return stub
+  }
+  const islandEntries = islands.map((f) =>
+    entryOf(f, componentId(f, root), `export { default } from ${JSON.stringify(f)}\n`),
+  )
+  const runtimeEntries = runtimes.map((p) =>
+    entryOf(p.runtime as string, `runtime-${p.name}`, `import ${JSON.stringify(p.runtime)}\n`),
+  )
+  let result: Awaited<ReturnType<typeof Bun.build>>
+  try {
+    result = await Bun.build({
+      entrypoints: [...entryFiles, ...islandEntries, ...runtimeEntries],
+      root,
+      outdir,
+      target: 'browser',
+      format: 'esm',
+      splitting: true,
+      minify: !dev,
+      sourcemap: dev ? 'linked' : 'none',
+      conditions: ['browser'],
+      // no publicPath: Bun would prefix it to relative chunk paths (/build/../chunks/…); relative imports resolve
+      // correctly from wherever the entry is served
+      naming: dev
+        ? { entry: '[dir]/[name].[ext]', chunk: 'chunks/[name]-[hash].[ext]', asset: 'assets/[name]-[hash].[ext]' }
+        : {
+            entry: '[dir]/[name]-[hash].[ext]',
+            chunk: 'chunks/[name]-[hash].[ext]',
+            asset: 'assets/[name]-[hash].[ext]',
+          },
+      define: {
+        'process.env.NODE_ENV': JSON.stringify(dev ? 'development' : 'production'),
+        __VUE_OPTIONS_API__: 'true',
+        __VUE_PROD_DEVTOOLS__: 'false',
+        __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: dev ? 'true' : 'false',
+      },
+      plugins,
+      // report the errors ourselves: with `throw`, Bun only says "Bundle failed"
+      throw: false,
+    })
+  } finally {
+    rmSync(stubs, { recursive: true, force: true })
+  }
   if (!result.success)
     throw new AggregateError(
       result.logs,
@@ -179,19 +238,24 @@ export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
     else if (out.path.endsWith('.js')) item.js = url(out.path)
     byStem.set(s, item)
   }
-  const manifest: AssetManifest = { entries: {}, islands: {} }
+  const runtimeUrls: Record<string, string> = {}
+  const manifest: AssetManifest = { entries: {}, islands: {}, runtimes: runtimeUrls }
   for (const [name, entry] of Object.entries(entries)) {
     const item = byStem.get(entry.replace(/\.[jt]sx?$/, ''))
     manifest.entries[name] = { js: item?.js, css: item?.css ?? [] }
   }
-  for (const island of islands) {
-    const js = byStem.get(
-      relative(root, island)
-        .replace(/\\/g, '/')
-        .replace(/\.vue$/, ''),
-    )?.js
+  const entryStem = (file: string) =>
+    relative(root, file)
+      .replace(/\\/g, '/')
+      .replace(/\.(vue|[jt]sx?)$/, '')
+  islands.forEach((island, i) => {
+    const js = byStem.get(entryStem(islandEntries[i] as string))?.js
     if (js) manifest.islands[componentId(island, root)] = js
-  }
+  })
+  runtimes.forEach((pkg, i) => {
+    const js = byStem.get(entryStem(runtimeEntries[i] as string))?.js
+    if (js) runtimeUrls[pkg.name] = js
+  })
   mkdirSync(outdir, { recursive: true })
   writeFileSync(join(outdir, 'manifest.json'), JSON.stringify(manifest, null, 2))
   return {
