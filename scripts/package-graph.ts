@@ -103,6 +103,11 @@ export const graph: Record<string, PackageSpec> = {
     requires: ['core', 'http'],
     optional: ['vue'],
   },
+  oauth: {
+    description:
+      'Social login: sign in with GitHub, Google, Apple, Microsoft and more (OAuth 2 with PKCE, OpenID Connect).',
+    requires: ['core', 'http'],
+  },
   ai: {
     description: 'Agents, tools, structured output, conversations and MCP.',
     requires: ['core', 'validation'],
@@ -130,6 +135,7 @@ export const graph: Record<string, PackageSpec> = {
       'webhook',
       'ai',
       'workflow',
+      'oauth',
       'cli',
     ],
   },

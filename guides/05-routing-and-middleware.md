@@ -326,7 +326,7 @@ Attach middleware to a group (`middleware: [...]`), to one route (`.middleware(a
 |---|---|---|
 | `securityHeaders({ hsts?, csp?, frameOptions? })` | global | `X-Content-Type-Options`, `X-Frame-Options` (`DENY`), `Referrer-Policy`, `Cross-Origin-Opener-Policy`, HSTS in production, a fixed CSP if you give one (a CSP with nonces: `@cslug/security`, guide 24) |
 | `bodyLimit('1mb')` | global | 413 over the limit, on the declared size and on the bytes read. Per route: `.middleware(bodyLimit('20mb'))` for uploads; `http.bodyLimit` changes the global one |
-| `session()`, `csrf()` | `web` group | The session, and 419 for a POST/PUT/PATCH/DELETE without the token (`_token` field or `X-CSRF-Token` header). Webhooks and other callers without a session belong in `routes/api.ts`, which has neither. `csrf({ except: ['/exact/path', /^\/callbacks\//] })` in a group of your own skips some paths |
+| `session()`, `csrf()` | `web` group | The session, and 419 for a POST/PUT/PATCH/DELETE without the token (`_token` field or `X-CSRF-Token` header). Webhooks and other callers without a session belong in `routes/api.ts`, which has neither. `csrf({ except: ['/exact/path', /^\/callbacks\//] })` in a group of your own skips some paths; for the `web` group, `csrf.except` in `config/http.ts` |
 | `cors({ origins, methods?, headers?, credentials?, maxAge? })` | `api` group, from `http.cors` | Answers preflights; `origins: ['*']` allows any origin, without credentials |
 | `statefulApi(origins?)` | `api` group, with `http.api.stateful` | Session and CSRF for requests from the app's own pages (below) |
 | `throttle('5/min', key?)` | per route | 429 with `Retry-After`; `X-RateLimit-Limit/Remaining`. Keyed by route and user (else IP), or your function |
@@ -397,6 +397,7 @@ export default defineConfig({
   trustedProxies: ['loopback', '10.0.0.12'],   // exact addresses (or 'loopback'): X-Forwarded-For is read only from these (guide 21)
   cors: { origins: ['https://partner.example.com'], credentials: true },
   api: { stateful: true },
+  csrf: { except: ['/auth/apple/callback'] },   // web routes POSTed by another site (Sign in with Apple, guide 28)
   groups: { web: [noIndex()], api: [] },
   middleware: [],                       // global, after the defaults
   problemBase: 'https://example.com/errors',   // `type` of problem+json responses

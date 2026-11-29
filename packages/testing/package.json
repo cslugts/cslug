@@ -42,7 +42,8 @@
     "@cslug/webhook": "workspace:*",
     "@cslug/ai": "workspace:*",
     "@cslug/cli": "workspace:*",
-    "@cslug/workflow": "workspace:*"
+    "@cslug/workflow": "workspace:*",
+    "@cslug/oauth": "workspace:*"
   },
   "peerDependenciesMeta": {
     "@cslug/validation": {
@@ -85,6 +86,9 @@
       "optional": true
     },
     "@cslug/workflow": {
+      "optional": true
+    },
+    "@cslug/oauth": {
       "optional": true
     }
   }

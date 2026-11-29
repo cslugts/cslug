@@ -1,0 +1,20 @@
+import { defineConfig } from '@cslug/core'
+
+/**
+ * Social login (@cslug/oauth). Each provider needs an app registered with it, whose callback URL is APP_URL +
+ * `redirect`. Built in: github, google, apple, microsoft, gitlab, discord, facebook, linkedin, x (guide 28).
+ * Add the variables to config/env.ts to have them checked at start-up.
+ */
+export default defineConfig({
+  providers: {
+    github: {
+      clientId: process.env.GITHUB_CLIENT_ID,
+      clientSecret: process.env.GITHUB_CLIENT_SECRET,
+      redirect: '/auth/github/callback',
+    },
+    // google: { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET, redirect: '/auth/google/callback' },
+    // microsoft: { clientId: process.env.MICROSOFT_CLIENT_ID, clientSecret: process.env.MICROSOFT_CLIENT_SECRET, tenant: 'common', redirect: '/auth/microsoft/callback' },
+    // apple: { clientId: process.env.APPLE_SERVICE_ID, teamId: process.env.APPLE_TEAM_ID, keyId: process.env.APPLE_KEY_ID, privateKey: process.env.APPLE_PRIVATE_KEY, redirect: '/auth/apple/callback' },
+  },
+  stateTtl: '10m', // how long a sign-in may take between the redirect and the callback
+})

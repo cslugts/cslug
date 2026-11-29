@@ -18,3 +18,5 @@ export type AiModule = typeof import('@cslug/ai')
 export type AiFake = import('@cslug/ai').AiFake
 export type WorkflowModule = typeof import('@cslug/workflow')
 export type WorkflowFake = import('@cslug/workflow').WorkflowFake
+export type OAuthModule = typeof import('@cslug/oauth')
+export type OAuthFake = import('@cslug/oauth').OAuthFake

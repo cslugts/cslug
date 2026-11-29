@@ -82,3 +82,10 @@ describe('http.api.stateful', () => {
     expect((await (await listed('/api/session', { headers: ORIGIN })).json()).session).toBe(false)
   })
 })
+
+test('http.csrf.except: listed web routes accept a POST without the CSRF token, the others still answer 419', async () => {
+  const call = await apiApp({ csrf: { except: ['/auth/apple/callback'] } })
+  const post = (path: string) => call(path, { method: 'POST', headers: { accept: 'application/json' } })
+  expect((await post('/auth/apple/callback')).status).toBe(200)
+  expect((await post('/settings')).status).toBe(419)
+})

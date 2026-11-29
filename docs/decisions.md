@@ -315,6 +315,23 @@ for a person, durable AI agent runs) and were writing them as chains of jobs wit
 
 ---
 
+## D14. Social login: an OAuth client, no server ✅
+
+Decided 2026-11-29. Apps need "Sign in with GitHub / Google / Apple". D11's "no OAuth server" still holds: cslug
+signs people in with other providers, it does not issue tokens to third parties.
+
+- ✅ **`@cslug/oauth`**, written on `fetch` and Web Crypto: authorization code with PKCE (S256), ID tokens
+  verified against the provider's JWKS (RS256, ES256), Apple's client-secret JWT signed locally. No third-party
+  OAuth or JWT library.
+- ✅ **State in an encrypted, single-use cookie** scoped to the callback path, not in the session: it works in
+  API apps, and Apple's `form_post` callback (a cross-site POST) only carries a `SameSite=None; Secure` cookie.
+- ✅ **Providers are data** (`defineProvider()`); nine are built in, apps add their own.
+- ✅ **`emailVerified` on every user**, true only when the provider says so: accounts are linked by email only
+  when it is verified.
+- ❌ Not OAuth 1.0a, not SAML, no token refresh scheduling.
+
+---
+
 ## Lessons from strav
 
 | strav did | Cost observed | cslug does |

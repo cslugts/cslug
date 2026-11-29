@@ -4,6 +4,16 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+### Features
+- **oauth:** new package `@cslug/oauth`, social login (guide 28). `oauth.driver('github').redirect(ctx)` sends the
+  user to the provider; `await oauth.driver('github').user(ctx)` in the callback returns who signed in (`id`,
+  `email`, `emailVerified`, `name`, `nickname`, `avatar`, tokens). Built in: GitHub, Google, Apple, Microsoft,
+  GitLab, Discord, Facebook, LinkedIn, X; others with `defineProvider()`. PKCE, a single-use encrypted state cookie,
+  OpenID Connect ID tokens verified against the provider's keys, Apple's `form_post` and client-secret JWT.
+  `userFromToken()` and `userFromIdToken()` for mobile sign-ins. `fakes: ['oauth']` in tests. `cslug add oauth`.
+- **http:** `csrf.except` in `config/http.ts`: `routes/web.ts` paths that another site POSTs to (Sign in with
+  Apple's callback).
+
 ## 0.15.0 (2026-11-29)
 
 `@cslug/inspector`: a development-only recorder and dashboard at `/_inspector`, fed by core's new
