@@ -199,6 +199,36 @@ describe.skipIf(!chrome)('cslug dev --no-hmr (Chrome headless)', () => {
   }, 60_000)
 })
 
+test('pages: a page file added under cslug dev answers without a restart; deleted, it is a 404', async () => {
+  const root = fixtureCopy()
+  const server = await devServer(root, false)
+  try {
+    const status = async (path: string) => (await fetch(`${server.base}${path}`)).status
+    const until = async (path: string, want: number) => {
+      const end = Date.now() + 15_000
+      while ((await status(path)) !== want) {
+        if (Date.now() > end) throw new Error(`${path} never answered ${want}\n${serverLog}`)
+        await Bun.sleep(100)
+      }
+    }
+    expect(await status('/help')).toBe(200)
+    expect(await status('/help/new')).toBe(404)
+    const file = join(root, 'resources/views/pages-help/new.vue')
+    writeFileSync(file, '<template><p>A new page</p></template>\n')
+    await until('/help/new', 200)
+    expect(await (await fetch(`${server.base}/help/new`)).text()).toContain('A new page')
+    rmSync(file)
+    await until('/help/new', 404)
+    // a new folder of pages
+    mkdirSync(join(root, 'resources/views/pages-help/faq'))
+    writeFileSync(join(root, 'resources/views/pages-help/faq/index.vue'), '<template><p>FAQ</p></template>\n')
+    await until('/help/faq', 200)
+  } finally {
+    server.proc.kill()
+    rmSync(root, { recursive: true, force: true })
+  }
+}, 60_000)
+
 test('outside cslug dev there is no live endpoint and no dev client', async () => {
   const { app, call } = await vueApp((r) => r.get('/p', () => new Response('ok')))
   expect((await call('/__cslug/live')).status).toBe(404)

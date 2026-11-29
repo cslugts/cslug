@@ -29,6 +29,7 @@ app.resolve(Router).load((r) => {
     )
     r.get('/plain', () => view(Plain))
     r.post('/echo', async ({ request }) => ({ message: `${(await request.body()).message} back` })).name('echo')
+    r.pages('pages-help', { prefix: '/help', as: 'help' })
   })
 })
 const server = app.resolve(HttpKernel).listen({ port: 0, hostname: '127.0.0.1' })

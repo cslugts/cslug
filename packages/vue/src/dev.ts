@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync, watch } from 'node:fs'
 import { basename, dirname, extname, join, relative } from 'node:path'
 import { type Application, Logger } from '@cslug/core'
-import type { RouteRegistrar } from '@cslug/http'
+import { HttpKernel, type RouteRegistrar, Router } from '@cslug/http'
 import type { BunPlugin } from 'bun'
 import { parse } from 'vue/compiler-sfc'
 import { type BuildOptions, buildAssets, vuePlugins } from './build'
@@ -160,11 +160,31 @@ export async function startDev(app: Application, options: BuildOptions & { hmr?:
     return true
   }
 
-  const flush = async (changed: Set<string>) => {
+  /** `r.pages()`: a page file added, removed or moved changes the routes; the kernel rebuilds them (no restart). */
+  const reroute = () => {
+    if (!app.has(HttpKernel) || !app.resolve(Router).pageSets.length) return
+    try {
+      app.resolve(HttpKernel).compile()
+      log.info('vue.pages_rescanned', { routes: app.resolve(Router).routes.filter((r) => r.meta.page).length })
+    } catch (error) {
+      log.error('vue.pages_failed', { error })
+    }
+  }
+
+  const flush = async (changed: Set<string>, folders: boolean) => {
     const files = [...changed]
     const vue = files.filter((f) => f.endsWith('.vue'))
     const styles = files.filter((f) => /\.s?css$/.test(f))
     const other = files.filter((f) => !vue.includes(f) && !styles.includes(f))
+    // new or deleted components (and moved folders) may be pages: their routes change
+    const added = vue.filter((f) => existsSync(f) && !known.has(f))
+    const removed = vue.filter((f) => !existsSync(f) && known.has(f))
+    for (const f of removed) known.delete(f)
+    if (added.length || removed.length || folders) reroute()
+    if (!files.length) {
+      if (folders) broadcast('reload') // only folders moved: nothing to rebuild
+      return
+    }
     try {
       await build()
       // every changed component is recompiled on the server, even when the pages reload anyway
@@ -195,18 +215,30 @@ export async function startDev(app: Application, options: BuildOptions & { hmr?:
   }, 5000)
   let timer: ReturnType<typeof setTimeout> | undefined
   let pending = new Set<string>()
+  let folders = false
   let running = Promise.resolve()
-  const watcher = watch(resources, { recursive: true }, (_event, file) => {
-    const name = basename(String(file ?? ''))
-    // directories, editor swap and backup files
-    if (!extname(name) || name.startsWith('.') || name.endsWith('~')) return
-    pending.add(join(resources, String(file)))
+  const schedule = () => {
     clearTimeout(timer)
     timer = setTimeout(() => {
       const batch = pending
+      const moved = folders
       pending = new Set()
-      running = running.then(() => flush(batch))
+      folders = false
+      running = running.then(() => flush(batch, moved))
     }, 50)
+  }
+  const watcher = watch(resources, { recursive: true }, (_event, file) => {
+    const name = basename(String(file ?? ''))
+    // editor swap and backup files
+    if (name.startsWith('.') || name.endsWith('~')) return
+    // a folder created, renamed or removed: page routes may change (its files send no event of their own)
+    if (!extname(name)) {
+      folders = true
+      schedule()
+      return
+    }
+    pending.add(join(resources, String(file)))
+    schedule()
   })
   return () => {
     clearInterval(heartbeat)

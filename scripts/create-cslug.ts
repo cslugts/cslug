@@ -221,6 +221,64 @@ async function addLiveValidation(app: string) {
   )
 }
 
+/** Guide 05's pages from files: the docs pages and their test, as written there, under /docs. */
+async function addPages(app: string) {
+  const guide = await Bun.file(join(root, 'guides/05-routing-and-middleware.md')).text()
+  const files = new Map<string, string>()
+  for (const [, path, body] of guide.matchAll(
+    /```(?:ts|vue)\n(?:\/\/|<!--) ([\w./()[\]-]+\.(?:ts|vue))(?: -->)?\n([\s\S]*?)```/g,
+  ))
+    if (path && body !== undefined) files.set(path, body)
+  for (const path of [
+    'resources/views/docs/index.vue',
+    'resources/views/docs/guides/[slug].vue',
+    'tests/feature/docs-pages.test.ts',
+  ]) {
+    const body = files.get(path)
+    if (body === undefined) throw new Error(`guides/05-routing-and-middleware.md has no ${path} block`)
+    mkdirSync(dirname(join(app, path)), { recursive: true })
+    await Bun.write(join(app, path), body)
+  }
+  // what the guide's page loads from: an in-memory repository here
+  await Bun.write(
+    join(app, 'app/repositories/guide-repository.ts'),
+    `import { inject } from '@cslug/core'
+
+const guides = [{ slug: 'getting-started', title: 'Getting started', body: 'Install, then run cslug dev.' }]
+
+@inject()
+export class GuideRepository {
+  async findBy({ slug }: { slug: string }) {
+    return guides.find((g) => g.slug === slug) ?? null
+  }
+}
+`,
+  )
+  const routes = join(app, 'routes/web.ts')
+  const source = await Bun.file(routes).text()
+  await Bun.write(
+    routes,
+    source.replace(
+      "  r.get('/', [HomeController, 'index']).name('home')",
+      `  r.get('/', [HomeController, 'index']).name('home')
+  r.pages('docs', { prefix: '/docs', as: 'docs' })
+  r.get('/docs/guides/legacy', () => 'An explicit route')`,
+    ),
+  )
+  await Bun.write(
+    join(app, 'tests/feature/docs-explicit.test.ts'),
+    `import { test } from 'bun:test'
+import { testApp } from '@cslug/testing'
+
+const t = testApp()
+
+test('an explicit route wins over the page that would answer', async () => {
+  await t.get('/docs/guides/legacy').assertOk().assertSee('An explicit route')
+})
+`,
+  )
+}
+
 const step = async (name: string, label: string, cmd: string[], cwd: string, env: Record<string, string> = {}) => {
   console.log(`create-cslug ${name}: ${label}`)
   const proc = Bun.spawn(cmd, { cwd, env: { ...process.env, ...env }, stdout: 'inherit', stderr: 'inherit' })
@@ -289,6 +347,7 @@ try {
       if (preset !== 'api' && add.split(',').includes('realtime')) await addRealtime(app)
       if (preset !== 'api' && add.split(',').includes('flags')) await addFlags(app)
       if (preset !== 'api') await addLiveValidation(app)
+      if (preset !== 'api') await addPages(app)
     }
     const web = preset !== 'api'
     const typecheck = web

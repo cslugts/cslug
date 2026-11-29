@@ -42,6 +42,8 @@ nothing), and renders it with the route params and `load()`'s data, filtered to 
 
 | | |
 |---|---|
-| `PageContext`, `PageLoader` | The type of `load(ctx)` |
+| `PageContext<'slug'>`, `PageLoader` | The type of `load(ctx)`: the `HttpContext` with typed `params` |
 | `scanPages(dir)` | `{ file, path, name }[]` |
 | `pageRoutes(root, set)` | The `RouteDef`s of a page set |
+
+Under `cslug dev`, a page file added, deleted or moved (or a folder of them) re-compiles the routes (`HttpKernel.compile()`, which expands the page sets again): no restart.

@@ -5,8 +5,13 @@ import { type HttpContext, isResponsable, type PageSet, type RouteDef } from '@c
 import type { Component } from 'vue'
 import { ViewResponse } from './render'
 
-/** What a page's `load()` receives: the request's context, with its route parameters. */
-export type PageContext = HttpContext
+/**
+ * What a page's `load()` receives: the request's context, with its route parameters, typed by name:
+ * `load({ params }: PageContext<'slug'>)` → `params.slug: string`.
+ */
+export type PageContext<P extends string = string> = Omit<HttpContext, 'params'> & {
+  readonly params: Readonly<Record<P, string>>
+}
 
 /** A page's optional `load(ctx)` export: props, a Response (a redirect…), or nothing. Throw a `NotFoundError` for 404. */
 export type PageLoader = (ctx: PageContext) => unknown
@@ -82,7 +87,7 @@ async function renderPageFile(file: string, ctx: HttpContext): Promise<unknown> 
   const mod = (await import(file)) as PageModule
   const values: Record<string, unknown> = { ...ctx.params }
   if (typeof mod.load === 'function') {
-    const loaded = await mod.load(ctx)
+    const loaded = await mod.load(ctx as PageContext)
     if (loaded instanceof Response || isResponsable(loaded)) return loaded
     if (loaded && typeof loaded === 'object') Object.assign(values, loaded)
   }

@@ -179,7 +179,7 @@ import { NotFoundError } from '@cslug/core'
 import type { PageContext } from '@cslug/vue'
 import { GuideRepository } from '#app/repositories/guide-repository'
 
-export async function load({ params, resolve }: PageContext) {
+export async function load({ params, resolve }: PageContext<'slug'>) {
   const guide = await resolve(GuideRepository).findBy({ slug: params.slug })
   if (!guide) throw new NotFoundError('guide') // the 404 page
   return { guide }
@@ -195,10 +195,43 @@ defineProps<{ slug: string; guide: { title: string; body: string } }>()
 </template>
 ```
 
-`load(ctx)` gets the request's context (`params`, `request`, `auth`, `resolve`…) and runs on the server only. It
+`load(ctx)` gets the request's context (`params`, `request`, `auth`, `resolve`…) and runs on the server only;
+`PageContext<'slug'>` types the parameters the file name gives. It
 returns props, a response (`return redirect().to('/guides')`), or nothing. The page gets the params and what
 `load()` returned, **filtered to the props it declares**, so nothing ends up as an HTML attribute. Page files are
 imported on their first request.
+
+A page without data is just a template; it can link to the others by name:
+
+```vue
+<!-- resources/views/docs/index.vue -->
+<script setup lang="ts">
+import { route } from '@cslug/vue'
+</script>
+
+<template>
+  <main>
+    <h1>Documentation</h1>
+    <a :href="route('docs.guides.slug', { slug: 'getting-started' })">Getting started</a>
+  </main>
+</template>
+```
+
+Pages are tested like any route:
+
+```ts
+// tests/feature/docs-pages.test.ts
+import { test } from 'bun:test'
+import { testApp } from '@cslug/testing'
+
+const t = testApp()
+
+test('the docs pages', async () => {
+  await t.get('/docs').assertOk().assertSee('Documentation')
+  await t.get('/docs/guides/getting-started').assertOk().assertSee('Getting started')
+  await t.get('/docs/guides/nope').assertNotFound()
+})
+```
 
 ### When a page and a route meet
 
@@ -210,6 +243,11 @@ imported on their first request.
 - Two page folders that produce the same route fail at boot, as two explicit routes would.
 
 Pages answer GET and HEAD. Forms post to explicit routes (and their controllers).
+
+### While developing
+
+Under `cslug dev`, adding, deleting or moving a page file (or a folder of them) updates the routes at once: no
+restart. Editing a page re-renders it as any view does.
 
 ## Domain routing
 
