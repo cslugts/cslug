@@ -59,7 +59,7 @@ export function togglePopover(trigger: Element, popover: HTMLElement, side?: Sid
 
 /** The enabled items of a menu. */
 export const menuItems = (menu: Element): HTMLElement[] =>
-  [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')].filter((i) => !i.hasAttribute('aria-disabled'))
+  Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]')).filter((i) => !i.hasAttribute('aria-disabled'))
 
 /** Arrow keys, Home and End, and typeahead in a `role="menu"`. Returns true when it handled the key. */
 export function menuKeydown(event: KeyboardEvent, menu: HTMLElement): boolean {
@@ -96,7 +96,7 @@ export function nextTab(key: string, current: number, count: number, vertical = 
 
 /** Select tab `index` of a server-rendered tab list: tabs, roving tabindex, panels. */
 export function selectTab(tablist: Element, index: number, focus = true): void {
-  const tabs = [...tablist.querySelectorAll<HTMLElement>('[role="tab"]')]
+  const tabs = Array.from(tablist.querySelectorAll<HTMLElement>('[role="tab"]'))
   tabs.forEach((tab, i) => {
     const on = i === index
     tab.setAttribute('aria-selected', String(on))

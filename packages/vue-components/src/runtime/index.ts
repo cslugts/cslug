@@ -19,7 +19,7 @@ type Handler<E extends Event> = (el: HTMLElement, event: E) => void
 const byId = (id: string | undefined) => (id ? document.getElementById(id) : null)
 
 const tabIndexOf = (tab: HTMLElement) =>
-  [...(tab.closest('[role="tablist"]')?.querySelectorAll('[role="tab"]') ?? [])].indexOf(tab)
+  Array.from(tab.closest('[role="tablist"]')?.querySelectorAll('[role="tab"]') ?? []).indexOf(tab)
 
 /** Click behaviours, by selector (later features add theirs with `onClick`). */
 const clicks: [string, Handler<MouseEvent>][] = [
@@ -61,6 +61,33 @@ const clicks: [string, Handler<MouseEvent>][] = [
     },
   ],
   [
+    '[data-cs-sidebar-toggle]',
+    (el) => {
+      const shell = el.closest<HTMLElement>('[data-cs-shell]')
+      if (!shell) return
+      const collapsed = !('collapsed' in shell.dataset)
+      if (collapsed) shell.dataset.collapsed = ''
+      else delete shell.dataset.collapsed
+      try {
+        localStorage.setItem('cs-sidebar', collapsed ? 'collapsed' : 'expanded')
+      } catch {}
+    },
+  ],
+  [
+    '[data-cs-sidebar-open]',
+    (el) => {
+      const shell = el.closest<HTMLElement>('[data-cs-shell]')
+      if (shell) shell.dataset.mobileOpen = ''
+    },
+  ],
+  [
+    '[data-cs-sidebar-close], [data-cs-shell][data-mobile-open] .cs-nav-item',
+    (el) => {
+      const shell = el.closest<HTMLElement>('[data-cs-shell]')
+      if (shell) delete shell.dataset.mobileOpen
+    },
+  ],
+  [
     '[data-cs-tabs] [role="tab"]',
     (el) => {
       const list = el.closest('[role="tablist"]')
@@ -75,7 +102,7 @@ const keys: [string, Handler<KeyboardEvent>][] = [
   [
     '[data-cs-tabs] [role="tablist"]',
     (el, event) => {
-      const tabs = [...el.querySelectorAll<HTMLElement>('[role="tab"]')]
+      const tabs = Array.from(el.querySelectorAll<HTMLElement>('[role="tab"]'))
       const current = tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true')
       const next = nextTab(event.key, current, tabs.length, el.getAttribute('aria-orientation') === 'vertical')
       if (next < 0) return

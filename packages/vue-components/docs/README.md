@@ -28,6 +28,7 @@ A component that needs a browser behaviour calls `useRuntime('@cslug/vue-compone
 | `data-cs-popover="<id>"`, `data-cs-menu="<id>"` | Toggles that `popover` next to the trigger (`place()`: flips at the edges); a menu focuses its first item |
 | `[role="menu"]` keydown | Arrow keys, Home, End, typeahead (`menuKeydown`); a button item closes the menu |
 | `[data-cs-tabs] [role="tab"]` | Click and arrow keys select a tab (`selectTab`: roving tabindex, panels); `data-cs-tabs="key"` keeps it in the hash, restored on load |
+| `data-cs-sidebar-toggle`, `data-cs-sidebar-open`, `data-cs-sidebar-close` | `AppShell`: collapse (stored in `localStorage`, `cs-sidebar`; an inline script restores it before paint, with the CSP nonce), the mobile drawer (a link in it closes it) |
 
 A dialog reports its closing to `v-model:open` once, whichever way it closed: its own `close()`, a `method="dialog"`
 form (the ×, Cancel), Escape, the backdrop, or the native `close` event (which some browsers do not fire for

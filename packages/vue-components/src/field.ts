@@ -99,7 +99,7 @@ export function useControl(props: { modelValue?: unknown; name?: string; id?: st
   const attrs = computed(() => ({
     id,
     name,
-    'aria-invalid': field?.error.value ? 'true' : undefined,
+    'aria-invalid': field?.error.value ? ('true' as const) : undefined,
     'aria-describedby': field?.describedBy.value,
   }))
   return { value, onBlur, attrs, field, form }

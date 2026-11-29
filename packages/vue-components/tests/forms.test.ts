@@ -119,8 +119,10 @@ describe('forms (guide 32)', () => {
         ]),
     })
     const { html } = await render(Page)
-    expect(html).toMatch(/^<form class="cs-form" method="post" novalidate>/)
-    expect(html).not.toContain('_token') // useForm sends the token in a header
+    // the token too: before the island hydrates, it posts like a plain form
+    expect(html).toMatch(
+      /^<form class="cs-form" method="post" novalidate><input type="hidden" name="_token" value="[^"]*">/,
+    )
     expect(html).toContain('cs-alert--danger')
     expect(html).toContain('Server down')
     expect(html).toMatch(/name="email" aria-invalid="true" aria-describedby="cs-field-[^"]+-error" value="a@b.c"/)

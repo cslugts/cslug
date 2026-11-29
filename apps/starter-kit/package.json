@@ -30,7 +30,8 @@
     "@cslug/mail": "workspace:*",
     "@cslug/auth": "workspace:*",
     "@cslug/cli": "workspace:*",
-    "vue": "^3.5.0"
+    "vue": "^3.5.0",
+    "@cslug/vue-components": "workspace:*"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.0.0",

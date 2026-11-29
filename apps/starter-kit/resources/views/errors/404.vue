@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { useT, route } from '@cslug/vue'
+import { Button, EmptyState } from '@cslug/vue-components'
 import Layout from '../layouts/default.vue'
 const { t } = useT()
 </script>
 
 <template>
   <Layout :title="t('errors.not_found')">
-    <h1>{{ t('errors.not_found') }}</h1>
-    <p><a :href="route('home')">{{ t('errors.back_home') }}</a></p>
+    <EmptyState :title="t('errors.not_found')" icon="search">
+      <Button :href="route('home')" variant="outline">{{ t('errors.back_home') }}</Button>
+    </EmptyState>
   </Layout>
 </template>

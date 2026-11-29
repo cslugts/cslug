@@ -23,6 +23,7 @@
         "@cslug/redis": "workspace:*",
         "@cslug/validation": "workspace:*",
         "@cslug/vue": "workspace:*",
+        "@cslug/vue-components": "workspace:*",
         "vue": "^3.5.0",
       },
       "devDependencies": {

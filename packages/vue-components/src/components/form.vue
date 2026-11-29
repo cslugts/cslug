@@ -6,14 +6,16 @@ import Alert from './alert.vue'
 
 /**
  * A form. With a `useForm()` form (in an island) it submits without reloading the page, shows the fields' errors
- * and checks them live; without one it is a plain HTML form (CSRF token and `_method` added) that works with no
- * script, the fields showing the old input and errors after a failed post.
+ * and checks them live; without one it is a plain HTML form that works with no script, the fields showing the old
+ * input and errors after a failed post. Both carry the CSRF token and `_method`, so an island's form posts like a
+ * plain one before it hydrates.
  */
 const props = withDefaults(defineProps<{ form?: FormLike; action?: string; method?: string }>(), { method: 'post' })
 const emit = defineEmits<{ success: [response: unknown]; error: [errors: Record<string, string | undefined>] }>()
 provideForm(props.form)
 const m = computed(() => formMethod(props.method))
-const token = props.form ? '' : csrfToken()
+// also in an island's form: before it hydrates, it posts like a plain form (useForm sends the token in a header)
+const token = csrfToken()
 
 type Submittable = FormLike & {
   submit: ((method: string, url: string) => Promise<boolean>) & (() => Promise<boolean>)
@@ -30,6 +32,8 @@ const submit = async () => {
 
 <template>
   <form v-if="form" class="cs-form" :action="action" :method="m.method" novalidate @submit.prevent="submit">
+    <input v-if="m.method === 'post'" type="hidden" name="_token" :value="token" />
+    <input v-if="m.spoof" type="hidden" name="_method" :value="m.spoof" />
     <Alert v-if="form.error" variant="danger">{{ form.error }}</Alert>
     <slot />
   </form>

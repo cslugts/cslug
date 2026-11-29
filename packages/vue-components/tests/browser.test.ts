@@ -97,6 +97,10 @@ describe.skipIf(!chrome)('overlays in a real browser (Chrome headless)', () => {
       toast: 'Copied',
       liveError: [expect.stringMatching(/email/i), 'true'],
       submitted: ['yes', true],
+      shellCollapsed: [true, 'collapsed'],
+      shellExpanded: [false, 'expanded'],
+      shellDrawer: [true, false],
+      navCurrent: 'page',
     })
   }, 90_000)
 })

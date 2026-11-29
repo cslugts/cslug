@@ -27,6 +27,13 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
   `RadioGroup`, `MoneyInput` (minor units). With a `useForm()` form (an island) fields bind to it, show its errors
   and validate live on blur; without, a plain form (CSRF, `_method`) shows the old input and errors after a failed
   post. A submit button is busy while its form submits. `useControl()` for controls of your own.
+- **vue-components:** layouts: `AppShell` (a sidebar that collapses, remembered and restored before paint, and is a
+  drawer on small screens; a top bar; an optional right panel), `NavItem` (current from the request URL) and
+  `NavGroup`, `PageHeader`, `Section`, `EmptyState`, `AuthLayout`, and the primitives `Grid` (columns per breakpoint),
+  `Stack`, `Cluster`, `Split`, `Container`. A `Form` with a `useForm()` form carries the CSRF token too, so an
+  island's form posts like a plain one before it hydrates.
+- **starter-kit:** built with the components: the app shell for signed-in users, `AuthLayout` and `Form`/`Field` for
+  the auth pages, `PageHeader`, `EmptyState` and a `Form` island for the todos.
 
 ### Fixes
 - **vue:** an island renders on the server as its own app (sharing the page's render state), as it is mounted in
