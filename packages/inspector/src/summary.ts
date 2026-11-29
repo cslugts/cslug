@@ -69,6 +69,9 @@ export function describeEntry(
       }
     case 'view':
       return { summary: str(data.component), tags }
+    case 'flag':
+      tagIf(data.source === 'resolver', 'resolved')
+      return { summary: oneLine(`${str(data.name)} = ${JSON.stringify(data.value)} for ${str(data.scope)}`), tags }
     case 'realtime':
       tagIf(data.denied === true, 'denied')
       return {

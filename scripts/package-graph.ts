@@ -121,6 +121,11 @@ export const graph: Record<string, PackageSpec> = {
     optional: ['redis'],
     externalPeers: { vue: { range: '^3.5.0', optional: true } },
   },
+  flags: {
+    description: 'Feature flags: on/off, sticky percentage rollouts, A/B variants and rich values, per user or team.',
+    requires: ['core'],
+    optional: ['database', 'http'],
+  },
   ai: {
     description: 'Agents, tools, structured output, conversations and MCP.',
     requires: ['core', 'validation'],
@@ -151,6 +156,7 @@ export const graph: Record<string, PackageSpec> = {
       'oauth',
       'billing',
       'realtime',
+      'flags',
       'cli',
     ],
   },

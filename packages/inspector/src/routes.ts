@@ -20,6 +20,7 @@ export const KINDS: readonly ObservationKind[] = [
   'view',
   'ai',
   'realtime',
+  'flag',
 ]
 
 /** The dashboard's own policy: its files only (set on the response, so the app's CSP and frame rules do not apply). */

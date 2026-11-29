@@ -369,6 +369,20 @@ Decided 2026-11-29, reversing D12's "no websockets". AI chatbots stream replies;
 
 ---
 
+## D17. Feature flags: resolved once per scope, stored ✅
+
+Decided 2026-11-29. Apps roll features out gradually and run A/B tests; Laravel apps use Pennant.
+
+- ✅ **`@cslug/flags`**: flags are code (`defineFlag(name, resolver)` in `app/flags.ts`), typed handles, rich values
+  (not only booleans).
+- ✅ **The first answer per scope is stored** (`cslug_flags`, memory without a database), so a user keeps their
+  variant even when the resolver changes; `purge()` re-rolls. Remembered for the request.
+- ✅ **Sticky rollouts without storage**: `percentage()` and `variant()` hash the flag and the scope, so raising a
+  percentage keeps those already in.
+- ❌ Not (yet): a dashboard, admin commands, remote flag services (LaunchDarkly…), targeting rules as data.
+
+---
+
 ## Lessons from strav
 
 | strav did | Cost observed | cslug does |
