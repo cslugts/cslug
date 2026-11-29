@@ -112,6 +112,7 @@ export const graph: Record<string, PackageSpec> = {
   billing: {
     description: 'Subscriptions and payments with Stripe: Checkout, the customer portal, webhooks kept in sync.',
     requires: ['core', 'http', 'database', 'webhook'],
+    optional: ['auth'],
   },
   ai: {
     description: 'Agents, tools, structured output, conversations and MCP.',
@@ -141,6 +142,7 @@ export const graph: Record<string, PackageSpec> = {
       'ai',
       'workflow',
       'oauth',
+      'billing',
       'cli',
     ],
   },

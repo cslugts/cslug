@@ -100,6 +100,45 @@ test('a GitHub sign-in creates the account, links it and signs in; the next one 
   )
 }
 
+/** Guide 29's billing controller, as written there, with routes and a test that subscribes through the fake. */
+async function addBilling(app: string) {
+  const guide = await Bun.file(join(root, 'guides/29-billing.md')).text()
+  const block = /```ts\n\/\/ app\/controllers\/billing-controller\.ts\n([\s\S]*?)```/.exec(guide)?.[1]
+  if (!block) throw new Error('guides/29-billing.md has no app/controllers/billing-controller.ts block')
+  await Bun.write(join(app, 'app/controllers/billing-controller.ts'), block)
+  const routes = join(app, 'routes/web.ts')
+  const source = await Bun.file(routes).text()
+  await Bun.write(
+    routes,
+    `import { BillingController } from '#app/controllers/billing-controller'\nimport { subscribed } from '@cslug/billing'\n${source.replace(
+      "r.post('/logout'",
+      `r.post('/billing/checkout/:plan', [BillingController, 'checkout']).name('billing.checkout')
+    r.post('/billing/portal', [BillingController, 'portal']).name('billing.portal')
+    r.get('/reports', [HomeController, 'dashboard']).middleware(subscribed()).name('reports')
+    r.post('/logout'`,
+    )}`,
+  )
+  await Bun.write(
+    join(app, 'tests/feature/billing.test.ts'),
+    `import { test } from 'bun:test'
+import { testApp } from '@cslug/testing'
+import { UserFactory } from '#database/factories/user-factory'
+
+const app = testApp({ fakes: ['billing'] })
+
+test('a user subscribes through checkout, then reaches the subscriber page and the portal', async () => {
+  const user = await UserFactory.create()
+  await app.get('/reports').actingAs(user).assertRedirect('/billing')
+  await app.post('/billing/checkout/pro').actingAs(user).form({}).assertRedirect()
+  app.billing.assertCheckout({ price: 'price_pro_monthly', billable: user })
+  await app.get('/reports').actingAs(user).assertOk()
+  await app.post('/billing/portal').actingAs(user).form({}).assertRedirect()
+  app.billing.assertPortal(user)
+})
+`,
+  )
+}
+
 const step = async (name: string, label: string, cmd: string[], cwd: string, env: Record<string, string> = {}) => {
   console.log(`create-cslug ${name}: ${label}`)
   const proc = Bun.spawn(cmd, { cwd, env: { ...process.env, ...env }, stdout: 'inherit', stderr: 'inherit' })
@@ -115,7 +154,7 @@ try {
     ['api', 'api'],
     ['web', 'web'],
     ['full', 'full'],
-    ['web+add', 'web', 'queue,mail,storage,notification,webhook,ai,inspector,oauth'],
+    ['web+add', 'web', 'queue,mail,storage,notification,webhook,ai,inspector,oauth,billing'],
   ]
   for (const [label, preset, add] of cases) {
     const app = join(work, `${label.replace('+', '-')}-app`)
@@ -164,6 +203,7 @@ try {
         )}`,
       )
       if (preset !== 'api' && add.split(',').includes('oauth')) await addSocialLogin(app)
+      if (preset !== 'api' && add.split(',').includes('billing')) await addBilling(app)
     }
     const web = preset !== 'api'
     const typecheck = web

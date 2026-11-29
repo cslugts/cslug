@@ -79,11 +79,15 @@
         "@cslug/validation": "workspace:*",
       },
       "peerDependencies": {
+        "@cslug/auth": "workspace:*",
         "@cslug/core": "workspace:*",
         "@cslug/database": "workspace:*",
         "@cslug/http": "workspace:*",
         "@cslug/webhook": "workspace:*",
       },
+      "optionalPeers": [
+        "@cslug/auth",
+      ],
     },
     "packages/cli": {
       "name": "@cslug/cli",
@@ -304,6 +308,7 @@
       "peerDependencies": {
         "@cslug/ai": "workspace:*",
         "@cslug/auth": "workspace:*",
+        "@cslug/billing": "workspace:*",
         "@cslug/cli": "workspace:*",
         "@cslug/core": "workspace:*",
         "@cslug/database": "workspace:*",
@@ -322,6 +327,7 @@
       "optionalPeers": [
         "@cslug/ai",
         "@cslug/auth",
+        "@cslug/billing",
         "@cslug/cli",
         "@cslug/database",
         "@cslug/http",

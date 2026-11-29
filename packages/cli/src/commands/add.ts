@@ -77,6 +77,12 @@ export const ADDITIONS: Record<string, Addition> = {
     config: 'oauth',
     next: 'cslug migrate (creates cslug_social_accounts); set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET (or another provider in config/oauth.ts), then add the redirect and callback routes and a SocialController (guide 28)',
   },
+  billing: {
+    packages: ['@cslug/billing', '@cslug/webhook'],
+    providers: { from: '@cslug/billing', names: ['BillingProvider'] },
+    config: 'billing',
+    next: 'cslug migrate (creates cslug_billing_* and the webhook inbox); set STRIPE_SECRET (sk_test_…) and STRIPE_WEBHOOK_SECRET, and run `stripe listen --forward-to localhost:3000/billing/webhook` while developing (guide 29)',
+  },
   ai: {
     packages: ['@cslug/ai'],
     providers: { from: '@cslug/ai', names: ['AiProvider'] },

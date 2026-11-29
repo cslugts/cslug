@@ -3,7 +3,7 @@
 ```ts
 import { Billing, BillingProvider, BillingSyncCommand, BillingError, StripeClient, StripeWebhooks, Subscription,
   SubscriptionCreated, SubscriptionUpdated, SubscriptionCanceled, PaymentSucceeded, InvoicePaid, PaymentFailed,
-  verifyStripeSignature, signStripePayload, stripeForm, emitChange, BILLING_MIGRATIONS, DEFAULT_API_VERSION,
+  verifyStripeSignature, signStripePayload, subscribed, BillingFake, installBillingFake, stripeHeaders, stripeForm, emitChange, BILLING_MIGRATIONS, DEFAULT_API_VERSION,
   type Billable, type BillingConfig, type CheckoutOptions, type Customer, type Invoice, type SubscriptionRow,
   type SubscriptionItem, type SyncChange, type StripeObject } from '@cslug/billing'
 ```
@@ -18,5 +18,8 @@ import { Billing, BillingProvider, BillingSyncCommand, BillingError, StripeClien
 | `verifyStripeSignature(header, body, secrets, { now?, tolerance? })`, `signStripePayload(body, secret, t?)` | `Stripe-Signature` |
 | `stripeForm(params)` | Stripe's form encoding |
 | Events | `SubscriptionCreated`, `SubscriptionUpdated` (`previousStatus`), `SubscriptionCanceled` (`endsAt`): `{ billableId, name, subscriptionId, status, priceId }`. `PaymentSucceeded` `{ billableId, sessionId, amount, metadata }`, `InvoicePaid` `{ billableId, invoiceId, subscriptionId, amount }`, `PaymentFailed` (+ `attempt`) |
-| `BillingConfig` | `{ stripe: { secret, webhookSecret, apiVersion?, baseUrl? }, webhookPath?, billable?: { email?, name? } }` |
+| `subscribed(name?, { price?, redirect? })` | Middleware |
+| `BillingFake`, `installBillingFake(app)` | `fakes: ['billing']` (docs/README.md) |
+| `stripeHeaders(event, app?)` | Signed headers for a test webhook |
+| `BillingConfig` | `{ stripe: { secret, webhookSecret, apiVersion?, baseUrl? }, webhookPath?, redirect?, billable?: { email?, name? } }` |
 | `BillingError` | `billing.<stripe code>` / `billing.stripe_error` / `billing.unreachable` / `billing.not_configured`; `stripe: { type, code, param }` |

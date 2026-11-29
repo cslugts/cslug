@@ -20,6 +20,8 @@ export {
   SubscriptionCreated,
   SubscriptionUpdated,
 } from './events'
+export { BillingFake, type FakeSubscription, installBillingFake, stripeHeaders } from './fake'
+export { subscribed } from './middleware'
 export { BillingProvider, BillingSyncCommand } from './provider'
 export { signStripePayload, verifyStripeSignature } from './signature'
 export { DEFAULT_API_VERSION, StripeClient, type StripeObject, stripeForm } from './stripe'

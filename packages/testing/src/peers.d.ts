@@ -20,3 +20,5 @@ export type WorkflowModule = typeof import('@cslug/workflow')
 export type WorkflowFake = import('@cslug/workflow').WorkflowFake
 export type OAuthModule = typeof import('@cslug/oauth')
 export type OAuthFake = import('@cslug/oauth').OAuthFake
+export type BillingModule = typeof import('@cslug/billing')
+export type BillingFake = import('@cslug/billing').BillingFake

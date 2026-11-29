@@ -1,0 +1,15 @@
+import { defineConfig } from '@cslug/core'
+
+/**
+ * Billing with Stripe (@cslug/billing, guide 29). Use test-mode keys in development. The webhook secret is the
+ * endpoint's signing secret (Stripe dashboard → Developers → Webhooks), or the one `stripe listen` prints.
+ * Add the variables to config/env.ts to have them checked at start-up.
+ */
+export default defineConfig({
+  stripe: {
+    secret: process.env.STRIPE_SECRET,
+    webhookSecret: process.env.STRIPE_WEBHOOK_SECRET, // a list while rotating: [new, old]
+  },
+  webhookPath: '/billing/webhook', // Stripe posts its events here
+  redirect: '/billing', // where subscribed() sends someone without a subscription
+})

@@ -92,3 +92,22 @@ pdfUrl, subscriptionId }`. They are not stored.
 `billing.stripe` is the client: `billing.stripe.post('/v1/refunds', { payment_intent: id })`,
 `billing.stripe.get(...)`, `billing.stripe.list(...)`. Errors are `BillingError`: 400 for card and request errors
 (Stripe's `type`, `code`, `param` kept), 502 when Stripe fails or cannot be reached.
+
+## Middleware
+
+`subscribed(name = 'default', { price?, redirect? })`, after `auth()`: 401 without a user (`ctx.auth`), then
+`billing.subscribed()`; otherwise a redirect to `redirect` / `billing.redirect` / `/billing`, or 402
+`billing.subscription_required` when the request wants JSON.
+
+## Testing
+
+`fakes: ['billing']` swaps `Billing` for `BillingFake`: customers get `cus_fake_<id>`; `subscribe(billable,
+{ name, price, product, quantity, status, trialEndsAt, endsAt, currentPeriodEnd })` writes the rows;
+`checkoutSession()` records the checkout and, in subscription mode, subscribes with the first price (`trialing`
+with `trialDays`), then answers `successUrl` (with `{CHECKOUT_SESSION_ID}` filled in); `portal()` answers
+`returnUrl`; `invoices()` returns `setInvoices()`; `sync()` does nothing. `checkouts`, `portals`,
+`assertCheckout({ price?, billable?, mode? })`, `assertNoCheckout()`, `assertPortal(billable?)`. `billing.stripe`
+is not faked.
+
+`stripeHeaders(event)` signs `JSON.stringify(event)` with the first `billing.stripe.webhookSecret`, for a test that
+posts it to the webhook route.

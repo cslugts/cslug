@@ -36,3 +36,4 @@ Every snippet is meant to compile against the final framework; if one can't, the
 | 26 | [Money, time and encryption](./26-money-time-and-encryption.md) | `Money`, `Clock`, `Encrypter` and key rotation, `afterCommit` |
 | 27 | [Inspector](./27-inspector.md) | Development only: requests, queries, logs, jobs, mail, and what each request caused |
 | 28 | [Social login](./28-social-login.md) | Sign in with GitHub, Google, Apple, Microsoft and more: OAuth 2 and OpenID Connect |
+| 29 | [Billing](./29-billing.md) | Subscriptions and payments with Stripe: Checkout, the customer portal, webhooks |
