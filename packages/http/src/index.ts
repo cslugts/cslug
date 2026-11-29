@@ -9,6 +9,7 @@ export {
   httpCommands,
   MakeControllerCommand,
   MakeExceptionCommand,
+  MakeHandlerCommand,
   RoutesCommand,
   routeRows,
   ServeCommand,
@@ -28,6 +29,7 @@ export {
   isErrorHandlerClass,
   type Problem,
 } from './errors'
+export { isHandlerClass, RequestHandler } from './handler'
 export { HttpKernel, type TlsFiles, toResponse } from './kernel'
 export { API_MIDDLEWARE, type HttpConfig, HttpProvider, PAGE_RESOLVER, WEB_MIDDLEWARE } from './provider'
 export {

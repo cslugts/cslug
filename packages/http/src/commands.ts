@@ -155,6 +155,20 @@ export class MakeValidatorCommand extends Command {
   }
 }
 
+/** `cslug make:handler Auth/Login` → app/handlers/auth/login-handler.ts (a RequestHandler: one class per request). */
+export class MakeHandlerCommand extends Command {
+  static signature = 'make:handler'
+  static description = 'Create a request handler (authorize, validate, handle)'
+  static boot = false
+  static args = makeArgs
+  handle({ name, force }: Command.Args<typeof MakeHandlerCommand>) {
+    const n = names(name, 'handler')
+    const ok = this.generate(STUBS, 'handler.stub', `app/handlers/${n.file}.ts`, n, force)
+    if (ok) this.line(`  route: r.post('/${n.kebab}', ${n.class})`)
+    return ok ? 0 : 1
+  }
+}
+
 /** `cslug make:middleware EnsureOperator` → app/middleware/ensure-operator-middleware.ts. */
 export class MakeMiddlewareCommand extends Command {
   static signature = 'make:middleware'
@@ -182,5 +196,6 @@ export const httpCommands = [
   RoutesCommand,
   MakeControllerCommand,
   MakeValidatorCommand,
+  MakeHandlerCommand,
   MakeMiddlewareCommand,
 ]

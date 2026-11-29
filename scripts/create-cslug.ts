@@ -279,6 +279,30 @@ test('an explicit route wins over the page that would answer', async () => {
   )
 }
 
+/** Guide 05's request handler and its test, as written there, on PATCH /profile. */
+async function addHandler(app: string) {
+  const guide = await Bun.file(join(root, 'guides/05-routing-and-middleware.md')).text()
+  const files = new Map<string, string>()
+  for (const [, path, body] of guide.matchAll(/```ts\n\/\/ ([\w./-]+\.ts)\n([\s\S]*?)```/g))
+    if (path && body !== undefined) files.set(path, body)
+  for (const path of ['app/handlers/update-profile-handler.ts', 'tests/feature/profile.test.ts']) {
+    const body = files.get(path)
+    if (body === undefined) throw new Error(`guides/05-routing-and-middleware.md has no ${path} block`)
+    mkdirSync(dirname(join(app, path)), { recursive: true })
+    await Bun.write(join(app, path), body)
+  }
+  const routes = join(app, 'routes/web.ts')
+  const source = await Bun.file(routes).text()
+  await Bun.write(
+    routes,
+    `import { UpdateProfileHandler } from '#app/handlers/update-profile-handler'\n${source.replace(
+      "  r.get('/', [HomeController, 'index']).name('home')",
+      `  r.get('/', [HomeController, 'index']).name('home')
+  r.patch('/profile', UpdateProfileHandler).name('profile.update')`,
+    )}`,
+  )
+}
+
 const step = async (name: string, label: string, cmd: string[], cwd: string, env: Record<string, string> = {}) => {
   console.log(`create-cslug ${name}: ${label}`)
   const proc = Bun.spawn(cmd, { cwd, env: { ...process.env, ...env }, stdout: 'inherit', stderr: 'inherit' })
@@ -348,6 +372,7 @@ try {
       if (preset !== 'api' && add.split(',').includes('flags')) await addFlags(app)
       if (preset !== 'api') await addLiveValidation(app)
       if (preset !== 'api') await addPages(app)
+      if (preset !== 'api') await addHandler(app)
     }
     const web = preset !== 'api'
     const typecheck = web

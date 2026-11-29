@@ -72,12 +72,101 @@ export const routes = (r: RouteRegistrar) => {
 | Action | Example |
 |---|---|
 | a controller method | `[BookingController, 'show']` |
+| a request handler: one class per request, `authorize`, `validate`, `handle` ([below](#one-class-per-request-handlers)) | `UpdateProfileHandler` |
 | a single-action class (its `handle`) | `ReleaseStageController` |
 | a closure | `(ctx) => ({ ok: true })`: fine for tiny routes; logic goes in a controller |
 
 `HEAD` is answered by the `GET` route without a body. A path that exists with other methods answers **405** with
 an `Allow` header. HTML forms can only send GET and POST: a form POST with a hidden `_method` field (`PUT`,
 `PATCH`, `DELETE`) is routed as that method.
+
+### One class per request: handlers
+
+A controller groups the actions of a resource. A **request handler** is one request, in three steps that always run
+in this order:
+
+1. `authorize(ctx)`: may this request go on? Throw `UnauthorizedError` (401), `ForbiddenError` (403), or any error
+   with its status (419…); returning `false` is a 403.
+2. `validate(ctx)`: the input, checked and parsed, usually `return request.validate(Schema)`: a `ValidationError`
+   (422) when it is not valid.
+3. `handle(ctx, input)`: the action, with what `validate()` returned. It returns anything a route may return (JSON,
+   a `redirect()`, a `view()`).
+
+An error stops the steps after it. TypeScript makes the class implement all three.
+
+```ts
+// app/handlers/update-profile-handler.ts
+import { inject, UnauthorizedError } from '@cslug/core'
+import { type HttpContext, redirect, RequestHandler } from '@cslug/http'
+import { v } from '@cslug/validation'
+import { UserRepository } from '#app/repositories/user-repository'
+
+const UpdateProfile = v.object({ name: v.string().trim().min(2).max(80) })
+type UpdateProfileInput = v.infer<typeof UpdateProfile>
+
+@inject(UserRepository)
+export class UpdateProfileHandler extends RequestHandler<UpdateProfileInput> {
+  constructor(private readonly users: UserRepository) {
+    super()
+  }
+
+  authorize({ auth }: HttpContext) {
+    if (!auth.check()) throw new UnauthorizedError()
+  }
+
+  validate({ request }: HttpContext) {
+    return request.validate(UpdateProfile)
+  }
+
+  async handle({ auth }: HttpContext, input: UpdateProfileInput) {
+    await this.users.update(auth.user().id, { name: input.name })
+    return redirect().back().with('success', 'Profile saved.')
+  }
+}
+```
+
+```ts
+// routes/web.ts
+import { defineRoutes } from '@cslug/http'
+import { UpdateProfileHandler } from '#app/handlers/update-profile-handler'
+
+export default defineRoutes((r) => {
+  r.patch('/profile', UpdateProfileHandler).name('profile.update')
+})
+```
+
+- **Dependencies** come through the constructor (`@inject(...)`), as for a controller; the container builds a new
+  handler per request.
+- **Policies** fit in `authorize()`: `await auth.authorize(BookingPolicy, 'cancel', booking)` throws the 403 itself.
+- **Live validation is built in.** A form's `validate('name')` (guide 08) on a handler's route runs the middleware,
+  `authorize()` and `validate()` for the asked fields, never `handle()`: no `.validates()` needed. A `Validator`
+  class returned by `validate()` runs its server checks per field too (guide 07).
+- `cslug make:handler UpdateProfile` writes one with the three methods.
+
+Choose a handler for a request with real rules (who may do it, what input it takes); a controller when several small
+actions share one resource.
+
+Handlers are tested through their route:
+
+```ts
+// tests/feature/profile.test.ts
+import { expect, test } from 'bun:test'
+import { resolve } from '@cslug/core'
+import { testApp } from '@cslug/testing'
+import { UserRepository } from '#app/repositories/user-repository'
+import { UserFactory } from '#database/factories/user-factory'
+
+const t = testApp()
+
+test('updating the profile: signed in, a valid name', async () => {
+  const user = await UserFactory.create()
+  await t.patch('/profile').json({ name: 'Ada' }).assertUnauthorized()
+  await t.patch('/profile').actingAs(user).json({ name: 'A' }).assertInvalid({ name: '' })
+  await t.patch('/profile').actingAs(user).json({ name: 'Ada' }).liveValidate(['name']).assertLiveValid()
+  await t.patch('/profile').actingAs(user).json({ name: 'Ada Lovelace' }).assertRedirect()
+  expect((await resolve(UserRepository).findOrFail(user.id)).name).toBe('Ada Lovelace')
+})
+```
 
 ### Parameters
 
@@ -599,7 +688,7 @@ route shadows.
 ## Reference
 
 ```ts
-import { defineRoutes, route, urlFor, verifySignedUrl, Router, sse, sseEvent, websocket, type RouteRegistrar, type Middleware, type Next, type PagesOptions } from '@cslug/http'
+import { defineRoutes, route, urlFor, verifySignedUrl, Router, RequestHandler, sse, sseEvent, websocket, type RouteRegistrar, type Middleware, type Next, type PagesOptions } from '@cslug/http'
 import type { PageContext } from '@cslug/vue'
 import { securityHeaders, bodyLimit, session, csrf, cors, statefulApi, throttle, locale, timeout, signed } from '@cslug/http/middleware'
 import { auth, guest, can, ability } from '@cslug/auth'                    // guide 15
@@ -612,6 +701,7 @@ import { HEALTH_CHECKS, healthCheck } from '@cslug/core'
 |---|---|
 | `defineRoutes((r) => …)` | The default export of a routes file |
 | `r.get/post/put/patch/delete/options(path, action)`, `r.group(options, fn)`, `r.resource(name, Controller)` | Routes; `.name()`, `.middleware()`, `.where()`, `.validates()` on each |
+| `RequestHandler<Input>` | One class per request: `authorize(ctx)`, `validate(ctx)` → input, `handle(ctx, input)`; `r.post(path, Handler)` |
 | `r.pages(dir, { domain?, prefix?, middleware?, as?, names? })` | A GET route per page file under `resources/views/<dir>` (needs `@cslug/vue`); `load(ctx: PageContext)` export for data |
 | `route(name, params?, { absolute?, query?, signed?, expiresIn? })` | A URL from a route name (also in `@cslug/vue` for views and islands) |
 | `urlFor(router, appUrl, key, name, params?, options?)`, `verifySignedUrl(url, key)` | The same without an app context |

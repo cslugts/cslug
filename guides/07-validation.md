@@ -262,7 +262,8 @@ r.post('/register', [RegisterController, 'store']).name('register.store').valida
 
 A validate-only request (`X-Cslug-Validate: email`) runs the route's middleware (session, CSRF, throttle) and
 `RegisterValidator`, answers `204` or `422` with that field's errors only, and **never calls the controller**: no
-user is created. The controller still validates as usual. Routes without `.validates()` refuse such requests (400).
+user is created. The controller still validates as usual. Routes without `.validates()` refuse such requests (400),
+except those whose action is a request handler (guide 05): its own `authorize()` and `validate()` answer.
 
 - **Server checks per field.** The validator's `after()` runs as soon as the asked fields pass, so "this email is
   already taken" shows while the rest of the form is still empty. `authorize()` runs too (403).

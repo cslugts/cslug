@@ -1,6 +1,7 @@
 import { type Class, CslugError } from '@cslug/core'
 import type { Validatable } from '@cslug/validation'
 import type { HttpContext, ValidatorClass } from './context'
+import type { RequestHandler } from './handler'
 
 export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS'
 export type Next = () => Promise<Response>
@@ -13,6 +14,9 @@ type ActionClass = Class<object>
 /** `[Controller, 'method']`, a single-action controller class (`handle`), or a closure. */
 export type Action =
   | readonly [ActionClass, string]
+  // a request handler: authorize, validate, then handle(ctx, input)
+  // biome-ignore lint/suspicious/noExplicitAny: any handler, whatever its input
+  | Class<RequestHandler<any>>
   | Class<{ handle(ctx: HttpContext): unknown }>
   | ((ctx: HttpContext) => unknown)
 

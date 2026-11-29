@@ -19,6 +19,7 @@ import {
 import type { ServerWebSocket } from 'bun'
 import { type HttpContext, HttpRequest, ResponseBuilder } from './context'
 import type { ExceptionHandler } from './errors'
+import { authorizeHandler, isHandlerClass, type RequestHandler } from './handler'
 import { isResponsable, json } from './responses'
 import type { Middleware, MiddlewareFn, Next, RouteDef, Router } from './router'
 import { MissingSession } from './session'
@@ -225,7 +226,7 @@ export class HttpKernel {
               routeName = route.name
               routePath = route.path
               // the same URL answers a submit and a live validation: caches must keep them apart
-              if (route.validates) ctx.response.header('vary', 'X-Cslug-Validate')
+              if (route.validates || isHandlerClass(route.action)) ctx.response.header('vary', 'X-Cslug-Validate')
               span.updateName(`${method} ${route.path}`)
               Object.assign(ctx.params, params)
               Object.assign(ctx, { routeName: route.name })
@@ -339,6 +340,12 @@ export class HttpKernel {
       if (typeof fn !== 'function')
         throw new Error(`${cls.name} has no method "${method}" (route ${route.method} ${route.path})`)
       result = await (fn as (c: HttpContext) => unknown).call(controller, ctx)
+    } else if (isHandlerClass(action)) {
+      // a request handler: authorize, then validate, then handle with the validated input
+      const handler = ctx.scope.resolve(action as never) as RequestHandler
+      await authorizeHandler(handler, ctx)
+      const input = await handler.validate(ctx)
+      result = await handler.handle(ctx, input)
     } else if (isClass(action)) {
       const controller = ctx.scope.resolve(action) as { handle(c: HttpContext): unknown }
       result = await controller.handle(ctx)
@@ -351,7 +358,9 @@ export class HttpKernel {
    * named fields' errors are reported (422), else 204. The handler never runs.
    */
   private async validateOnly(ctx: HttpContext, route: RouteDef, header: string): Promise<Response> {
-    if (!route.validates)
+    // a request handler validates itself (authorize, then validate): unless the route declares .validates()
+    const handler = !route.validates && isHandlerClass(route.action)
+    if (!route.validates && !handler)
       throw new BadRequestError(
         'http.no_live_validation',
         `${route.method} ${route.path} does not support live validation: declare .validates(schema) on the route`,
@@ -362,7 +371,11 @@ export class HttpKernel {
     ctx.response.header('x-cslug-validated', '1')
     try {
       // with only some fields: their errors, and Validator.after() as soon as they pass
-      await ctx.request.validate(route.validates, all ? {} : { only: wanted })
+      if (handler) {
+        const instance = ctx.scope.resolve(route.action as never) as RequestHandler
+        await authorizeHandler(instance, ctx)
+        await instance.validate(ctx) // request.validate() there checks the asked fields (request.liveValidation)
+      } else await ctx.request.validate(route.validates as never, all ? {} : { only: wanted })
     } catch (error) {
       if (!(error instanceof ValidationError)) throw error
       const issues = error.issues.filter((i) => {

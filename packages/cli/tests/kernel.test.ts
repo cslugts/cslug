@@ -88,6 +88,11 @@ describe('generators', () => {
       ],
       [['make:validator', 'StoreClaim'], 'app/validators/store-claim-validator.ts', 'export const StoreClaimValidator'],
       [
+        ['make:handler', 'Auth/Login'],
+        'app/handlers/auth/login-handler.ts',
+        'export class LoginHandler extends RequestHandler<LoginInput>',
+      ],
+      [
         ['make:middleware', 'EnsureOperator'],
         'app/middleware/ensure-operator-middleware.ts',
         'export class EnsureOperatorMiddleware',

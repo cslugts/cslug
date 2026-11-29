@@ -415,6 +415,21 @@ controller per page is noise. D3 stands: `routes/web.ts` is still where routes a
 
 ---
 
+## D20. Request handlers: one class per request ✅
+
+Decided 2026-11-29. Controllers with many methods mix the rules of unrelated requests; a request with real rules
+(who may, what input) reads better as one class.
+
+- ✅ **`RequestHandler<Input>`** in `@cslug/http`: abstract `authorize(ctx)`, `validate(ctx)` → input,
+  `handle(ctx, input)`, always in that order; the route's action is the class (`r.post('/login', LoginHandler)`).
+- ✅ **Errors carry the status**: `authorize` throws 401/403/419 (`false` → 403), `validate` a 422; the next steps
+  do not run.
+- ✅ **Live validation for free**: the handler's own `authorize()` and `validate()` answer validate-only requests,
+  per field; no `.validates()` on the route.
+- ✅ Controllers and single-action classes stay; handlers are one more kind of action, not a replacement.
+
+---
+
 ## Lessons from strav
 
 | strav did | Cost observed | cslug does |
