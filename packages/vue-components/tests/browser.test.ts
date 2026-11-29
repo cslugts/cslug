@@ -5,10 +5,12 @@ import { join } from 'node:path'
 import type { Application } from '@cslug/core'
 import { HttpKernel, Router } from '@cslug/http'
 import { csrf, session } from '@cslug/http/middleware'
+import { v } from '@cslug/validation'
 import { view } from '@cslug/vue'
 import { build, FIXTURE, testApp } from './support'
 
 const chrome = Bun.which('google-chrome') ?? Bun.which('chromium')
+const RegisterSchema = v.object({ email: v.email() })
 
 /** Load a page in headless Chrome and return its DOM once the page's scripts ran. */
 async function inChrome(url: string): Promise<string> {
@@ -52,6 +54,10 @@ describe.skipIf(!chrome)('overlays in a real browser (Chrome headless)', () => {
     app.resolve(Router).load((r) => {
       r.group({ middleware: [session(), csrf()] }, (r) => {
         r.get('/overlays', () => view(Page))
+        r.post('/island-register', async ({ request }) => {
+          await request.validate(RegisterSchema)
+          return { ok: true }
+        }).validates(RegisterSchema)
       })
     })
     const kernel = app.resolve(HttpKernel)
@@ -89,6 +95,8 @@ describe.skipIf(!chrome)('overlays in a real browser (Chrome headless)', () => {
       islandDialogClosed: ['false', '1'],
       islandTab: ['1', 'true'],
       toast: 'Copied',
+      liveError: [expect.stringMatching(/email/i), 'true'],
+      submitted: ['yes', true],
     })
   }, 90_000)
 })

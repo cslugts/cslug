@@ -52,3 +52,11 @@ the theme.
 `src/icons.ts` holds the inner SVG of 69 Lucide icons (24×24, stroked), checked to contain only shapes. `<Icon>` is
 a render function because Vue's compiled server render lowercases SVG attributes (`viewBox`) when attributes are
 merged.
+
+## Forms
+
+`Form` provides a context (`src/field.ts`); `Field` adds the field's id, name, error and ARIA ids; a control calls
+`useControl()`. A control's value is, in order: its `v-model`; with a `useForm()` form, `form.data[name]` (dotted
+names reach nested data); else the old input of the last failed post (`useRequest().old`). Its error is
+`form.errors[name]` or the flashed `useRequest().errors[name]`. On blur, a bound control calls `form.touch(name)` and
+`form.validate(name)`: live validation as the form is configured (`validate: 'client' | 'server' | 'both'`).

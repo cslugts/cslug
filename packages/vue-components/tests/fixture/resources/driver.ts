@@ -83,6 +83,19 @@ async function run() {
   await until(() => $('.island').dataset.tab === '1')
   results.islandTab = [$('.island').dataset.tab, islandTabs[1]?.getAttribute('aria-selected')]
 
+  // a form in an island: live validation on blur (on the server: .validates), then a submit
+  const email = $<HTMLInputElement>('.reg-email')
+  email.value = 'nope'
+  email.dispatchEvent(new Event('input'))
+  email.dispatchEvent(new FocusEvent('blur'))
+  await until(() => !!$('.reg .cs-field__error'))
+  results.liveError = [$('.reg .cs-field__error')?.textContent, email.getAttribute('aria-invalid')]
+  email.value = 'ada@example.com'
+  email.dispatchEvent(new Event('input'))
+  $('.reg-submit').click()
+  await until(() => $('.reg').dataset.done === 'yes')
+  results.submitted = [$('.reg').dataset.done, !$('.reg .cs-field__error')]
+
   // toasts from code
   toast.success('Copied', { duration: 60_000 })
   results.toast = $('.cs-toaster .cs-toast--success .cs-toast__message')?.textContent

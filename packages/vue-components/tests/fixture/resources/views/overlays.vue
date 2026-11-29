@@ -15,6 +15,7 @@ import {
   Toaster,
 } from '@cslug/vue-components'
 import OverlayIsland from '../components/overlay-island.vue'
+import RegisterIsland from '../components/register-island.vue'
 </script>
 
 <template>
@@ -49,6 +50,7 @@ import OverlayIsland from '../components/overlay-island.vue'
       </Accordion>
       <Alert dismissible class="the-alert">Saved.</Alert>
       <OverlayIsland hydrate="load" />
+      <RegisterIsland hydrate="load" />
       <Toaster />
       <pre id="results"></pre>
     </body>
