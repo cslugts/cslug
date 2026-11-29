@@ -1,0 +1,448 @@
+# UI components
+
+`@cslug/vue-components` is a set of themed Vue components for building screens fast: buttons, dialogs, menus,
+forms with live validation, layouts with a sidebar, data tables and charts. They follow cslug's view model
+(guide 08): a page is rendered on the server, and only what must react in the browser does.
+
+- **Server first.** A button, a card, a table or a chart is plain HTML or SVG: no JavaScript.
+- **Native behaviour.** Dialogs, drawers, menus, popovers, tabs and toasts use the browser's own `<dialog>`,
+  `popover` and `<details>`, plus one small script (a few KB) that cslug adds only to pages that use them. They
+  work in server views, with any slot content.
+- **Reactive in islands.** Inside a component you hydrate (`hydrate="load"`), the same components are ordinary
+  Vue: `v-model`, `v-model:open`, events.
+- **Yours when you want.** Import them from the package and they are upgraded with cslug; or copy one into your
+  app with `cslug ui:add` and change anything.
+
+> Status: specification (decision D21). Built in the PRs listed in `docs/implementation-plan.md`.
+
+## Setup
+
+```bash
+cslug add vue-components   # bun add @cslug/vue-components; imports the theme in resources/css/app.css
+```
+
+```css
+/* resources/css/app.css */
+@import '@cslug/vue-components/theme.css';
+```
+
+Then use them in any view, layout or component:
+
+```vue
+<!-- resources/views/home.vue -->
+<script setup lang="ts">
+import { Button, Card } from '@cslug/vue-components'
+</script>
+
+<template>
+  <Card title="Welcome" description="Your first project">
+    <p>Nothing here yet.</p>
+    <template #footer>
+      <Button href="/projects/new">New project</Button>
+    </template>
+  </Card>
+</template>
+```
+
+`<Assets>` in your layout (guide 08) adds the component script only when the page rendered a component that needs
+it (a dialog, a menu…). A page of cards and tables ships no JavaScript.
+
+## Owning a component
+
+```bash
+cslug ui:add dialog button      # → resources/components/ui/dialog.vue, button.vue (and what they use)
+cslug ui:diff dialog            # what changed upstream since you copied it
+cslug ui:add dialog --force     # take the new version
+```
+
+A copy is a normal component of your app: import it from `#components/ui/dialog.vue`. The behaviour it relies
+on (focus handling, keyboard navigation, positioning) stays in the package as composables, so a copy is mostly
+markup and CSS.
+
+## Themes
+
+Every colour, radius and spacing is a CSS variable:
+
+```css
+/* resources/css/app.css */
+@import '@cslug/vue-components/theme.css';
+
+:root {
+  --cs-primary: oklch(0.55 0.2 260);
+  --cs-radius: 0.75rem;
+}
+[data-theme='dark'] {
+  --cs-bg: oklch(0.18 0.02 260);
+}
+```
+
+| Token | For |
+|---|---|
+| `--cs-bg`, `--cs-fg` | Page background and text |
+| `--cs-primary`, `--cs-primary-fg` | Main actions |
+| `--cs-muted`, `--cs-muted-fg`, `--cs-accent` | Secondary surfaces, hovers |
+| `--cs-danger`, `--cs-warning`, `--cs-success` (each with `-fg`) | States |
+| `--cs-border`, `--cs-ring` | Borders, focus rings |
+| `--cs-chart-1` … `--cs-chart-8` | Chart series |
+| `--cs-radius`, `--cs-font`, `--cs-density` | Shape, type, spacing (`compact` for admin screens) |
+
+Dark mode follows the system (`prefers-color-scheme`) unless the page sets `data-theme="dark"` or `"light"` on
+`<html>`; `<ThemeToggle />` switches it and remembers the choice. `cslug ui:theme zinc` (also `neutral`, `slate`,
+`blue`, `rose`, `green`) writes a preset's tokens into your CSS.
+
+Components use `@layer cslug.components`, so your own CSS wins without `!important`.
+
+**With Tailwind** (`cslug add tailwind`), import the preset as well and the tokens become utilities
+(`bg-primary`, `text-muted-fg`, `rounded-cs`):
+
+```css
+@import 'tailwindcss';
+@import '@cslug/vue-components/theme.css';
+@import '@cslug/vue-components/tailwind.css';
+```
+
+## Base components
+
+```vue
+<script setup lang="ts">
+import { Alert, Avatar, Badge, Button, Card, Icon, Kbd, Separator, Skeleton, Spinner } from '@cslug/vue-components'
+defineProps<{ user: { name: string; avatarUrl: string | null } }>()
+</script>
+
+<template>
+  <Button>Save</Button>
+  <Button variant="secondary" size="sm">Cancel</Button>
+  <Button variant="danger" :loading="true">Delete</Button>
+  <Button variant="ghost" href="/settings"><Icon name="settings" /> Settings</Button>
+
+  <Badge>Draft</Badge> <Badge variant="success">Paid</Badge>
+  <Alert variant="warning" title="Trial ends soon">Add a card before Friday.</Alert>
+  <Avatar :src="user.avatarUrl" :name="user.name" />
+  <Kbd>⌘K</Kbd> <Spinner /> <Skeleton class="h-4 w-32" /> <Separator />
+</template>
+```
+
+| Component | Props |
+|---|---|
+| `Button` | `variant` (`primary`, `secondary`, `outline`, `ghost`, `danger`, `link`), `size` (`sm`, `md`, `lg`, `icon`), `href` (renders `<a>`), `type`, `loading`, `disabled` |
+| `Badge` | `variant` (`default`, `secondary`, `outline`, `success`, `warning`, `danger`) |
+| `Card` | `title`, `description`; slots `default`, `header`, `footer`, `actions` |
+| `Alert` | `variant` (`info`, `success`, `warning`, `danger`), `title`, `dismissible` |
+| `Avatar` | `src`, `name` (initials when there is no image), `size` |
+| `Icon` | `name` (about 60 icons from Lucide, ISC), `size` |
+
+`variants()` is the helper the components use to map props to classes; use it in your own components:
+
+```ts
+import { variants } from '@cslug/vue-components'
+
+const pill = variants('pill', { tone: { calm: 'pill-calm', loud: 'pill-loud' } }, { tone: 'calm' })
+pill({ tone: 'loud' }) // 'pill pill-loud'
+```
+
+## Overlays and navigation
+
+```vue
+<script setup lang="ts">
+import { Button, ConfirmDialog, Dialog, DropdownMenu, Icon, MenuItem, Tab, Tabs, Tooltip } from '@cslug/vue-components'
+import { route } from '@cslug/vue'
+defineProps<{ id: string }>()
+</script>
+
+<template>
+  <Dialog title="Invite a teammate" description="They get an email with a link.">
+    <template #trigger><Button>Invite</Button></template>
+    <form method="post" action="/invites">…</form>
+  </Dialog>
+
+  <ConfirmDialog title="Delete this project?" :action="route('projects.destroy', { id })" method="delete"
+    confirm="Delete" variant="danger">
+    <template #trigger><Button variant="danger">Delete</Button></template>
+    It cannot be undone.
+  </ConfirmDialog>
+
+  <DropdownMenu label="Actions">
+    <MenuItem :href="route('projects.edit', { id })">Edit</MenuItem>
+    <MenuItem :action="route('projects.archive', { id })" method="post">Archive</MenuItem>
+  </DropdownMenu>
+
+  <Tabs>
+    <Tab title="Overview">…</Tab>
+    <Tab title="Activity">…</Tab>
+  </Tabs>
+
+  <Tooltip text="Copied to the clipboard"><Button size="icon"><Icon name="copy" /></Button></Tooltip>
+</template>
+```
+
+| Component | Built on | Notes |
+|---|---|---|
+| `Dialog`, `ConfirmDialog` | `<dialog>` | Focus trapped, Esc closes, focus returns to the trigger. `ConfirmDialog` posts a form (`action`, `method`, CSRF token added) |
+| `Drawer` | `<dialog>` | `side` (`left`, `right`, `top`, `bottom`) |
+| `Popover`, `Tooltip` | `popover` | Positioned next to the trigger, flips at the viewport edge |
+| `DropdownMenu`, `MenuItem`, `MenuSeparator` | `popover` | Arrow keys, typeahead; an item is a link, a form post (`action`, `method`) or a button |
+| `Tabs`, `Tab` | buttons + panels | Arrow keys; `remember` keeps the tab in the URL hash |
+| `Accordion`, `AccordionItem` | `<details name>` | `multiple` lets several stay open |
+| `Breadcrumbs`, `Pagination` | links | `Pagination` takes a `Page` from a repository (guide 09) |
+| `Toaster`, `toast()` | | See below |
+
+In an island, control them with `v-model:open` (`<Dialog v-model:open="editing">`) and listen to `@close`.
+
+### Toasts
+
+Put `<Toaster />` in your layout. It shows the flash messages of a redirect (`redirect().with('success',
+'Saved')`, guide 06) with no JavaScript needed, and an island can raise more:
+
+```ts
+import { toast } from '@cslug/vue-components'
+
+toast.success('Saved')
+toast.error('Could not reach the server', { duration: 8000 })
+```
+
+## Forms
+
+`Field` gives a control its label, hint and error, wires `id`, `aria-invalid` and `aria-describedby`, and reads
+its value and error from the form around it.
+
+**Without JavaScript**, a `Form` posts like any HTML form (with the CSRF token), and after a 422 the redirect back
+fills the fields with the old input and their errors (guide 08, "Forms without JavaScript"):
+
+```vue
+<!-- resources/views/auth/register.vue -->
+<script setup lang="ts">
+import { Button, Field, Form, Input } from '@cslug/vue-components'
+import { route } from '@cslug/vue'
+</script>
+
+<template>
+  <Form :action="route('register.store')">
+    <Field name="name" label="Name"><Input autocomplete="name" /></Field>
+    <Field name="email" label="Email" hint="We never share it."><Input type="email" /></Field>
+    <Field name="password" label="Password"><Input type="password" /></Field>
+    <Button type="submit">Create my account</Button>
+  </Form>
+</template>
+```
+
+**In an island**, pass a `useForm()` (guide 08): fields bind to it, check themselves on blur (live validation,
+guide 07), and the submit button shows the `processing` state:
+
+```vue
+<!-- resources/components/register-form.vue -->
+<script setup lang="ts">
+import { Button, Field, Form, Input, Switch } from '@cslug/vue-components'
+import { route, useForm } from '@cslug/vue'
+
+const form = useForm(
+  { name: '', email: '', password: '', newsletter: false },
+  { action: route('register.store'), validate: 'both' },
+)
+const welcome = () => window.location.assign(route('dashboard'))
+</script>
+
+<template>
+  <Form :form="form" @success="welcome">
+    <Field name="name" label="Name"><Input /></Field>
+    <Field name="email" label="Email"><Input type="email" /></Field>
+    <Field name="password" label="Password"><Input type="password" /></Field>
+    <Field name="newsletter" label="Send me product news"><Switch /></Field>
+    <Button type="submit">Create my account</Button>
+  </Form>
+</template>
+```
+
+With `validate: 'both'`, a field is checked in the browser with the server's schema as soon as it loses focus,
+then on the server when the route `.validates()` (an email already taken shows before the form is sent).
+
+| Control | Notes |
+|---|---|
+| `Input`, `Textarea` | Any `type`; `prefix` / `suffix` slots |
+| `Select` | Native `<select>`; `options` as `[{ value, label }]` or slots |
+| `Combobox` | Type to search; `options`, or `search` (an endpoint returning `[{ value, label }]`) for long lists |
+| `Checkbox`, `RadioGroup`, `Switch` | |
+| `DateInput`, `DateTimeInput` | Native pickers |
+| `MoneyInput` | Shows the formatted amount, posts minor units (`currency`) |
+| `FileInput` | Drag and drop; with `form.validateFiles()` file rules run live |
+| `FieldGroup` | Fields side by side (`cols`) |
+
+## Layouts
+
+```vue
+<!-- resources/views/layouts/app.vue -->
+<script setup lang="ts">
+import { AppShell, DropdownMenu, MenuItem, NavItem, NavGroup, ThemeToggle, Toaster } from '@cslug/vue-components'
+import { Assets, route, sharedData } from '@cslug/vue'
+defineProps<{ title: string }>()
+const user = sharedData<{ name: string }>('user') // shared by your middleware (guide 08, "Data for every page")
+</script>
+
+<template>
+  <html lang="en">
+    <head><title>{{ title }}</title><Assets entry="client" /></head>
+    <body>
+      <AppShell :title="title">
+        <template #brand>Acme</template>
+        <template #nav>
+          <NavItem :href="route('dashboard')" icon="home">Dashboard</NavItem>
+          <NavGroup title="Sales">
+            <NavItem :href="route('orders.index')" icon="receipt">Orders</NavItem>
+            <NavItem :href="route('customers.index')" icon="users">Customers</NavItem>
+          </NavGroup>
+        </template>
+        <template #user>
+          <DropdownMenu :label="user.name"><MenuItem :action="route('logout')" method="post">Log out</MenuItem></DropdownMenu>
+          <ThemeToggle />
+        </template>
+        <slot />
+      </AppShell>
+      <Toaster />
+    </body>
+  </html>
+</template>
+```
+
+`AppShell` has a sidebar that collapses (remembered in a cookie) and becomes a drawer on small screens, a top bar,
+and the page. The current page's `NavItem` is marked from the request URL. Its `aside` slot adds a right panel.
+
+| Component | Props |
+|---|---|
+| `AppShell` | `title`, `collapsible` (default true), `sidebar` (`left`, `right`, `none`); slots `brand`, `nav`, `user`, `top`, `aside`, `default` |
+| `PageHeader` | `title`, `description`; slots `breadcrumbs`, `actions` |
+| `Container` | `size` (`sm` … `xl`, `full`) |
+| `Grid` | `cols` (`"1 md:2 xl:4"`: per breakpoint), `gap` |
+| `Stack`, `Cluster` | `gap`, `align`, `justify` (vertical; wrapping row) |
+| `Split` | `side` width (`"18rem"`), `reverse`: a main column and a side column, stacked on mobile |
+| `Section`, `EmptyState` | `title`, `description`; `EmptyState` takes an `icon` and an action slot |
+| `AuthLayout` | A centred card for sign-in pages |
+
+## Data tables
+
+A `DataTable` is driven by the URL: sorting, filtering and pages are links and a GET form, so it works without
+JavaScript and the back button keeps its state. `tableQuery()` reads that query string and runs it against a
+repository (guide 09):
+
+```ts
+// app/controllers/customer-controller.ts
+import { inject } from '@cslug/core'
+import type { HttpContext } from '@cslug/http'
+import { view } from '@cslug/vue'
+import { tableQuery } from '@cslug/vue-components/server'
+import { CustomerRepository } from '#app/repositories/customer-repository'
+import CustomersIndex from '#views/customers/index.vue'
+
+@inject(CustomerRepository)
+export class CustomerController {
+  constructor(private readonly customers: CustomerRepository) {}
+
+  async index(ctx: HttpContext) {
+    const table = await tableQuery(this.customers, ctx.request, {
+      search: ['name', 'email'],
+      sortable: ['name', 'createdAt'],
+      filters: { plan: ['free', 'pro'] },
+      perPage: 25,
+    })
+    return view(CustomersIndex, { table })
+  }
+}
+```
+
+```vue
+<!-- resources/views/customers/index.vue -->
+<script setup lang="ts">
+import { Badge, DataTable, type TableResult } from '@cslug/vue-components'
+import type { Customer } from '#app/tables'
+defineProps<{ table: TableResult<Customer> }>()
+</script>
+
+<template>
+  <DataTable :table="table" :columns="[
+    { key: 'name', label: 'Name', sortable: true },
+    { key: 'email', label: 'Email' },
+    { key: 'plan', label: 'Plan' },
+    { key: 'createdAt', label: 'Since', format: 'date', sortable: true },
+  ]">
+    <template #cell-plan="{ row }"><Badge>{{ row.plan }}</Badge></template>
+    <template #row-actions="{ row }"><a :href="`/customers/${row.id}`">Open</a></template>
+  </DataTable>
+</template>
+```
+
+Columns take `format` (`date`, `datetime`, `money`, `number`, `boolean`), `align`, and a `#cell-<key>` slot.
+`selectable` adds checkboxes and a bulk-action bar (the selected ids are posted with the action's form).
+`DescriptionList` shows one record's fields.
+
+## Charts
+
+Charts are SVG drawn on the server: they appear with the page, print, and need no JavaScript. Add `hydrate` to
+get tooltips and a crosshair.
+
+```vue
+<script setup lang="ts">
+import { BarChart, DonutChart, Grid, LineChart, Sparkline, StatCard } from '@cslug/vue-components'
+import type { Money } from '@cslug/core'
+defineProps<{
+  mrr: Money
+  growth: number
+  signups: { day: string; free: number; paid: number }[]
+  plans: { plan: string; count: number }[]
+}>()
+</script>
+
+<template>
+  <Grid cols="1 md:2 xl:4">
+    <StatCard label="MRR" :value="mrr" :trend="growth" :spark="signups.map((d) => d.paid)" />
+  </Grid>
+  <LineChart :data="signups" x="day" :y="['free', 'paid']" :height="240" hydrate="visible" />
+  <BarChart :data="signups" x="day" :y="['free', 'paid']" stacked />
+  <DonutChart :data="plans" label="plan" value="count" />
+  <Sparkline :values="[3, 5, 4, 8, 9]" />
+</template>
+```
+
+| Chart | Props |
+|---|---|
+| `LineChart`, `AreaChart` | `data`, `x`, `y` (one key or several: one series each), `curve` (`linear`, `smooth`), `stacked` (area) |
+| `BarChart` | `data`, `x`, `y`, `stacked`, `horizontal` |
+| `PieChart`, `DonutChart` | `data`, `label`, `value` |
+| `Sparkline` | `values` |
+| `StatCard` | `label`, `value` (number or `Money`), `trend` (percent), `spark` |
+| `ProgressRing` | `value` (0–1), `label` |
+
+Every chart takes `height`, `colors` (default `--cs-chart-1…8`), `format` for the axes and labels (`money`,
+`percent`, `date`, or a function), and `title` (read by screen readers; the data is also in a table behind a
+"Show data" toggle). Dates and money are formatted in the request's locale (guide 16).
+
+## Testing
+
+Components render to HTML like the rest of your views, so `testApp()`'s HTML assertions see them:
+
+```ts
+import { expect, test } from 'bun:test'
+import { testApp } from '@cslug/testing'
+
+const t = testApp()
+
+test('the customers table sorts by name', async () => {
+  const html = await (await t.get('/customers?sort=name').assertOk()).body()
+  expect(html.indexOf('Ada')).toBeLessThan(html.indexOf('Grace'))
+})
+```
+
+## Reference
+
+```ts
+import { variants, toast, Button, Card, Dialog, Form, Field, Input, AppShell, Grid, DataTable, LineChart,
+  type TableResult } from '@cslug/vue-components'
+import { tableQuery } from '@cslug/vue-components/server'
+```
+
+| | |
+|---|---|
+| `@cslug/vue-components` | The components above, `variants()`, `toast` |
+| `@cslug/vue-components/server` | `tableQuery(repository, request, options)` → `TableResult` (needs `@cslug/database`) |
+| `@cslug/vue-components/theme.css`, `tailwind.css` | Tokens and component styles; the Tailwind preset |
+| `cslug add vue-components` | Installs it, imports the theme |
+| `cslug ui:add <names…> [--force]`, `ui:diff [name]`, `ui:theme <preset>` | Copy, compare, theme |
+
+Package docs: `packages/vue-components/docs`. Decision: D21 in `docs/decisions.md`.

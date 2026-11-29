@@ -36,6 +36,8 @@ Every snippet is meant to compile against the final framework; if one can't, the
 | 26 | [Money, time and encryption](./26-money-time-and-encryption.md) | `Money`, `Clock`, `Encrypter` and key rotation, `afterCommit` |
 | 27 | [Inspector](./27-inspector.md) | Development only: requests, queries, logs, jobs, mail, and what each request caused |
 | 28 | [Social login](./28-social-login.md) | Sign in with GitHub, Google, Apple, Microsoft and more: OAuth 2 and OpenID Connect |
-| 29 | [Billing](./29-billing.md) | Subscriptions and payments with Stripe: Checkout, the customer portal, webhooks |
+| 29 | [Billing](./29-billing.md) | Subscriptions and payments with Stripe or Omise: checkout, the customer portal, webhooks |
 | 30 | [Realtime](./30-realtime.md) | Streamed chat replies, channels over server-sent events or WebSockets, pushes from jobs |
 | 31 | [Feature flags](./31-feature-flags.md) | Gradual rollouts, A/B variants, per-user values, kill switches |
+| 32 | [UI components](./32-ui-components.md) | Themed components, forms with live validation, layouts, data tables, charts (planned) |
+| 33 | [Admin panels](./33-admin.md) | Resources, fields, filters, actions, dashboards over your repositories (planned) |

@@ -1,6 +1,6 @@
 # Implementation plan
 
-> **Status (2026-11-29):** approved. Phase 0, the spikes, M1–M15 and M4c are done; 0.23.0 released (0.10.0: `@cslug/security`; 0.11.0: `states()` and `repo.transition()`, `@cslug/workflow`; 0.11.1: fixes, complete guides; 0.12.0: every generator, `make:crud`; 0.13.0: error handlers and error views; 0.13.1: create-cslug always runs the latest release; 0.14.0: HTTPS for local development, `cslug dev:cert`; 0.15.0: `@cslug/inspector`; 0.16.0: `@cslug/oauth`; 0.17.0: `@cslug/billing`; 0.18.0: WebSockets, `@cslug/realtime`; 0.19.0: `@cslug/flags`; 0.20.0: live validation (Precognition), `createForm`; 0.21.0: pages from files, `r.pages()`; 0.22.0: request handlers; 0.23.0: billing drivers, Omise). Every planned milestone has shipped.
+> **Status (2026-11-29):** approved. Phase 0, the spikes, M1–M15 and M4c are done; 0.23.0 released (0.10.0: `@cslug/security`; 0.11.0: `states()` and `repo.transition()`, `@cslug/workflow`; 0.11.1: fixes, complete guides; 0.12.0: every generator, `make:crud`; 0.13.0: error handlers and error views; 0.13.1: create-cslug always runs the latest release; 0.14.0: HTTPS for local development, `cslug dev:cert`; 0.15.0: `@cslug/inspector`; 0.16.0: `@cslug/oauth`; 0.17.0: `@cslug/billing`; 0.18.0: WebSockets, `@cslug/realtime`; 0.19.0: `@cslug/flags`; 0.20.0: live validation (Precognition), `createForm`; 0.21.0: pages from files, `r.pages()`; 0.22.0: request handlers; 0.23.0: billing drivers, Omise). Every milestone up to M15 has shipped; M16–M17 (UI components, admin) are planned.
 > Progress is tracked in the status table below. Update it as milestones land.
 
 ## Status
@@ -28,6 +28,8 @@
 | M4c vue HMR | ✅ state-preserving HMR for islands in `cslug dev` over SSE (template → `rerender`, script → `reload`, component styles swapped, unrelated pages untouched), `--no-hmr`; server templates recompiled on save (they were stale until a restart); verified in headless Chrome over CDP. **→ 0.9.0**. See [M4c](#m4c-hmr-in-cslug-dev-1-pr) |
 | M14 state machine | ✅ `states()` in core (typed targets, `assert` → 409 `<name>.invalid_transition`, `onEnter` / `onLeave` hooks) and `repo.transition()` in database (lock, idempotent, hooks and callback in one transaction); guide 00 uses it. **→ 0.11.0** |
 | M15 workflows | ✅ PR 1: `@cslug/workflow` durable execution (journal, steps with durable retries, sleeps, waits for events and signals, idempotent starts, D13); PR 2: sagas (`compensate`, compensating cancel); PR 3: `workflow:*` commands, `describe`, step spans, audit entries, `WorkflowFake` (**0.11.0**) |
+| M16 UI components | Planned (D21, guide 32): `@cslug/vue-components`. PR 1 package components in `@cslug/vue`; PR 2 tokens, enhancer, base components, `ui:add`; PR 3 overlays; PR 4 forms; PR 5 layouts; PR 6 data tables; PR 7 charts **→ 0.24.0**. See [M16–M17](#m16m17-ui-components-and-admin) |
+| M17 admin | Planned (D21, guide 33): `@cslug/admin`. PR 8 resources and fields; PR 9 filters, actions, search, relations; PR 10 dashboards, metrics, `admin:publish` **→ 0.25.0** |
 
 ## Context
 
@@ -277,6 +279,27 @@ advisory locks, idempotency) and core events.
   audit entries, `WorkflowFake` for tests (synchronous runs, fast-forwarded sleeps, delivered signals). Durable AI
   agent runs (an agent step waiting for a person's approval) become possible.
 - Depends on core, database, queue.
+
+---
+
+## M16–M17: UI components and admin
+
+Decision D21; specs in guide 32 (`@cslug/vue-components`) and guide 33 (`@cslug/admin`). One PR at a time.
+
+| PR | Content |
+|---|---|
+| 1 | `@cslug/vue`: compile and hydrate `.vue` files of installed packages (island ids `pkg:<package>/<path>`, `findIslands` follows package imports and scans registered view folders); `state.features` so `<Assets>` adds a package's runtime script only to pages that used it. Spike first (`spikes/e-package-components/`) |
+| 2 | `@cslug/vue-components`: tokens and theme presets, `variants()`, the enhancer core, base components, `cslug add vue-components`, `ui:add` / `ui:diff` / `ui:theme` (new npm package: placeholder publish first) |
+| 3 | Overlays and navigation: dialog, confirm, drawer, popover, menu, tooltip, tabs, accordion, toasts, breadcrumbs, pagination |
+| 4 | Forms: `Form`, `Field` and the controls, with `useForm` and live validation; no-JS forms with old input and errors |
+| 5 | Layouts: `AppShell`, grid and stack primitives, page header; the starter kit adopts them (acceptance test) |
+| 6 | `DataTable` and `tableQuery()` (`@cslug/vue-components/server`, optional peer database) |
+| 7 | Charts: scales and paths, line, area, bar, pie and donut, sparkline, stat cards; SVG on the server. **→ 0.24.0** |
+| 8 | `@cslug/admin`: `defineResource`, fields, `admin(r, prefix, …)`, list, detail, forms, delete, policies, `make:admin-resource`, `cslug add admin` (new npm package) |
+| 9 | Filters and saved views, actions (handle, queue, confirm fields, audit), search, `belongsTo` / `hasMany` |
+| 10 | Dashboards and metrics, `admin:publish`, custom fields, `make:crud --admin`. **→ 0.25.0** |
+
+Budgets (guides): vue-components ~3,500 lines of code including SFCs; admin ~2,500.
 
 ---
 
