@@ -12,6 +12,8 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
   and data are filtered to the props the page declares. An explicit route for the same path wins, wherever it is
   declared. `cslug routes` shows `page views/…` (`--all`: shadowed pages too).
 - **http:** named catch-all segments (`/files/*path` → `params.path`), filled by `route()` with their slashes.
+- **vue:** under `cslug dev`, adding, deleting or moving a page file updates the routes without a restart;
+  `PageContext<'slug'>` types a page's parameters.
 
 ## 0.20.0 (2026-11-29)
 
