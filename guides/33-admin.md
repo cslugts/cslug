@@ -7,13 +7,16 @@ detail page, create and edit forms with live validation, deletion, bulk actions 
 It reuses what the app already has: repositories for data (guide 09), policies for who may do what (guide 15),
 the `v` rules for validation (guide 07), jobs for slow actions (guide 11). There is no second model layer.
 
-> Status: specification (decision D21). Built in the PRs listed in `docs/implementation-plan.md`.
+> Status (decision D21): **available** — setup, resources, fields (all but `belongsTo`, `hasMany`, `file`, `dependsOn`
+> and custom fields), the list (search, sort, pages), detail, create and edit forms with live validation, deletion,
+> policies, `make:admin-resource`. **Coming** (docs/implementation-plan.md § M17): filters and saved views, actions,
+> relations, global search, the audit log, dashboards and metrics, `admin:publish`.
 
 ## Setup
 
 ```bash
-cslug add admin               # bun add @cslug/admin @cslug/vue-components; app/admin/; the route below
-cslug make:admin-resource User  # app/admin/user-resource.ts, from the users table's columns
+cslug add admin                 # bun add @cslug/admin @cslug/vue-components; its provider; the components theme
+cslug make:admin-resource User  # app/admin/user-resource.ts, a field per column of app/tables/user-table.ts
 ```
 
 ```ts
@@ -62,7 +65,7 @@ export const UserResource = defineResource(UserRepository, {
     field.email('email').sortable().unique(),
     field.select('role', { admin: 'Admin', member: 'Member' }).default('member'),
     field.belongsTo('teamId', TeamResource).nullable(),
-    field.money('balance').readonly(),
+    field.money('balance', { currency: 'EUR' }).readonly(),
     field.boolean('verified').readonly().hideFromForms(),
     field.datetime('createdAt').sortable().onlyOnIndex(),
   ],
@@ -97,7 +100,7 @@ rules validate the input: on the server, and live while typing (guide 07: the pa
 |---|---|---|
 | `field.id()` | The id, linked to the detail page | Never edited |
 | `field.text(col)`, `field.textarea(col)`, `field.email(col)`, `field.url(col)` | Text | `email` and `url` add their rule |
-| `field.number(col)`, `field.money(col, { currency? })` | Numbers, `Money` (minor units, formatted in the locale) | |
+| `field.number(col)`, `field.money(col, { currency })` | Numbers; money in minor units (a bigint column), formatted in the locale | |
 | `field.boolean(col)` | A check mark; a switch | |
 | `field.select(col, options)` | A badge; a select | `options` as `{ value: label }` or a `oneOf` column's values |
 | `field.date(col)`, `field.datetime(col)` | Formatted in the locale; native pickers | |

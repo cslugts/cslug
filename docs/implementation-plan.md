@@ -29,7 +29,7 @@
 | M14 state machine | ✅ `states()` in core (typed targets, `assert` → 409 `<name>.invalid_transition`, `onEnter` / `onLeave` hooks) and `repo.transition()` in database (lock, idempotent, hooks and callback in one transaction); guide 00 uses it. **→ 0.11.0** |
 | M15 workflows | ✅ PR 1: `@cslug/workflow` durable execution (journal, steps with durable retries, sleeps, waits for events and signals, idempotent starts, D13); PR 2: sagas (`compensate`, compensating cancel); PR 3: `workflow:*` commands, `describe`, step spans, audit entries, `WorkflowFake` (**0.11.0**) |
 | M16 UI components | ✅ `@cslug/vue-components` (D21, guide 32): PR 1 package components in `@cslug/vue` (#131); PR 2 tokens, component script, base components, `ui:add` (#132); PR 3 overlays, islands render as their own app (#133); PR 4 forms (#134); PR 5 layouts, starter kit adopts them (#135); PR 6 `DataTable`, `tableQuery()` (#136); PR 7 charts (#137). **0.24.0**. See [M16–M17](#m16m17-ui-components-and-admin) |
-| M17 admin | Planned (D21, guide 33): `@cslug/admin`. PR 8 resources and fields; PR 9 filters, actions, search, relations; PR 10 dashboards, metrics, `admin:publish` **→ 0.25.0** |
+| M17 admin | In progress (D21, guide 33): `@cslug/admin`. PR 8 resources and fields, list, detail, forms with live validation, delete, policies, `make:admin-resource`, `cslug add admin`; PR 9 filters, actions, search, relations; PR 10 dashboards, metrics, `admin:publish` **→ 0.25.0** |
 
 ## Context
 

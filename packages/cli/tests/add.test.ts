@@ -127,13 +127,21 @@ export const providers = [
     )
   })
 
+  test('admin: its provider (make:admin-resource) and the components theme', async () => {
+    const root = newApp()
+    roots.push(root)
+    expect((await cli(['add', 'admin', '--no-install'], { root })).code).toBe(0)
+    expect(read(root, 'bootstrap/providers.ts')).toContain("import { AdminProvider } from '@cslug/admin/provider'")
+    expect(read(root, 'resources/client.ts')).toContain("import '@cslug/vue-components/theme.css'\n")
+  })
+
   test('an unknown name is refused; a file it cannot edit is explained', async () => {
     const root = newApp({ 'bootstrap/providers.ts': 'export const providers = makeProviders()\n' })
     roots.push(root)
     const unknown = await cli(['add', 'queue,payments', '--no-install'], { root })
     expect(unknown.code).toBe(1)
     expect(unknown.out).toContain(
-      'Unknown: payments. Available: queue, mail, storage, notification, webhook, search, telemetry, security, workflow, inspector, oauth, billing, realtime, flags, ai, vue-components, tailwind',
+      'Unknown: payments. Available: queue, mail, storage, notification, webhook, search, telemetry, security, workflow, inspector, oauth, billing, realtime, flags, ai, admin, vue-components, tailwind',
     )
     const { code, out } = await cli(['add', 'webhook', '--no-install'], { root })
     expect(code).toBe(0)

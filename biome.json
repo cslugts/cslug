@@ -48,7 +48,11 @@
       }
     },
     {
-      "includes": ["packages/vue-components/src/components/**", "packages/vue-components/src/layout.ts"],
+      "includes": [
+        "packages/vue-components/src/components/**",
+        "packages/vue-components/src/layout.ts",
+        "packages/admin/src/views/**"
+      ],
       "linter": {
         "rules": {
           "style": {

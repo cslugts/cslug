@@ -1,0 +1,9 @@
+{
+  "name": "admin-fixture",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@cslug/admin": "*",
+    "@cslug/vue-components": "*"
+  }
+}

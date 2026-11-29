@@ -17,6 +17,7 @@ const ALLOWED_SUBPATHS = new Set([
   '@cslug/vue/build',
   '@cslug/vue/register',
   '@cslug/validation/form',
+  '@cslug/vue-components/server',
 ])
 
 type PackageJson = {

@@ -134,6 +134,11 @@ export const graph: Record<string, PackageSpec> = {
     optional: ['database'],
     externalPeers: { vue: { range: '^3.5.0' } },
   },
+  admin: {
+    description: 'Admin panels from your repositories: lists, detail pages, forms with live validation, policies.',
+    requires: ['core', 'validation', 'http', 'database', 'auth', 'vue', 'vue-components'],
+    externalPeers: { vue: { range: '^3.5.0' } },
+  },
   ai: {
     description: 'Agents, tools, structured output, conversations and MCP.',
     requires: ['core', 'validation'],

@@ -31,7 +31,7 @@ installs `@cslug/ai`.
 | `@cslug/flags` | Feature flags: `defineFlag()` (typed handles, rich values, global switches), `Flags` per request (`active`, `value`, `for`, `load`, `activate`, `activateForEveryone`, `forget`, `purge`), sticky `percentage()` / `variant()`, stored in `cslug_flags`, the `flag()` middleware, the `flags` test fake; `useFlag`, `<Flag>` (`@cslug/flags/vue`) for the flags in `share` | core · optional: database, http, vue | `node:crypto` |
 | `@cslug/search` | Full-text search over tables (`searchable()`: weighted, per-row language, accent-insensitive; `search()`: ranked, highlights, typos), `searchIndex()` for other documents, `search:reindex`, semantic and hybrid search (pgvector) through an `Embedder` contract | core, database · optional (planned): queue | PostgreSQL full text, `unaccent`, `pg_trgm`, `pgvector` (opt in) |
 | `@cslug/vue-components` | Themed components (now: base components, themes, the component script, `ui:add`/`ui:diff`/`ui:theme`; overlays, forms with live validation, layouts with `AppShell`, `DataTable` with `tableQuery()`, SVG charts), CSS-variable themes, `variants()` | core, vue · optional: database (`tableQuery`) · **peer: `vue`** | Vue SFCs, `<dialog>`, `popover` |
-| `@cslug/admin` (planned, D21) | Admin panels: `defineResource`, `field.*`, `filter.*`, `action()`, `metric.*`, `dashboard()`, `admin(r, prefix, …)`, the panel's views, `admin:publish` | vue-components, vue, http, database, validation, auth · optional: search, security, storage, queue | the packages it builds on |
+| `@cslug/admin` | Admin panels (D21): `defineResource`, `field.*`, `admin(r, prefix, …)` (list, detail, forms with live validation, delete, policies), the panel's views, `make:admin-resource`; planned in M17: `filter.*`, `action()`, `metric.*`, `dashboard()`, `admin:publish` | core, validation, http, database, auth, vue, vue-components · **peer: `vue`** · planned optional: search, security, storage, queue | the packages it builds on |
 | `@cslug/cli` | The `cslug` binary, `Command`, generators, `repl`, `describe`, `mcp:dev`, `dev`, `start` supervisor | core · optional: database (`mcp:dev` query) | `Bun.spawn` |
 | `@cslug/testing` | `testApp()`, HTTP/HTML assertions, DB isolation, fakes, time travel | peers: every package it fakes | `bun test` |
 | `create-cslug` | `bun create cslug` scaffolder: presets `--api`, `--web`, `--full`, `--tailwind` (literal template files) | — | — |
@@ -59,7 +59,7 @@ No package has a runtime dependency outside `@cslug/*`. The only third-party pac
   @cslug/workflow ─► database, queue ··► security        @cslug/ai ··► database, search (planned)
   @cslug/inspector ─► http ··► vue        @cslug/oauth ─► http ··► database, auth
   @cslug/billing ─► http, database, webhook ··► auth        @cslug/realtime ─► http ··► redis        @cslug/flags ··► database, http, vue
-  @cslug/vue-components ─► vue ··► database        @cslug/admin ─► vue-components, database, auth ··► search, security, storage, queue   (planned)
+  @cslug/vue-components ─► vue ··► database        @cslug/admin ─► vue-components, database, auth
   ─► required     ··► optional peer
 ```
 
@@ -134,6 +134,6 @@ feature needs it. Report the size in the PR; a package far over its budget is a 
 | workflow | 1,200 |
 | cli + testing | 1,800 |
 | vue-components (SFCs counted) | 3,500 |
-| admin (planned) | 2,500 |
+| admin | 2,500 |
 | create-cslug (templates not counted) | 200 |
 | **Total** | **~22,000** |
