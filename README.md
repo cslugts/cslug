@@ -4,6 +4,11 @@ A full-stack TypeScript framework built on **Bun**, with **PostgreSQL**, **Redis
 one CLI, and a small set of packages that cover what a web product needs: routing, validation, a typed database
 layer, auth, background jobs, scheduled tasks, email and webhooks.
 
+> [!WARNING]
+> **cslug is in early development. Do not use it in production before 1.0.** Until then, any minor release
+> (0.x → 0.y) may break the API without a deprecation period or a migration path. Pin exact versions if you
+> experiment with it.
+
 ```ts
 @inject(BookingRepository, EscrowService)
 export class BookingController {
