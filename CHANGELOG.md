@@ -4,6 +4,16 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+### Fixes
+- **vue:** under `cslug dev`, going back and forth between pages (login ↔ register) stalled after about six pages and
+  then hung. Each page's live-reload stream (`/__cslug/live`) stayed open while Chrome kept the old page in its
+  back/forward cache, and over HTTP/1.1 a browser allows six connections per host. The dev client now closes the
+  stream on `pagehide` (and reloads a page restored from that cache). The inspector was not involved.
+- **realtime:** the browser client drops its SSE stream or WebSocket while the page is in the back/forward cache
+  (`pagehide`) and reconnects when it is shown again, resuming from the last message id; `suspend()`, `resume()`.
+  An app with channels open could otherwise run out of connections the same way. `close()` removes its page
+  listeners.
+
 ## 0.24.1 (2026-11-29)
 
 Fix: components copied with `cslug ui:add` no longer break the app.

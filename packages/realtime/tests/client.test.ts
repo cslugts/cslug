@@ -186,3 +186,36 @@ test('useChannel: joins in the browser, last message and denied reason, leaves w
   scope.stop()
   Reflect.deleteProperty(globalThis, 'location')
 })
+
+test('a page hidden in the back/forward cache drops its stream (no reconnect); shown again, it resumes from the last id', async () => {
+  const requests: { url: URL; signal: AbortSignal }[] = []
+  const fetch = (async (input: string | URL, init?: RequestInit) => {
+    const signal = init?.signal as AbortSignal
+    requests.push({ url: new URL(String(input)), signal })
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('id: 7-0\ndata: {"channel":"news","event":"posted","data":1}\n\n'))
+        signal.addEventListener('abort', () => controller.error(new DOMException('aborted', 'AbortError')))
+      },
+    })
+    return new Response(body, { headers: { 'content-type': 'text/event-stream' } })
+  }) as typeof globalThis.fetch
+  const rt = connect({ fetch, origin: 'http://app.test' })
+  cleanups.push(() => rt.close())
+  const got: unknown[] = []
+  rt.channel('news').on('posted', (data) => got.push(data))
+  await until(() => got.length === 1)
+  expect(requests).toHaveLength(1)
+
+  dispatchEvent(new Event('pagehide'))
+  expect(requests[0]?.signal.aborted).toBe(true)
+  await Bun.sleep(700) // longer than the first retry delay: nothing reconnects while hidden
+  expect(requests).toHaveLength(1)
+
+  dispatchEvent(new Event('pageshow')) // not from the cache (persisted false): nothing to do
+  await Bun.sleep(50)
+  expect(requests).toHaveLength(1)
+  dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+  await until(() => requests.length === 2)
+  expect(requests[1]?.url.searchParams.get('lastEventId')).toBe('7-0')
+})

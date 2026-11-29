@@ -33,6 +33,13 @@ export function liveClient(config: LiveConfig): void {
   }
   const source = new EventSource(config.url)
   let wasDown = false
+  // close the stream when the page goes away: a page kept in the back/forward cache would otherwise hold its
+  // connection, and after six of them (the browser's limit per host over HTTP/1.1) every request to the dev
+  // server waits; reconnect if the page comes back from that cache
+  addEventListener('pagehide', () => source.close())
+  addEventListener('pageshow', (e) => {
+    if ((e as PageTransitionEvent).persisted) location.reload()
+  })
   source.addEventListener('reload', () => location.reload())
   source.addEventListener('css', (e) => {
     const data = JSON.parse((e as MessageEvent<string>).data) as { styles?: Record<string, string> }

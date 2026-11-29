@@ -144,6 +144,23 @@ describe.skipIf(!chrome)('HMR under cslug dev (Chrome headless)', () => {
     rmSync(root, { recursive: true, force: true })
   })
 
+  test('going back and forth between pages never runs out of connections (the live stream closes on pagehide)', async () => {
+    // pages kept in the back/forward cache used to keep their /__cslug/live stream: after six (the browser's limit
+    // per host over HTTP/1.1) every request waited
+    // navigations started by the page itself (a link, location.assign): those put the old page in that cache
+    await page?.goto(`${server?.base}/islands`)
+    await page?.until(`document.documentElement.dataset.cslugLive === 'open'`)
+    for (let i = 0; i < 8; i++) {
+      for (const path of ['/plain', '/islands']) {
+        await page?.evaluate(`setTimeout(() => location.assign('${path}'))`)
+        await page?.until(
+          `location.pathname === '${path}' && document.readyState === 'complete' && document.documentElement.dataset.cslugLive === 'open'`,
+          5_000,
+        )
+      }
+    }
+  }, 120_000)
+
   test('a template change re-renders the island in place and keeps its state', async () => {
     const p = page as NonNullable<typeof page>
     await p.goto(`${server?.base}/islands`)
