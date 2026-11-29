@@ -4,6 +4,12 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+## 0.24.0 (2026-11-29)
+
+UI components: the new `@cslug/vue-components` (D21, guide 32) — themes, base components, overlays, forms with live
+validation, layouts with `AppShell`, data tables and SVG charts, server first, and copies with `cslug ui:add`. The
+starter kit is built with them. Islands now render on the server as their own app.
+
 ### Features
 - **vue:** components from packages (D21, the first step of M16). `.vue` files of installed packages compile on the
   server and in the browser build like the app's, with island ids `pkg:<package>/<path>`. A package declares, in
