@@ -70,3 +70,12 @@ searches with `ilike` over `column::text` (`%`, `_` escaped) across the `search`
 the allowed values only, sorts by a `sortable` column (else `defaultSort`) and pages with `Query.paginate`. Columns
 are checked against the table first. `DataTable` builds every link from the request URL (`listUrl`): sorting and
 filtering go back to page 1; the toolbar is a GET form that keeps the sort.
+
+## Charts
+
+`src/charts/engine.ts` is the math (nice ticks, linear and band scales, paths with a monotone cubic curve that
+never overshoots, arcs, stacking); `chart.vue` draws the cartesian charts (`LineChart`, `AreaChart`, `BarChart` pass
+their props to it) on a 600-wide `viewBox` that scales with its container. Server-rendered charts carry an SVG
+`<title>` per point, bar and slice (native hover text) and a "Show data" table; hydrated (`hydrate="visible"`),
+transparent hover bands drive a tooltip and a crosshair. Money values are minor units (`format: 'money'`,
+`currency`); axis ticks are compact.

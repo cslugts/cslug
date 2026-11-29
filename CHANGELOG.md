@@ -35,6 +35,10 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 - **vue-components:** `DataTable` and `tableQuery()` (`@cslug/vue-components/server`, with `@cslug/database`): a list
   driven by the URL (search, filters, sorting, pages; no JavaScript needed), formatted cells, cell and row-action
   slots, selectable rows with a select-all and a bulk-action form; `DescriptionList`.
+- **vue-components:** charts, as SVG drawn on the server: `LineChart`, `AreaChart`, `BarChart` (grouped, stacked,
+  horizontal), `PieChart`, `DonutChart`, `Sparkline`, `StatCard` (value, trend, sparkline), `ProgressRing`. Native
+  hover titles and a data table without script; hydrated, a tooltip and a crosshair. The engine (`niceTicks`,
+  scales, `monotonePath`, `arcPath`, `stack`…) is exported. `DataTable` formats `Money` cells.
 - **starter-kit:** built with the components: the app shell for signed-in users, `AuthLayout` and `Form`/`Field` for
   the auth pages, `PageHeader`, `EmptyState` and a `Form` island for the todos.
 

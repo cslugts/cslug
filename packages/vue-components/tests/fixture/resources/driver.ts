@@ -115,6 +115,15 @@ async function run() {
   $('[data-cs-select-all]').click()
   results.selectAll = [all, boxes().filter((b) => b.checked).length, boxes()[0]?.form?.getAttribute('method')]
 
+  // a chart hydrated as an island (imported by name from the package): hovering shows a tooltip and a crosshair
+  await until(
+    () => !!document.querySelector('cslug-island[data-island^="pkg:@cslug/vue-components/"][data-mounted="true"]'),
+  )
+  const hits = document.querySelectorAll('.cs-chart__hit')
+  hits[1]?.dispatchEvent(new MouseEvent('mouseenter'))
+  await until(() => !!$('.cs-chart__tooltip'))
+  results.chartTooltip = [$('.cs-chart__tooltip-title')?.textContent, !!$('.cs-chart__crosshair')]
+
   // toasts from code
   toast.success('Copied', { duration: 60_000 })
   results.toast = $('.cs-toaster .cs-toast--success .cs-toast__message')?.textContent

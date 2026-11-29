@@ -13,9 +13,8 @@ forms with live validation, layouts with a sidebar, data tables and charts. They
 - **Yours when you want.** Import them from the package and they are upgraded with cslug; or copy one into your
   app with `cslug ui:add` and change anything.
 
-> Status (decision D21): **available** — setup, copies (`ui:add`, `ui:diff`), themes, base components, overlays and
-> navigation, forms, layouts, data tables. **Coming**, in the order of `docs/implementation-plan.md` § M16: charts
-> (and a `Combobox`, with the admin's relation fields). The starter kit (`apps/starter-kit`) uses them.
+> Status (decision D21): **available** — everything in this guide, except a `Combobox`, which comes with the admin's
+> relation fields (guide 33). The starter kit (`apps/starter-kit`) uses them.
 > The sections about those are their specification.
 
 ## Setup
@@ -447,16 +446,20 @@ defineProps<{
 
 | Chart | Props |
 |---|---|
-| `LineChart`, `AreaChart` | `data`, `x`, `y` (one key or several: one series each), `curve` (`linear`, `smooth`), `stacked` (area) |
-| `BarChart` | `data`, `x`, `y`, `stacked`, `horizontal` |
-| `PieChart`, `DonutChart` | `data`, `label`, `value` |
-| `Sparkline` | `values` |
-| `StatCard` | `label`, `value` (number or `Money`), `trend` (percent), `spark` |
-| `ProgressRing` | `value` (0–1), `label` |
+| `LineChart`, `AreaChart` | `data`, `x`, `y` (one key or several: one series each), `labels` (series names), `curve` (`smooth`, the default, never overshoots; `linear`), `stacked` |
+| `BarChart` | `data`, `x`, `y`, `labels`, `stacked`, `horizontal` |
+| `PieChart`, `DonutChart` | `data`, `label`, `value`, `size`; a donut shows the total (or `center`) in the middle |
+| `Sparkline` | `values`, `width`, `height`, `color`, `label` |
+| `StatCard` | `label`, `value` (a number or `Money`), `trend` (percent; `invert` when down is good), `spark`, `hint` |
+| `ProgressRing` | `value` (0–1), `label`, `size` |
 
-Every chart takes `height`, `colors` (default `--cs-chart-1…8`), `format` for the axes and labels (`money`,
-`percent`, `date`, or a function), and `title` (read by screen readers; the data is also in a table behind a
-"Show data" toggle). Dates and money are formatted in the request's locale (guide 16).
+The cartesian charts take `height` (in their own units: they are 600 wide and scale to their container), `colors`
+(default `--cs-chart-1…8`), `format` for values (`number`, `compact`, `money` with `currency`: values in minor units,
+`percent`: 0.12 → 12%, or a function), `xFormat` (`date`, or a function; `YYYY-MM-DD` values are dates anyway), and
+`title`. Each point, bar and slice has an SVG `<title>`, which browsers show on hover with no script; the data is
+also in a table behind "Show data" for screen readers. Hydrated, a chart shows a tooltip and a crosshair. Dates and
+money are formatted in the request's locale (guide 16). The engine (`niceTicks`, `linear`, `band`, `monotonePath`,
+`areaPath`, `arcPath`, `stack`) is exported for charts of your own.
 
 ## Testing
 
@@ -480,7 +483,8 @@ test('the customers table sorts by name', async () => {
 import { variants, toast, Button, Card, Dialog, Drawer, ConfirmDialog, DropdownMenu, MenuItem, Tabs, Tab, Toaster,
   Form, Field, FieldGroup, Input, Textarea, Select, Checkbox, Switch, RadioGroup, MoneyInput, AppShell, NavItem,
   NavGroup, PageHeader, Section, EmptyState, AuthLayout, Grid, Stack, Cluster, Split, Container, DataTable,
-  DescriptionList, LineChart, type TableResult, type TableColumn } from '@cslug/vue-components'
+  DescriptionList, LineChart, AreaChart, BarChart, PieChart, DonutChart, Sparkline, StatCard, ProgressRing,
+  type TableResult, type TableColumn } from '@cslug/vue-components'
 import { tableQuery } from '@cslug/vue-components/server'
 ```
 
