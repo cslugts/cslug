@@ -1,17 +1,20 @@
 /**
- * @cslug/billing: subscriptions and payments with Stripe. Checkout and the customer portal are Stripe's hosted
- * pages; subscriptions are kept in sync from Stripe's webhooks (exactly once, through @cslug/webhook's inbox).
+ * @cslug/billing: subscriptions and payments through a payment provider (a driver; Stripe built in). Checkout and
+ * the customer portal are the provider's hosted pages; subscriptions are kept in sync from its webhooks (exactly
+ * once, through @cslug/webhook's inbox).
  */
 
 export {
   BILLING_MIGRATIONS,
   Billing,
-  type CheckoutOptions,
-  type Customer,
   emitChange,
   type SyncChange,
 } from './billing'
-export { BillingError } from './errors'
+export type { BillingDriver, BillingEvent, BillingFeature, RemoteCustomer, RemoteSubscription } from './driver'
+export { DEFAULT_API_VERSION, StripeClient, type StripeObject, stripeForm } from './drivers/stripe/client'
+export { fromStripeSubscription, StripeDriver } from './drivers/stripe/driver'
+export { signStripePayload, verifyStripeSignature } from './drivers/stripe/signature'
+export { BillingError, BillingUnsupportedError } from './errors'
 export {
   InvoicePaid,
   PaymentFailed,
@@ -23,8 +26,6 @@ export {
 export { BillingFake, type FakeSubscription, installBillingFake, stripeHeaders } from './fake'
 export { subscribed } from './middleware'
 export { BillingProvider, BillingSyncCommand } from './provider'
-export { signStripePayload, verifyStripeSignature } from './signature'
-export { DEFAULT_API_VERSION, StripeClient, type StripeObject, stripeForm } from './stripe'
 export { Subscription, type SubscriptionItem, type SubscriptionRow } from './subscription'
-export type { Billable, BillingConfig, Invoice } from './types'
-export { StripeWebhooks } from './webhooks'
+export type { Billable, BillingConfig, CheckoutOptions, Customer, Invoice } from './types'
+export { BillingWebhooks } from './webhooks'

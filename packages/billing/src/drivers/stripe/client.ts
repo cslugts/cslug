@@ -1,4 +1,4 @@
-import { BillingError } from './errors'
+import { BillingError } from '../../errors'
 
 export const DEFAULT_API_VERSION = '2025-06-30.basil'
 
@@ -68,7 +68,7 @@ export class StripeClient {
       // card and request errors are the caller's to show; the rest is Stripe or the network
       const status = res.status === 402 || res.status === 400 || res.status === 404 ? 400 : 502
       throw new BillingError(
-        error.code ? `billing.${error.code}` : 'billing.stripe_error',
+        error.code ? `billing.${error.code}` : 'billing.provider_error',
         `Stripe: ${error.message ?? `status ${res.status}`}`,
         status,
         { type: error.type, code: error.code, param: error.param },

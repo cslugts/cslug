@@ -2,7 +2,7 @@ import { type Application, currentApp, type Money } from '@cslug/core'
 import { sql } from '@cslug/database'
 import { type Redirect, redirect } from '@cslug/http'
 import { Billing, type CheckoutOptions, type Customer, type SyncChange } from './billing'
-import { signStripePayload } from './signature'
+import { signStripePayload } from './drivers/stripe/signature'
 import type { Billable, BillingConfig, Invoice } from './types'
 
 const idOf = (b: Billable | string) => (typeof b === 'string' ? b : String(b.id))
@@ -19,9 +19,9 @@ export type FakeSubscription = {
 }
 
 /**
- * `fakes: ['billing']`: Stripe is never called. Customers and subscriptions are local rows; `checkout()` records
- * the session and, for a subscription, subscribes at once (as the webhook would), then goes to `successUrl`;
- * `portal()` goes to `returnUrl`. `t.billing.subscribe(user, { price })` sets a state directly.
+ * `fakes: ['billing']`: the payment provider is never called. Customers and subscriptions are local rows;
+ * `checkout()` records the session and, for a subscription, subscribes at once (as the webhook would), then goes to
+ * `successUrl`; `portal()` goes to `returnUrl`. `t.billing.subscribe(user, { price })` sets a state directly.
  */
 export class BillingFake extends Billing {
   readonly checkouts: { billableId: string; options: CheckoutOptions }[] = []

@@ -17,6 +17,7 @@ cslug migrate           # cslug_billing_customers, _subscriptions, _subscription
 import { defineConfig } from '@cslug/core'
 
 export default defineConfig({
+  driver: 'stripe', // the default; see "Other payment providers" below
   stripe: {
     secret: process.env.STRIPE_SECRET,                // sk_test_… while developing
     webhookSecret: process.env.STRIPE_WEBHOOK_SECRET, // whsec_…
@@ -217,6 +218,37 @@ again rather than trusting the event's copy: events can arrive out of order, and
 Missed events (the endpoint was down for days)? `cslug billing:sync` reads every customer's subscriptions again.
 `cslug webhooks:replay stripe evt_…` (with `WebhookProvider` in your providers) runs one stored event again.
 
+## Other payment providers
+
+`Billing` talks to the payment provider through a **driver**, one per app (`driver` in `config/billing.ts`).
+Stripe is built in. Providers differ: some have no hosted checkout or customer portal. Calling something the
+configured driver cannot do throws `BillingUnsupportedError` (`billing.unsupported`, a 501), so ask first when a
+page offers it:
+
+```ts
+import { Billing } from '@cslug/billing'
+
+const canManage = billing.supports('portal') // show the "Manage billing" button only then
+```
+
+| | Stripe |
+|---|---|
+| `checkout()`, `checkoutSession()` (hosted checkout) | ✅ |
+| `portal()` (customer portal) | ✅ |
+| `invoices()` | ✅ |
+| One-off payments (`mode: 'payment'`) | ✅ |
+| `billing.stripe` (the raw client) | ✅ |
+
+A provider of your own implements `BillingDriver` (packages/billing/docs) and goes in `driver`:
+
+```ts
+// config/billing.ts
+import { defineConfig } from '@cslug/core'
+import { MyProviderDriver } from '#app/billing/my-provider-driver'
+
+export default defineConfig({ driver: new MyProviderDriver(process.env.MY_PROVIDER_SECRET) })
+```
+
 ## Invoices
 
 ```ts
@@ -277,7 +309,8 @@ await t.post('/billing/webhook').headers(stripeHeaders(event)).json(event).asser
 ## Reference
 
 ```ts
-import { Billing, BillingProvider, BillingFake, BillingError, Subscription, subscribed, stripeHeaders,
+import { Billing, BillingProvider, BillingFake, BillingError, BillingUnsupportedError, Subscription, subscribed,
+  stripeHeaders, type BillingDriver,
   SubscriptionCreated, SubscriptionUpdated, SubscriptionCanceled, PaymentSucceeded, InvoicePaid, PaymentFailed,
   type Billable, type BillingConfig, type CheckoutOptions, type Invoice } from '@cslug/billing'
 ```
@@ -285,12 +318,14 @@ import { Billing, BillingProvider, BillingFake, BillingError, Subscription, subs
 | | |
 |---|---|
 | `BillingProvider` | `Billing`, the webhook route, the migrations, `billing:sync` |
-| `Billing` | `checkout(user, options)`, `checkoutSession()`, `portal(user, { returnUrl })`, `subscription(user, name?)`, `subscriptions(user)`, `subscribed(user, name?, { price? })`, `invoices(user)`, `customer(user)`, `sync(user)`, `stripe` |
+| `Billing` | `checkout(user, options)`, `checkoutSession()`, `portal(user, { returnUrl })`, `subscription(user, name?)`, `subscriptions(user)`, `subscribed(user, name?, { price? })`, `invoices(user)`, `customer(user)`, `sync(user)`, `supports(feature)`, `driver`, `stripe` (Stripe only) |
 | `Subscription` | `active()`, `onTrial()`, `onGracePeriod()`, `canceled()`, `pastDue()`, `incomplete()`, `ended()`, `hasPrice()`, `hasProduct()`, `toJSON()` |
 | `subscribed(name?, { price?, redirect? })` | Middleware, after `auth()` |
 | Events | `SubscriptionCreated`, `SubscriptionUpdated`, `SubscriptionCanceled`, `PaymentSucceeded`, `InvoicePaid`, `PaymentFailed` |
 | `BillingFake` | `fakes: ['billing']`: `subscribe()`, `setInvoices()`, `assertCheckout()`, `assertNoCheckout()`, `assertPortal()` |
 | `stripeHeaders(event)` | Signs a Stripe event for a test |
-| `BillingError` | Stripe's errors: 400 (card, request) or 502 |
+| `BillingError` | The provider's errors: 400 (card, request) or 502 |
+| `BillingUnsupportedError` | `billing.unsupported` (501): the driver cannot do this |
+| `BillingDriver` | A payment provider: see packages/billing/docs |
 
 Package docs: [packages/billing/docs](../packages/billing/docs/README.md). Decision: D15 in `docs/decisions.md`.
