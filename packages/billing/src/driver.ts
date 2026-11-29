@@ -1,5 +1,5 @@
 import type { Money } from '@cslug/core'
-import type { CheckoutOptions, Customer, Invoice } from './types'
+import type { CheckoutOptions, Customer, Invoice, SubscribeOptions } from './types'
 
 /** A subscription as the provider has it, in cslug's terms. Statuses use Stripe's names (`active`, `past_due`…). */
 export type RemoteSubscription = {
@@ -62,6 +62,10 @@ export interface BillingDriver {
   /** A hosted page where the customer manages cards, plans and invoices: its URL. */
   portal?(customer: Customer, returnUrl: string): Promise<string>
   invoices?(customer: Customer, limit: number): Promise<Invoice[]>
+  /** Create a subscription on the server (a saved card, no hosted page). */
+  subscribe?(customer: Customer, options: SubscribeOptions): Promise<RemoteSubscription>
+  /** Cancel a subscription now. */
+  cancel?(subscriptionId: string): Promise<RemoteSubscription>
 
   /** Check a webhook request's signature. */
   verifyWebhook(header: (name: string) => string | undefined, raw: string): boolean
@@ -72,4 +76,4 @@ export interface BillingDriver {
 }
 
 /** An optional `BillingDriver` method. */
-export type BillingFeature = 'checkout' | 'portal' | 'invoices'
+export type BillingFeature = 'checkout' | 'portal' | 'invoices' | 'subscribe' | 'cancel'

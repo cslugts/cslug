@@ -3,12 +3,14 @@ import { type Application, Clock } from '@cslug/core'
 import { Database, sql } from '@cslug/database'
 import { type Redirect, redirect } from '@cslug/http'
 import type { BillingDriver, BillingFeature, RemoteSubscription } from './driver'
+import type { OmiseClient } from './drivers/omise/client'
+import { OmiseDriver } from './drivers/omise/driver'
 import type { StripeClient } from './drivers/stripe/client'
 import { StripeDriver } from './drivers/stripe/driver'
 import { BillingUnsupportedError } from './errors'
 import { SubscriptionCanceled, SubscriptionCreated, SubscriptionUpdated } from './events'
 import { Subscription, type SubscriptionItem, type SubscriptionRow } from './subscription'
-import type { Billable, BillingConfig, CheckoutOptions, Customer, Invoice } from './types'
+import type { Billable, BillingConfig, CheckoutOptions, Customer, Invoice, SubscribeOptions } from './types'
 
 export type { CheckoutOptions, Customer } from './types'
 
@@ -39,12 +41,17 @@ export class Billing {
   get driver(): BillingDriver {
     if (!this.active) {
       const driver = this.config.driver ?? 'stripe'
-      this.active = driver === 'stripe' ? new StripeDriver(() => this.config.stripe ?? {}) : driver
+      this.active =
+        driver === 'stripe'
+          ? new StripeDriver(() => this.config.stripe ?? {})
+          : driver === 'omise'
+            ? new OmiseDriver(() => this.config.omise ?? {}, this.now)
+            : driver
     }
     return this.active
   }
 
-  /** Whether the driver can do this (`checkout`, `portal`, `invoices`). */
+  /** Whether the driver can do this (`checkout`, `portal`, `invoices`, `subscribe`, `cancel`). */
   supports(feature: BillingFeature): boolean {
     return typeof this.driver[feature] === 'function'
   }
@@ -60,6 +67,12 @@ export class Billing {
   get stripe(): StripeClient {
     if (!(this.driver instanceof StripeDriver)) throw new BillingUnsupportedError(this.driver.name, 'billing.stripe')
     return this.driver.stripe
+  }
+
+  /** The Omise client, for calls this package does not wrap: `billing.omise.post('/refunds', {...})`. */
+  get omise(): OmiseClient {
+    if (!(this.driver instanceof OmiseDriver)) throw new BillingUnsupportedError(this.driver.name, 'billing.omise')
+    return this.driver.omise
   }
 
   protected get db(): Database {
@@ -120,6 +133,30 @@ export class Billing {
     return redirect()
       .away(await portal(await this.customer(billable), options.returnUrl))
       .withStatus(303)
+  }
+
+  // ---- subscriptions made on the server ----
+
+  /**
+   * Subscribe on the server, for providers without hosted checkout (Omise): `token` is the card token from the
+   * provider's browser library. Stored and `SubscriptionCreated` emitted at once (the webhook that follows finds
+   * nothing new). A declined card throws `BillingError` (400).
+   */
+  async subscribe(billable: Billable, options: SubscribeOptions): Promise<Subscription> {
+    const subscribe = this.require('subscribe')
+    const change = (await this.store(await subscribe(await this.customer(billable), options))) as SyncChange
+    await emitChange(change)
+    return change.subscription
+  }
+
+  /** Cancel the subscription with this name now (`SubscriptionCanceled`). Null when there is none. */
+  async cancel(billable: Billable | string, name = 'default'): Promise<Subscription | null> {
+    const cancel = this.require('cancel')
+    const sub = await this.subscription(billable, name)
+    if (!sub || sub.ended()) return sub
+    const change = await this.store(await cancel(sub.providerId))
+    if (change) await emitChange(change)
+    return change?.subscription ?? null
   }
 
   // ---- subscriptions ----

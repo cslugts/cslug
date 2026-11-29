@@ -2,13 +2,16 @@ import { type Application, currentApp, type Money } from '@cslug/core'
 import { sql } from '@cslug/database'
 import { type Redirect, redirect } from '@cslug/http'
 import { Billing, type CheckoutOptions, type Customer, type SyncChange } from './billing'
+import { signOmisePayload } from './drivers/omise/signature'
 import { signStripePayload } from './drivers/stripe/signature'
-import type { Billable, BillingConfig, Invoice } from './types'
+import type { Subscription } from './subscription'
+import type { Billable, BillingConfig, Invoice, SubscribeOptions } from './types'
 
 const idOf = (b: Billable | string) => (typeof b === 'string' ? b : String(b.id))
 
-export type FakeSubscription = {
+export type FakeSubscription = Partial<SubscribeOptions> & {
   name?: string
+  /** Default: `plan`, else `price_fake`. */
   price?: string
   product?: string
   quantity?: number
@@ -26,6 +29,7 @@ export type FakeSubscription = {
 export class BillingFake extends Billing {
   readonly checkouts: { billableId: string; options: CheckoutOptions }[] = []
   readonly portals: { billableId: string; returnUrl: string }[] = []
+  readonly subscribes: { billableId: string; options: FakeSubscription }[] = []
   private readonly invoiceList = new Map<string, Invoice[]>()
   private n = 0
 
@@ -41,20 +45,40 @@ export class BillingFake extends Billing {
     return (await this.findCustomer(billable)) as Customer
   }
 
-  /** Give the billable a subscription (default: `default`, active, price `price_fake`). */
-  async subscribe(billable: Billable, options: FakeSubscription = {}): Promise<void> {
+  /**
+   * Give the billable a subscription (default: `default`, active, price `price_fake`). Also stands in for
+   * `billing.subscribe(user, { token, plan, subscription?, trialDays? })`: `plan` is the price.
+   */
+  override async subscribe(billable: Billable, options: FakeSubscription = {}): Promise<Subscription> {
+    this.subscribes.push({ billableId: idOf(billable), options })
     const customer = await this.customer(billable)
+    const name = options.name ?? options.subscription ?? 'default'
+    const price = options.price ?? options.plan ?? 'price_fake'
+    const trial = options.trialDays
+      ? { status: 'trialing', trialEndsAt: new Date(this.now().getTime() + options.trialDays * 86_400_000) }
+      : {}
+    options = { ...trial, ...options }
     const id = `sub_fake_${++this.n}_${Date.now()}`
     const row = await this.db.one<{ id: string }>(sql`insert into cslug_billing_subscriptions
         (id, customer_id, name, provider_id, status, price_id, quantity, trial_ends_at, current_period_end, ends_at)
-      values (${Bun.randomUUIDv7()}, ${customer.id}, ${options.name ?? 'default'}, ${id}, ${options.status ?? 'active'},
-        ${options.price ?? 'price_fake'}, ${options.quantity ?? 1}, ${options.trialEndsAt ?? null},
+      values (${Bun.randomUUIDv7()}, ${customer.id}, ${name}, ${id}, ${options.status ?? 'active'},
+        ${price}, ${options.quantity ?? 1}, ${options.trialEndsAt ?? null},
         ${options.currentPeriodEnd ?? new Date(this.now().getTime() + 30 * 86_400_000)}, ${options.endsAt ?? null})
       returning id`)
     await this.db.exec(sql`insert into cslug_billing_subscription_items
         (id, subscription_id, provider_id, price_id, product_id, quantity)
-      values (${Bun.randomUUIDv7()}, ${row.id}, ${`si_fake_${this.n}`}, ${options.price ?? 'price_fake'},
+      values (${Bun.randomUUIDv7()}, ${row.id}, ${`si_fake_${this.n}`}, ${price},
         ${options.product ?? null}, ${options.quantity ?? 1})`)
+    return (await this.subscriptions(billable)).find((s) => s.providerId === id) as Subscription
+  }
+
+  /** Cancel now: the subscription ends at the fake clock's now. */
+  override async cancel(billable: Billable | string, name = 'default'): Promise<Subscription | null> {
+    const sub = await this.subscription(billable, name)
+    if (!sub || sub.ended()) return sub
+    await this.db.exec(sql`update cslug_billing_subscriptions set status = 'canceled', ends_at = ${this.now()}
+      where provider_id = ${sub.providerId}`)
+    return this.subscription(billable, name)
   }
 
   override async checkoutSession(billable: Billable, options: CheckoutOptions): Promise<{ id: string; url: string }> {
@@ -161,4 +185,15 @@ export function stripeHeaders(event: unknown, app: Application = currentApp()): 
   const first = Array.isArray(secret) ? secret[0] : secret
   if (!first) throw new Error('stripeHeaders() needs billing.stripe.webhookSecret in the test config')
   return { 'stripe-signature': signStripePayload(JSON.stringify(event), first) }
+}
+
+/**
+ * Headers that sign an Omise event with the app's webhook secret, for a test that posts to the webhook route:
+ * `t.post('/billing/webhook').headers(omiseHeaders(event)).json(event)`.
+ */
+export function omiseHeaders(event: unknown, app: Application = currentApp()): Record<string, string> {
+  const secret = app.config<BillingConfig | undefined>('billing')?.omise?.webhookSecret
+  const first = Array.isArray(secret) ? secret[0] : secret
+  if (!first) throw new Error('omiseHeaders() needs billing.omise.webhookSecret in the test config')
+  return signOmisePayload(JSON.stringify(event), first)
 }

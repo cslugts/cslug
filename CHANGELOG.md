@@ -10,6 +10,12 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
   hosted checkout, the portal or invoices: calling one throws `BillingUnsupportedError` (`billing.unsupported`,
   501); `billing.supports(feature)` asks first. Each customer row records its `provider` (new migration). D15
   amended.
+- **billing:** the Omise driver (`driver: 'omise'`, Southeast Asia and Japan). Omise has no hosted pages:
+  `billing.subscribe(user, { token, plan, subscription?, trialDays? })` saves an Omise.js card token, charges the
+  first period (a declined card throws and nothing is scheduled) and creates a charge schedule; plans are in
+  `omise.plans` (Omise has no prices). `billing.cancel(user, name?)` deletes the schedule. Webhooks are checked
+  with `Omise-Signature` and each event is read from Omise again. `billing.omise` is the client;
+  `omiseHeaders(event)` signs a test event. Portal, hosted checkout and invoices throw `billing.unsupported`.
 
 ### Breaking changes
 - **billing:** `StripeWebhooks` is now `BillingWebhooks` (`process(payload)`). `BillingError.stripe` is now

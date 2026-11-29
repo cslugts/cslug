@@ -16,7 +16,7 @@ export default defineConfig({
 })
 ```
 
-`driver` picks the payment provider: `'stripe'` (the default), or a `BillingDriver` of your own (see
+`driver` picks the payment provider: `'stripe'` (the default), `'omise'`, or a `BillingDriver` of your own (see
 [Drivers](#drivers)). One per app.
 
 `cslug migrate` creates `cslug_billing_customers`, `cslug_billing_subscriptions`,
@@ -28,17 +28,48 @@ customer row records its `provider` (the driver's name), and every query is scop
 `Billing` talks to the provider through a `BillingDriver` (`billing.driver`). What every provider must do:
 create and read back a customer, read one subscription or a customer's subscriptions (as `RemoteSubscription`,
 with Stripe's status names), and check, parse and translate webhooks (`verifyWebhook`, `parseWebhook`,
-`translate` → a `BillingEvent`). What a provider may lack: `checkout`, `portal`, `invoices`. Calling one the
+`translate` → a `BillingEvent`). What a provider may lack: `checkout`, `portal`, `invoices`, `subscribe`, `cancel`. Calling one the
 driver lacks throws `BillingUnsupportedError` (`billing.unsupported`, 501, with `driver` and `feature`);
 `billing.supports('portal')` asks first.
 
-| | Stripe |
-|---|---|
-| Hosted checkout (`checkout()`, `checkoutSession()`) | ✅ Checkout |
-| Customer portal (`portal()`) | ✅ Billing Portal |
-| `invoices()` | ✅ |
-| One-off payments (`mode: 'payment'`) | ✅ |
-| Raw client (`billing.stripe`) | ✅ |
+| | Stripe | Omise |
+|---|---|---|
+| Hosted checkout (`checkout()`, `checkoutSession()`) | ✅ Checkout | ❌ |
+| Customer portal (`portal()`) | ✅ Billing Portal | ❌ |
+| `subscribe(b, { token, plan, subscription?, trialDays? })` | ❌ | ✅ charge schedules |
+| `cancel(b, name?)` | ❌ | ✅ at once |
+| `invoices()` | ✅ | ❌ |
+| One-off payments (`mode: 'payment'`) | ✅ | ❌ |
+| Raw client | `billing.stripe` | `billing.omise` |
+
+`subscribe()` and `cancel()` store the result at once and emit `SubscriptionCreated` / `SubscriptionCanceled`
+(the webhook that follows finds nothing new).
+
+## Omise
+
+`driver: 'omise'` with `omise: { secret, webhookSecret, plans, apiVersion?, baseUrl? }`. `OmiseClient` on `fetch`:
+Basic auth with the secret key, form encoding (`a[b]`, `a[]`), `Omise-Version` pinned (`2019-05-29`). Errors are
+`BillingError` (`billing.<omise code>`, 400 for request errors, 502 otherwise).
+
+- **Plans** (`omise.plans`): `{ amount, currency, period: 'day' | 'week' | 'month', every?, description? }`. The
+  plan key is the subscription's `priceId`.
+- **`subscribe(b, { token?, plan, subscription?, trialDays? })`**: `PATCH /customers/:id` with the card token, then
+  without a trial a first charge now (`POST /charges`, metadata `cslug_billable`, `cslug_subscription`,
+  `cslug_plan`; not `successful` → `BillingError` 400 and nothing scheduled), then `POST /schedules` from the next
+  period (or the trial's end): `on.days_of_month` = that day, at most 28; `on.weekdays` for weekly plans; an end
+  date ten years ahead. The charge description ends with `[cslug:<name>:<plan>]` (`:trial` added for a trial),
+  which is how a schedule is read back (schedules carry no metadata).
+- **Statuses**: `active` / `running` → `active` (`trialing` before a trial's start date), `expiring` → `active`
+  with `endsAt` = its end date, `suspended` (after three failed daily retries) → `unpaid`, `paused` → `paused`,
+  `deleted` / `expired` → `canceled`. `currentPeriodEnd` is the next occurrence.
+- **`cancel()`**: `DELETE /schedules/:id`; access ends now.
+- **Webhooks**: `Omise-Signature` (hex HMAC-SHA256 of `${Omise-Signature-Timestamp}.${body}` with the
+  base64-decoded secret; any of the comma-separated signatures against any configured secret; 5 minutes), then
+  `GET /events/:id`: the stored copy is never trusted. `schedule.*` → sync; `charge.create` / `charge.complete`
+  of a schedule (or `subscribe()`'s first charge) → `InvoicePaid` (`successful`) or `PaymentFailed` (`failed`,
+  `attempt` 1); `customer.destroy` → the customer is forgotten. Inbox source `omise`.
+- `verifyOmiseSignature(signature, timestamp, body, secrets, { now?, tolerance? })`, `signOmisePayload(body,
+  secret, t?)`, `omiseHeaders(event)` (tests), `fromOmiseSchedule(schedule, now)`.
 
 ## Customers
 
@@ -127,6 +158,8 @@ pdfUrl, subscriptionId }`. They are not stored.
 
 `fakes: ['billing']` swaps `Billing` for `BillingFake`: customers get `cus_fake_<id>`; `subscribe(billable,
 { name, price, product, quantity, status, trialEndsAt, endsAt, currentPeriodEnd })` writes the rows;
+`subscribe(billable, { plan })` also stands in for the server-side `subscribe()` (`plan` is the price, `trialDays`
+makes it `trialing`; `subscribes` records the calls); `cancel()` ends it at the clock's now.
 `checkoutSession()` records the checkout and, in subscription mode, subscribes with the first price (`trialing`
 with `trialDays`), then answers `successUrl` (with `{CHECKOUT_SESSION_ID}` filled in); `portal()` answers
 `returnUrl`; `invoices()` returns `setInvoices()`; `sync()` does nothing. `checkouts`, `portals`,
