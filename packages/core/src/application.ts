@@ -9,8 +9,10 @@ import {
   Lock,
   MemoryCache,
   MemoryLock,
+  MemoryPubSub,
   MemoryRateLimiter,
   MemorySessionStore,
+  PubSub,
   RateLimiter,
   SessionStore,
 } from './contracts'
@@ -78,6 +80,7 @@ export class Application extends Container {
     this.singleton(Lock, () => new MemoryLock())
     this.singleton(RateLimiter, () => new MemoryRateLimiter())
     this.singleton(SessionStore, () => new MemorySessionStore())
+    this.singleton(PubSub, () => new MemoryPubSub())
     this.singleton(ConsoleIO, () => new ConsoleIO())
   }
 

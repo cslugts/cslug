@@ -16,12 +16,15 @@ import {
   Tracer,
   ValidationError,
 } from '@cslug/core'
+import type { ServerWebSocket } from 'bun'
 import { type HttpContext, HttpRequest, ResponseBuilder } from './context'
 import type { ExceptionHandler } from './errors'
 import { isResponsable, json } from './responses'
 import type { Middleware, MiddlewareFn, Next, RouteDef, Router } from './router'
 import { MissingSession } from './session'
+import { endStreams } from './sse'
 import { serveStatic } from './static'
+import { dispatchSocket, type SocketData, UPGRADE, UPGRADED } from './websocket'
 
 type Compiled = { route: RouteDef; path: RegExp; domain?: RegExp; score: number[] }
 
@@ -118,7 +121,7 @@ export class HttpKernel {
   }
 
   /** Handle one request (no network needed). */
-  async handle(request: Request, info: { ip?: string } = {}): Promise<Response> {
+  async handle(request: Request, info: { ip?: string; server?: Bun.Server<SocketData> } = {}): Promise<Response> {
     const started = performance.now()
     const given = request.headers.get('x-request-id')
     const requestId = given && REQUEST_ID.test(given) ? given : Bun.randomUUIDv7()
@@ -143,6 +146,9 @@ export class HttpKernel {
       session: new MissingSession(),
       resolve: <K extends Token>(token: K) => scope.resolve(token) as never,
     } satisfies Partial<HttpContext> as unknown as HttpContext
+    const server = info.server
+    // `websocket()` upgrades through this, after the route's middleware ran
+    if (server) Object.assign(ctx, { [UPGRADE]: (data: SocketData) => server.upgrade(request, { data }) })
 
     let status = 500
     let routeName: string | undefined
@@ -213,6 +219,10 @@ export class HttpKernel {
             } catch (error) {
               res = await this.errors.handle(error, ctx)
               if (res.status >= 500) span.recordError(error)
+            }
+            if (UPGRADED.has(res)) {
+              status = 101
+              return res
             }
             res = this.finalize(res, ctx, request.method)
             status = res.status
@@ -352,30 +362,75 @@ export class HttpKernel {
     return isTrusted && forwarded ? forwarded : socketIp
   }
 
-  /** Serve over HTTP, or HTTPS with `tls` (paths to a PEM certificate and its key). */
+  /** Open WebSockets of this process (closed with 1001 by `stop()`). */
+  private readonly sockets = new Set<ServerWebSocket<SocketData>>()
+  /** Requests being handled (the action has not returned yet). */
+  private inFlight = 0
+
+  /** Serve over HTTP, or HTTPS with `tls` (paths to a PEM certificate and its key). WebSocket routes work here. */
   listen(options: { port?: number; hostname?: string; reusePort?: boolean; tls?: TlsFiles } = {}) {
     this.compile()
     const port = options.port ?? this.app.config<number | undefined>('http.port') ?? 3000
     const tls = options.tls ? tlsOptions(options.tls) : undefined
-    this.server = Bun.serve({
+    const ws = this.app.config<{ idleTimeout?: number; maxPayload?: number } | undefined>('http.websocket') ?? {}
+    const failed = (error: unknown) => this.log.error('websocket.handler_failed', { error })
+    this.server = Bun.serve<SocketData>({
       port,
       hostname: options.hostname ?? this.app.config<string | undefined>('http.host'),
       reusePort: options.reusePort,
       tls,
       maxRequestBodySize: this.app.config<number | undefined>('http.maxBodyBytes') ?? 10 * 1024 * 1024,
-      fetch: (req, server) => this.handle(req, { ip: server.requestIP(req)?.address }),
+      fetch: async (req, server) => {
+        this.inFlight++
+        try {
+          const res = await this.handle(req, { ip: server.requestIP(req)?.address, server })
+          return UPGRADED.has(res) ? undefined : res
+        } finally {
+          this.inFlight--
+        }
+      },
+      websocket: {
+        idleTimeout: ws.idleTimeout ?? 120,
+        maxPayloadLength: ws.maxPayload ?? 1024 * 1024,
+        open: (socket) => {
+          this.sockets.add(socket)
+          return dispatchSocket(socket, 'open', [], failed)
+        },
+        message: (socket, message) => dispatchSocket(socket, 'message', [message], failed),
+        drain: (socket) => dispatchSocket(socket, 'drain', [], failed),
+        close: (socket, code, reason) => {
+          this.sockets.delete(socket)
+          return dispatchSocket(socket, 'close', [code, reason], failed)
+        },
+      },
     })
     return this.server
   }
 
-  /** Stop accepting requests, wait for in-flight ones up to `timeoutMs`, then close what is left. */
+  /**
+   * Stop accepting requests, close WebSockets (1001) and server-sent event streams, wait for in-flight requests up
+   * to `timeoutMs`, then close what is left.
+   */
   async stop(timeoutMs = 10_000): Promise<void> {
     const server = this.server
     if (!server) return
     this.server = undefined
+    for (const socket of this.sockets) socket.close(1001, 'Server shutting down')
+    endStreams()
     const graceful = server.stop(false)
-    const timedOut = await Promise.race([graceful.then(() => false), Bun.sleep(timeoutMs).then(() => true)])
-    if (timedOut) await server.stop(true)
+    // Bun's graceful stop can hang once a WebSocket was closed by the server: when no action is running any more,
+    // give bodies still streaming a moment, then close what is left
+    const drained = (async () => {
+      while (this.inFlight > 0) await Bun.sleep(25)
+      await Bun.sleep(1000)
+      return 'drained' as const
+    })()
+    const result = await Promise.race([
+      graceful.then(() => 'stopped' as const),
+      drained,
+      Bun.sleep(timeoutMs).then(() => 'timeout' as const),
+    ])
+    if (result !== 'stopped') await server.stop(true)
   }
 
   /** `/health/live` and `/health/ready` (runs every check tagged `HEALTH_CHECKS`). */

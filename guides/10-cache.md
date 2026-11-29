@@ -127,9 +127,26 @@ Limits are `'5/min'`, `'3/10min'`, `'1000/day'` (`s`, `sec`, `min`, `hour`, `day
 `SessionStore` holds the sessions of `routes/web.ts` (guide 06): Redis with `@cslug/redis`, else memory.
 `session.store: 'memory'` in `config/session.ts` keeps them in memory even with Redis (one process only).
 
+## Publish and subscribe
+
+`PubSub` sends a message to every process listening on a topic: a worker telling the web processes that something
+happened. Redis with `@cslug/redis` (`pubsub.driver: 'memory'` keeps it in one process), else memory.
+
+```ts
+import { PubSub, resolve } from '@cslug/core'
+
+const pubsub = resolve(PubSub)
+const stop = await pubsub.subscribe('imports', (message) => console.log(JSON.parse(message)))
+await pubsub.publish('imports', JSON.stringify({ id: 42, status: 'done' }))
+await stop()
+```
+
+Messages are not kept: a process gets what is published while it listens. For browsers (channels, authorization,
+resuming after a reconnect), `@cslug/realtime` builds on it.
+
 ## Redis directly
 
-For what the contracts do not cover (a leaderboard, a pub/sub channel), inject the connection:
+For what the contracts do not cover (a leaderboard, a sorted feed), inject the connection:
 
 ```ts
 import { inject } from '@cslug/core'

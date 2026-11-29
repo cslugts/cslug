@@ -4,4 +4,5 @@
  */
 export { RedisCache, RedisLock, RedisRateLimiter, RedisSessionStore } from './drivers'
 export { RedisConnections, RedisProvider } from './provider'
+export { RedisPubSub } from './pubsub'
 export { decode, encode, Redis, type RedisConfig, type RedisConnectionConfig } from './redis'

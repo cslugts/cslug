@@ -150,3 +150,20 @@ describe('SessionStore (memory) and default bindings', () => {
     expect(app.resolve(Cache)).toBe(app.createScope().resolve(Cache))
   })
 })
+
+test('MemoryPubSub: subscribers of a topic get each message; unsubscribe; a failing one does not stop the others', async () => {
+  const { MemoryPubSub } = await import('../src')
+  const pubsub = new MemoryPubSub()
+  const got: string[] = []
+  await pubsub.subscribe('t', () => {
+    throw new Error('boom')
+  })
+  const off = await pubsub.subscribe('t', (m, topic) => {
+    got.push(`${topic}:${m}`)
+  })
+  await pubsub.publish('t', 'a')
+  await pubsub.publish('other', 'b')
+  await off()
+  await pubsub.publish('t', 'c')
+  expect(got).toEqual(['t:a'])
+})

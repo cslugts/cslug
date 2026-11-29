@@ -29,7 +29,7 @@ on another domain is absolute; `signed` adds an HMAC (APP_KEY) checked by the `s
 
 `HttpRequest`: `method`, `path`, `url`, `headers`, `header()`, `ip()` (X-Forwarded-For only from
 `http.trustedProxies`, `'loopback'` allowed), `query()`, `queryAll()`, `body()` (JSON; forms with `a[b]`/`a[]`
-keys; files), `raw()` (bytes, for signatures), `input()`, `file()`, `wantsJson()`, `isJson`, `isForm`,
+keys; files), `raw()` (bytes, for signatures), `lastEventId()` (`Last-Event-ID` or `?lastEventId=`), `input()`, `file()`, `wantsJson()`, `isJson`, `isForm`,
 `validate(schema | Validator | ValidatorClass | StandardSchema, { from? })`. Query and form input is coerced to the
 schema: numbers, checkboxes, single → array, `''` → undefined for optional fields. Validator classes are built by
 the container (DI).
@@ -43,6 +43,25 @@ Return a `Response`, a `Responsable` (`toResponse(ctx)`), an object/array (JSON:
 For a request with `X-Cslug-Request: 1` (from `@cslug/vue`'s `useForm` / `http`), it answers `204` with
 `X-Cslug-Redirect: <url>` instead of a 3xx (flashes are kept), so `fetch` can read where to go.
 (303 after non-GET; `.with()` and `.intended()` need the session).
+
+## Streaming: `sse()`
+
+`sse(asyncIterable, { heartbeat?, done?, errors?, headers? })`: strings are `data` as they are, objects JSON;
+`sseEvent({ event, data, id, retry })` sets the other fields; multi-line data becomes several `data:` lines. The
+source is pulled one item at a time in the request's context; when the client leaves, its `return()` runs. A `: ping`
+comment every 15 s (`heartbeat: false` turns it off); `done: 'done'` sends `event: done` at the end; a failure sends
+`event: error` `{ message }` (`errors: false`: just end). Headers `text/event-stream`, `cache-control: no-cache`,
+`x-accel-buffering: no`. `formatSse(item)` formats one event. `HttpKernel.stop()` ends open streams.
+
+## WebSockets: `websocket()`
+
+`websocket({ open, message, close, drain }, { data })` from an action upgrades the request, after the route's
+middleware (session, `auth()`, `throttle()`): a refused request stays HTTP. Each handler gets a
+`WebSocketConnection` (`data`, `send(text | object → JSON)`, `close(code?, reason?)`, Bun's per-process
+`subscribe` / `unsubscribe` / `publish`, `remoteAddress`, `raw`) and runs in a context of its own (a scope per
+socket, the request id, the locale); a handler that throws is logged. Served by `listen()` only: under `handle()`
+(tests) the route answers 426. Config `http.websocket`: `idleTimeout` (seconds, default 120), `maxPayload` (bytes,
+default 1 MB). `stop()` closes sockets with 1001.
 
 ## Errors (`ExceptionHandler`)
 

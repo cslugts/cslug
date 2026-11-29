@@ -58,6 +58,10 @@ export class HttpRequest {
   }
 
   /** One query parameter. */
+  /** The id of the last server-sent event a reconnecting client saw: `Last-Event-ID`, or `?lastEventId=`. */
+  lastEventId(): string | undefined {
+    return this.header('last-event-id') ?? this.query('lastEventId') ?? undefined
+  }
   query(key: string): string | undefined {
     return this.url.searchParams.get(key) ?? undefined
   }
