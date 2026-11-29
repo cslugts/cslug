@@ -184,7 +184,8 @@ Vue's `__VUE_HMR_RUNTIME__` (`rerender` for template-only edits, `reload` otherw
 reload (as before); other changes, server-only templates and failures still reload the page; server code still
 restarts the process. Never in `cslug start` or with `app.env=production`: it needs Vue's development build.
 
-**No built-in components** apart from `<Assets>`: no `<Head>`, `<Form>`, `<Field>` or mail components. Layout
+**No built-in components** apart from `<Assets>` (in `@cslug/vue`; an opt-in component package exists since
+2026-11-29: D21): no `<Head>`, `<Form>`, `<Field>` or mail components. Layout
 slots, plain markup and `useRequest()` cover them, and apps make their own components when a pattern repeats.
 There is no separate view package: `view()` and everything Vue-facing live in `@cslug/vue`, so `@cslug/http` stays Vue-free.
 
@@ -293,7 +294,7 @@ policies and gates. No JWT, no OAuth server.
 ## D12. Not in v1
 
 ORM relations with lazy loading · databases other than Postgres · GraphQL · websockets (in since 2026-11-29: D16) ·
-admin panel generator ·
+admin panel generator (in since 2026-11-29: D21) ·
 plugin marketplace · payment-provider SDKs (the escrow partner is app code behind an abstract `PaymentGateway`;
 Stripe billing is in since 2026-11-29, without an SDK: see D15) · SPA mode. (Vue state-preserving HMR was here until
 2026-11-28: see D5.)
@@ -433,6 +434,36 @@ Decided 2026-11-29. Controllers with many methods mix the rules of unrelated req
 - ✅ **Live validation for free**: the handler's own `authorize()` and `validate()` answer validate-only requests,
   per field; no `.validates()` on the route.
 - ✅ Controllers and single-action classes stay; handlers are one more kind of action, not a replacement.
+
+---
+
+## D21. UI components and an admin panel, as opt-in packages ✅
+
+Decided 2026-11-29. Prototypes and back offices are where a framework saves the most time; apps rebuilt the same
+buttons, dialogs, forms, tables and charts, and Laravel apps reach for Nova or Filament. This amends D5 ("no
+built-in components") and D12 ("admin panel generator: not in v1"). D12's reason for "no payment-provider SDKs"
+(no third-party runtime dependency) holds here too.
+
+- ✅ **The core stays component-free.** `@cslug/vue` still ships only `<Assets>`; components are in the opt-in
+  **`@cslug/vue-components`** (guide 32), the admin in **`@cslug/admin`** (guide 33).
+- ✅ **Hybrid distribution.** Import a component from the package and it is upgraded with cslug; or
+  `cslug ui:add dialog` copies it into `resources/components/ui/` and it is yours (like shadcn-vue). `ui:diff`
+  shows what changed upstream since.
+- ✅ **Server first, three tiers.** A component renders as HTML with no JavaScript when it can (buttons, tables,
+  SVG charts). Dialogs, popovers, menus, tabs and toasts use native HTML (`<dialog>`, `popover`, `<details>`) plus
+  a small enhancer script that `<Assets>` adds only to pages that use them, so slot content works in server views
+  (an island cannot take slots, D5). Inside an island, the same components are plain reactive Vue.
+- ✅ **Components from packages.** `@cslug/vue` compiles `.vue` files of installed packages and hydrates them as
+  islands (ids `pkg:<package>/<path>`), which `@cslug/admin`'s views need too.
+- ✅ **Themes are CSS variables** (`--cs-*` tokens in `@layer cslug`), light and dark, with presets. Tailwind is
+  not required; an optional preset maps the tokens to utilities.
+- ✅ **Charts are our own SVG**, rendered on the server (line, area, bar, pie and donut, sparkline, stat cards);
+  hydrating one adds tooltips. No chart library.
+- ✅ **The admin is resources over repositories** (`defineResource(repo, { fields, filters, actions, metrics })`,
+  `r.admin('/admin', …)`): policies authorize, field rules validate (live), views are the package's own and can be
+  ejected (`cslug admin:publish`).
+- ❌ Not: a headless-UI or chart dependency (Reka UI, Unovis, ECharts); a drag-and-drop page builder; Nova's
+  lenses (a filtered index covers them) in the first version.
 
 ---
 
