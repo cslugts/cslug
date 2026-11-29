@@ -58,10 +58,11 @@ test('sse(): a heartbeat comment while idle; when the client goes away the sourc
     [Symbol.asyncIterator]() {
       let sent = false
       return {
-        next: () =>
-          sent
-            ? new Promise<IteratorResult<string>>(() => {})
-            : ((sent = true), Promise.resolve({ value: 'first', done: false })),
+        next: () => {
+          if (sent) return new Promise<IteratorResult<string>>(() => {})
+          sent = true
+          return Promise.resolve({ value: 'first', done: false })
+        },
         return: async () => {
           closed = true
           return { value: undefined, done: true }

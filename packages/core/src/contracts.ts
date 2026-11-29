@@ -322,7 +322,10 @@ export class MemoryPubSub extends PubSub {
 
   async subscribe(topic: string, handler: PubSubHandler): Promise<() => Promise<void>> {
     let set = this.topics.get(topic)
-    if (!set) this.topics.set(topic, (set = new Set()))
+    if (!set) {
+      set = new Set()
+      this.topics.set(topic, set)
+    }
     set.add(handler)
     return async () => {
       set.delete(handler)
