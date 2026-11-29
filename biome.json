@@ -46,6 +46,21 @@
           }
         }
       }
+    },
+    {
+      "includes": ["packages/vue-components/src/components/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useVueMultiWordComponentNames": "off"
+          }
+        }
+      }
     }
-  ]
+  ],
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  }
 }

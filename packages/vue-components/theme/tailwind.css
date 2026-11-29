@@ -1,0 +1,36 @@
+/*
+ * Optional Tailwind preset: after `@import 'tailwindcss'` and theme.css, the tokens become utilities
+ * (`bg-primary`, `text-muted-fg`, `border-border`, `rounded-cs`, `font-cs`).
+ */
+@theme inline {
+  --color-bg: var(--cs-bg);
+  --color-fg: var(--cs-fg);
+  --color-surface: var(--cs-surface);
+  --color-muted: var(--cs-muted);
+  --color-muted-fg: var(--cs-muted-fg);
+  --color-accent: var(--cs-accent);
+  --color-accent-fg: var(--cs-accent-fg);
+  --color-primary: var(--cs-primary);
+  --color-primary-fg: var(--cs-primary-fg);
+  --color-danger: var(--cs-danger);
+  --color-danger-fg: var(--cs-danger-fg);
+  --color-warning: var(--cs-warning);
+  --color-warning-fg: var(--cs-warning-fg);
+  --color-success: var(--cs-success);
+  --color-success-fg: var(--cs-success-fg);
+  --color-info: var(--cs-info);
+  --color-info-fg: var(--cs-info-fg);
+  --color-border: var(--cs-border);
+  --color-input: var(--cs-input);
+  --color-ring: var(--cs-ring);
+  --color-chart-1: var(--cs-chart-1);
+  --color-chart-2: var(--cs-chart-2);
+  --color-chart-3: var(--cs-chart-3);
+  --color-chart-4: var(--cs-chart-4);
+  --color-chart-5: var(--cs-chart-5);
+  --color-chart-6: var(--cs-chart-6);
+  --color-chart-7: var(--cs-chart-7);
+  --color-chart-8: var(--cs-chart-8);
+  --radius-cs: var(--cs-radius);
+  --font-cs: var(--cs-font);
+}

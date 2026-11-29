@@ -1,0 +1,43 @@
+# @cslug/vue-components
+
+`cslug add vue-components` installs it, lists `VueComponentsProvider` (from `@cslug/vue-components/provider`: the
+`ui:*` commands) and imports the theme in `resources/client.ts`, before the app's own styles.
+
+## How it fits @cslug/vue
+
+The components are `.vue` files in the package. `@cslug/vue` compiles them like the app's own and, through the
+`cslug` field of this package's `package.json`, knows the file behind each named export (so `<Button hydrate>`
+imported from the package is an island, id `pkg:@cslug/vue-components/src/components/button`) and the browser
+script (`src/runtime/index.ts`).
+
+Each component's CSS is in its own `<style>` block, inside `@layer cslug.components`: a page carries the CSS of the
+components it rendered, nothing more. `theme/theme.css` declares the layer order (`cslug.tokens, cslug.components`)
+and the `--cs-*` tokens, light and dark (system preference, overridden by `data-theme` on `<html>`).
+
+## The component script
+
+A component that needs a browser behaviour calls `useRuntime('@cslug/vue-components')` while rendering on the server;
+`<Assets>` then adds the script to that page only. The script listens for clicks on `document` and acts on
+`data-cs-*` attributes:
+
+| Attribute | Does |
+|---|---|
+| `data-cs-theme-toggle` | Switches light and dark, stored in `localStorage` (`cs-theme`); `<ThemeScript>` in `<head>` applies it before paint |
+| `data-cs-dismiss` | Removes the closest `[data-cs-dismissible]` (a dismissible `Alert`) |
+
+Elements inside `<cslug-island>` are left alone: there, the component's own Vue handlers do the same. Later
+features add handlers with `onClick(selector, handler)` from `@cslug/vue-components/runtime`.
+
+## Copies
+
+`cslug ui:add button,alert` copies the files listed in `src/registry.ts` (and the components they use) to
+`resources/components/ui/`, rewriting their `'../lib'` import to `'@cslug/vue-components'`: a copy keeps the helpers
+(icons, `variants()`, the theme functions) from the package. `ui:diff` compares a copy with the package's current
+version (`-` yours, `+` the package's); `ui:theme <preset>` writes `resources/styles/theme.css` and imports it after
+the theme.
+
+## Icons
+
+`src/icons.ts` holds the inner SVG of 69 Lucide icons (24×24, stroked), checked to contain only shapes. `<Icon>` is
+a render function because Vue's compiled server render lowercases SVG attributes (`viewBox`) when attributes are
+merged.

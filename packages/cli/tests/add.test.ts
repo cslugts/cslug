@@ -115,13 +115,25 @@ export const providers = [
     expect(read(root, 'cslug.config.ts')).toContain('tailwind: true')
   })
 
+  test('vue-components: its provider (for ui:add) and the theme imported before the app styles', async () => {
+    const root = newApp()
+    roots.push(root)
+    expect((await cli(['add', 'vue-components', '--no-install'], { root })).code).toBe(0)
+    expect(read(root, 'bootstrap/providers.ts')).toContain(
+      "import { VueComponentsProvider } from '@cslug/vue-components/provider'",
+    )
+    expect(read(root, 'resources/client.ts')).toContain(
+      "import '@cslug/vue-components/theme.css'\nimport './styles/app.scss'\n",
+    )
+  })
+
   test('an unknown name is refused; a file it cannot edit is explained', async () => {
     const root = newApp({ 'bootstrap/providers.ts': 'export const providers = makeProviders()\n' })
     roots.push(root)
     const unknown = await cli(['add', 'queue,payments', '--no-install'], { root })
     expect(unknown.code).toBe(1)
     expect(unknown.out).toContain(
-      'Unknown: payments. Available: queue, mail, storage, notification, webhook, search, telemetry, security, workflow, inspector, oauth, billing, realtime, flags, ai, tailwind',
+      'Unknown: payments. Available: queue, mail, storage, notification, webhook, search, telemetry, security, workflow, inspector, oauth, billing, realtime, flags, ai, vue-components, tailwind',
     )
     const { code, out } = await cli(['add', 'webhook', '--no-install'], { root })
     expect(code).toBe(0)

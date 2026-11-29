@@ -1,0 +1,8 @@
+{
+  "name": "vue-components-fixture",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@cslug/vue-components": "*"
+  }
+}

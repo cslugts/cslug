@@ -127,6 +127,12 @@ export const graph: Record<string, PackageSpec> = {
     optional: ['database', 'http', 'vue'],
     externalPeers: { vue: { range: '^3.5.0', optional: true } },
   },
+  'vue-components': {
+    description:
+      'Themed Vue components for cslug: server first, native dialogs and menus, forms with live validation, layouts, tables, charts.',
+    requires: ['core', 'vue'],
+    externalPeers: { vue: { range: '^3.5.0' } },
+  },
   ai: {
     description: 'Agents, tools, structured output, conversations and MCP.',
     requires: ['core', 'validation'],

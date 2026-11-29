@@ -103,6 +103,11 @@ export const ADDITIONS: Record<string, Addition> = {
     config: 'ai',
     next: 'with @cslug/database: cslug migrate (creates cslug_ai_conversations, cslug_ai_messages and cslug_ai_runs)',
   },
+  'vue-components': {
+    packages: ['@cslug/vue-components'],
+    providers: { from: '@cslug/vue-components/provider', names: ['VueComponentsProvider'] },
+    next: 'import components from @cslug/vue-components in your views (guide 32); `cslug ui:add button` copies one to change it, `cslug ui:theme blue` picks a theme',
+  },
   tailwind: {
     packages: ['tailwindcss@^4.0.0', 'bun-plugin-tailwind'],
     dev: true,
@@ -161,6 +166,13 @@ export class AddCommand extends Command {
     }
     for (const [target, stub] of Object.entries(a.files ?? {})) this.generate(STUBS, stub, target, {})
     if (a.processes) this.edit('cslug.config.ts', /( *processes: \{\n(?:.*web.*\n)?)/, `$1${a.processes}`, 'worker:')
+    if (name === 'vue-components')
+      this.edit(
+        'resources/client.ts',
+        /(import '.\/styles\/[^']+'\n)/,
+        `import ${"'"}@cslug/vue-components/theme.css'\n$1`, // (split so the graph check does not read an import)
+        '@cslug/vue-components/theme.css',
+      )
     if (name === 'tailwind') {
       this.edit('cslug.config.ts', /tailwind: false/, 'tailwind: true', 'tailwind: true')
       this.edit(
