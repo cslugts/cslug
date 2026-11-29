@@ -22,6 +22,7 @@ export { errorPages } from './error-pages'
 export { MakeComponentCommand, MakeViewCommand } from './generators'
 export { registerVueLoader } from './loader'
 export { mountIslands } from './mount-stub'
+export { type PageContext, type PageFile, type PageLoader, pageRoutes, scanPages } from './pages'
 export { VueProvider } from './provider'
 export {
   type AssetManifest,

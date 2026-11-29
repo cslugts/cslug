@@ -77,22 +77,28 @@ export class RouteBuilder {
 
 type Resource = 'index' | 'create' | 'store' | 'show' | 'edit' | 'update' | 'destroy'
 
+type Scope = { prefix: string; domain?: string; middleware: Middleware[]; as: string; meta: Record<string, unknown> }
+
+/** Options of `r.pages()`: any group option, and `names: false` to leave the routes unnamed. */
+export type PagesOptions = GroupOptions & { names?: boolean }
+
+/** A folder of page files (`r.pages('docs')`), turned into routes when the kernel compiles. */
+export type PageSet = Scope & { dir: string; names: boolean }
+
+/** Builds the routes of a page set (set by @cslug/vue): one GET route per page file, `meta.page` set. */
+export type PageResolver = (set: PageSet) => RouteDef[]
+
 /** What `defineRoutes` callbacks receive. */
 export class RouteRegistrar {
   constructor(
     readonly routes: RouteDef[],
-    private readonly scope: {
-      prefix: string
-      domain?: string
-      middleware: Middleware[]
-      as: string
-      meta: Record<string, unknown>
-    } = {
+    private readonly scope: Scope = {
       prefix: '',
       middleware: [],
       as: '',
       meta: {},
     },
+    private readonly pageSets: PageSet[] = [],
   ) {}
 
   private add(method: Method, path: string, action: Action): RouteBuilder {
@@ -129,16 +135,30 @@ export class RouteRegistrar {
   }
 
   group(options: GroupOptions, routes: (r: RouteRegistrar) => void): void {
+    routes(new RouteRegistrar(this.routes, this.inner(options), this.pageSets))
+  }
+
+  private inner(options: GroupOptions): Scope {
     const { prefix, domain, middleware, as, ...meta } = options
-    routes(
-      new RouteRegistrar(this.routes, {
-        prefix: join(this.scope.prefix, prefix ?? ''),
-        domain: domain ?? this.scope.domain,
-        middleware: [...this.scope.middleware, ...(middleware ?? [])],
-        as: [this.scope.as, as].filter(Boolean).join('.'),
-        meta: { ...this.scope.meta, ...meta },
-      }),
-    )
+    return {
+      prefix: join(this.scope.prefix, prefix ?? ''),
+      domain: domain ?? this.scope.domain,
+      middleware: [...this.scope.middleware, ...(middleware ?? [])],
+      as: [this.scope.as, as].filter(Boolean).join('.'),
+      meta: { ...this.scope.meta, ...meta },
+    }
+  }
+
+  /**
+   * A route per page file under `resources/views/<dir>` (Next.js style, rendered by @cslug/vue): `index.vue` → `/`,
+   * `guides/[slug].vue` → `/guides/:slug`, `files/[...path].vue` → `/files/*path`, `(group)/` folders left out of
+   * the URL, `_name` files and folders ignored. Domain, prefix, middleware and the name prefix (`as`) come from the
+   * enclosing group or from `options`. An explicit route for the same method, domain and path wins: the page is not
+   * registered. Pages are GET (and HEAD) routes; an optional `load()` export gives their props.
+   */
+  pages(dir: string, options: PagesOptions = {}): void {
+    const { names, ...group } = options
+    this.pageSets.push({ ...this.inner(group), dir: dir.replace(/^\/+|\/+$/g, ''), names: names !== false })
   }
 
   /**
@@ -186,11 +206,36 @@ export const defineRoutes = (fn: (r: RouteRegistrar) => void) => fn
 /** All routes of the app, with name lookup. */
 export class Router {
   readonly routes: RouteDef[] = []
+  /** Folders of page files (`r.pages()`), expanded into routes by `expandPages()`. */
+  readonly pageSets: PageSet[] = []
+  /** Page routes not registered because an explicit route has the same method, domain and path. */
+  shadowed: RouteDef[] = []
+  /** Turns a page set into routes: set by @cslug/vue. */
+  pageResolver?: PageResolver
 
   /** Add routes (a `defineRoutes` function), optionally inside a group (the `web` / `api` groups). */
   load(fn: (r: RouteRegistrar) => void, group: GroupOptions = {}): this {
-    new RouteRegistrar(this.routes).group(group, fn)
+    new RouteRegistrar(this.routes, undefined, this.pageSets).group(group, fn)
     return this
+  }
+
+  /**
+   * (Re)build the page routes from their folders (the kernel calls it when it compiles, so explicit routes added
+   * after `r.pages()` still win; `cslug dev` calls it again when a page file is added or removed).
+   */
+  expandPages(): void {
+    for (let i = this.routes.length - 1; i >= 0; i--) if (this.routes[i]?.meta.page) this.routes.splice(i, 1)
+    this.shadowed = []
+    if (!this.pageSets.length) return
+    if (!this.pageResolver)
+      throw new CslugError('http.pages_need_vue', 'r.pages() renders Vue pages: add VueProvider (@cslug/vue)')
+    const key = (r: RouteDef) => `${r.method} ${r.domain ?? '*'} ${r.path.toLowerCase()}`
+    const explicit = new Set(this.routes.map(key))
+    for (const set of this.pageSets)
+      for (const route of this.pageResolver(set)) {
+        if (explicit.has(key(route))) this.shadowed.push(route)
+        else this.routes.push(route)
+      }
   }
 
   byName(name: string): RouteDef | undefined {

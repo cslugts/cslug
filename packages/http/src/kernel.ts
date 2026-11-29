@@ -26,7 +26,7 @@ import { endStreams } from './sse'
 import { serveStatic } from './static'
 import { dispatchSocket, type SocketData, UPGRADE, UPGRADED } from './websocket'
 
-type Compiled = { route: RouteDef; path: RegExp; domain?: RegExp; score: number[] }
+type Compiled = { route: RouteDef; path: RegExp; domain?: RegExp; score: number[]; tier: number }
 
 const toRegExp = (pattern: string, separator: '/' | '.') =>
   new RegExp(
@@ -37,7 +37,9 @@ const toRegExp = (pattern: string, separator: '/' | '.') =>
           ? `(?<${seg.slice(1)}>[^${separator === '/' ? '/' : '.'}]+)`
           : seg === '*'
             ? '(?<wildcard>.*)'
-            : seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+            : seg.startsWith('*')
+              ? `(?<${seg.slice(1)}>.*)` // a named catch-all: `*path`
+              : seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
       )
       .join(separator === '/' ? '/' : '\\.')}$`,
     'i',
@@ -46,7 +48,7 @@ const toRegExp = (pattern: string, separator: '/' | '.') =>
 /** Static segments beat parameters, parameters beat wildcards; routes with a domain come first. */
 const scoreOf = (r: RouteDef) => [
   r.domain ? 1 : 0,
-  ...r.path.split('/').map((s) => (s === '*' ? 0 : s.startsWith(':') ? 1 : 2)),
+  ...r.path.split('/').map((s) => (s.startsWith('*') ? 0 : s.startsWith(':') ? 1 : 2)),
 ]
 const compareScores = (a: number[], b: number[]) => {
   for (let i = 0; i < Math.max(a.length, b.length); i++) {
@@ -98,6 +100,7 @@ export class HttpKernel {
 
   /** Compile the router's routes (called at boot; call again after adding routes). */
   compile(): this {
+    this.router.expandPages()
     this.router.validate()
     this.compiled = this.router.routes
       .map((route) => ({
@@ -105,8 +108,10 @@ export class HttpKernel {
         path: toRegExp(route.path === '/' ? '' : route.path, '/'),
         domain: route.domain ? toRegExp(route.domain, '.') : undefined,
         score: scoreOf(route),
+        // at the same specificity, an explicit route goes before a page file
+        tier: route.meta.page ? 0 : 1,
       }))
-      .sort((a, b) => compareScores(a.score, b.score))
+      .sort((a, b) => compareScores(a.score, b.score) || b.tier - a.tier)
     return this
   }
 

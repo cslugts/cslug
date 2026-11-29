@@ -10,12 +10,13 @@ export type UrlOptions = {
 }
 
 const fill = (pattern: string, params: Record<string, unknown>, name: string, used: Set<string>) =>
-  pattern.replace(/:([A-Za-z0-9_]+)/g, (_, key: string) => {
+  pattern.replace(/([:*])([A-Za-z0-9_]+)/g, (_, kind: string, key: string) => {
     const value = params[key]
     if (value === undefined || value === null)
       throw new CslugError('http.missing_route_param', `Route "${name}" needs parameter "${key}"`)
     used.add(key)
-    return encodeURIComponent(String(value))
+    // a catch-all (`*path`) keeps its slashes: `{ path: 'a/b' }` → `a/b`
+    return kind === '*' ? String(value).split('/').map(encodeURIComponent).join('/') : encodeURIComponent(String(value))
   })
 
 /** The app's `Encrypter` (current and previous keys), or one for a plain key. */

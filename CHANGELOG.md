@@ -4,6 +4,15 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+### Features
+- **http, vue:** pages from files (decision D19). `r.pages('docs', { domain, prefix, as, middleware })` in a routes
+  file turns the page files under `resources/views/docs` into GET routes: `index.vue`, `guides/[slug].vue` →
+  `/guides/:slug`, `files/[...path].vue` → a catch-all, `(group)` folders, `_partials` ignored; names from the path
+  (`docs.guides.slug`). An optional `load()` export in the page gives its props (or a redirect, or a 404); params
+  and data are filtered to the props the page declares. An explicit route for the same path wins, wherever it is
+  declared. `cslug routes` shows `page views/…` (`--all`: shadowed pages too).
+- **http:** named catch-all segments (`/files/*path` → `params.path`), filled by `route()` with their slashes.
+
 ## 0.20.0 (2026-11-29)
 
 Live validation, cslug's Precognition: server checks per field, `authorize()` on validators, test helpers, and

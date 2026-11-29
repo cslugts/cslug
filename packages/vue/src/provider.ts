@@ -1,10 +1,11 @@
 import { ServiceProvider } from '@cslug/core'
-import { ExceptionHandler, Router } from '@cslug/http'
+import { ExceptionHandler, PAGE_RESOLVER, type PageSet, Router } from '@cslug/http'
 import { assetConfig, BuildCommand, TypecheckCommand } from './commands'
 import { liveRoute, startDev } from './dev'
 import { errorPages } from './error-pages'
 import { MakeComponentCommand, MakeViewCommand } from './generators'
 import { registerVueLoader } from './loader'
+import { pageRoutes } from './pages'
 
 /**
  * Registers the `.vue` loader (before the HTTP provider imports routes, controllers and views), the `build` and
@@ -17,6 +18,9 @@ export class VueProvider extends ServiceProvider {
   register() {
     this.commands([BuildCommand, TypecheckCommand, MakeViewCommand, MakeComponentCommand])
     registerVueLoader(this.app.rootDir, { production: this.app.config('app.env') === 'production' })
+    // r.pages('docs') in a routes file: the page files of resources/views/docs become routes (HttpProvider hands this
+    // to the Router before it compiles the routes, whichever provider is listed first)
+    this.app.singleton(PAGE_RESOLVER, () => (set: PageSet) => pageRoutes(this.app.rootDir, set))
   }
 
   async boot() {

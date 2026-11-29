@@ -398,6 +398,23 @@ of adding a package.
 
 ---
 
+## D19. Pages from files, inside the routes file ✅
+
+Decided 2026-11-29. Content sites (docs, marketing, help centers) are many pages with little logic; a route and a
+controller per page is noise. D3 stands: `routes/web.ts` is still where routes are declared.
+
+- ✅ **`r.pages(dir, options?)`** in a routes file: the page files under `resources/views/<dir>` become GET routes
+  (Next.js conventions: `index`, `[param]`, `[...catchAll]`, `(group)` folders, `_` ignored). It composes with
+  groups, so domains, prefixes, middleware and name prefixes work as for any route.
+- ✅ **Explicit routes win**: same method, domain and path → the page is not registered; at the same specificity
+  explicit routes are matched first.
+- ✅ **Data from an optional `load()` export**, server-only, props filtered to those the page declares.
+- ❌ Not `r.static` (cslug serves `public/` as static files; pages are rendered) nor `r.group({ directory })`
+  (a group whose callback has nothing to do). No page-level middleware or names in the file (the group gives them),
+  no POST pages.
+
+---
+
 ## Lessons from strav
 
 | strav did | Cost observed | cslug does |

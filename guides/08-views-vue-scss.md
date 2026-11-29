@@ -35,6 +35,7 @@ resources/
     circuits/show.vue
     bookings/show.vue
     auth/login.vue
+    docs/guides/[slug].vue        # with r.pages('docs'): a page file is its own route (guide 05)
   components/                     # reusable components: used statically, or as islands with `hydrate`
     day-card.vue
     trip-request-form.vue
@@ -47,6 +48,10 @@ resources/
 ```
 
 ## A page
+
+A page is rendered by a controller (`return view(Show, props)`), or is its own route when its folder is listed with
+`r.pages()` ([guide 05](./05-routing-and-middleware.md#pages-from-files)): then its props are the route parameters
+and what its `load()` export returns.
 
 ```vue
 <!-- resources/views/circuits/show.vue -->
