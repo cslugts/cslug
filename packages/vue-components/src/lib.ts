@@ -2,6 +2,9 @@
  * Helpers the components share. A component copied by `cslug ui:add` imports them from `@cslug/vue-components`
  * (its `'../lib'` import is rewritten), so a copy keeps working and keeps getting fixes to the behaviour.
  */
+import { useRequest } from '@cslug/vue'
+import { pageCsrfToken } from './dom'
+
 export { type IconName, icons } from './icons'
 export { applyStoredTheme, storedTheme, type Theme, toggleTheme } from './theme'
 
@@ -39,4 +42,24 @@ export function initials(name: string | null | undefined): string {
   const first = words[0]?.[0] ?? ''
   const last = words.length > 1 ? (words[words.length - 1]?.[0] ?? '') : ''
   return (first + last).toUpperCase()
+}
+
+/**
+ * The CSRF token for a form a component renders: from the request on the server, from the page in the browser (the
+ * same value, so a hydrated island matches its server HTML).
+ */
+export function csrfToken(): string {
+  if (typeof document !== 'undefined') return pageCsrfToken()
+  try {
+    return useRequest().csrfToken
+  } catch {
+    return ''
+  }
+}
+
+/** A form's method attribute and the `_method` field that spoofs PUT, PATCH and DELETE (guide 06). */
+export function formMethod(method: string | undefined): { method: 'get' | 'post'; spoof?: string } {
+  const m = (method ?? 'post').toLowerCase()
+  if (m === 'get' || m === 'post') return { method: m }
+  return { method: 'post', spoof: m.toUpperCase() }
 }

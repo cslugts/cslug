@@ -5,6 +5,8 @@ import { Translator } from '@cslug/core'
 import { redirect } from '@cslug/http'
 import { session } from '@cslug/http/middleware'
 import { v } from '@cslug/validation'
+import { createSSRApp } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 import { renderPage, renderStandalone, serialize, sharePageData, view } from '../src'
 import { liveScript } from '../src/live-client'
 import { FIXTURE, load, vueApp } from './support'
@@ -104,6 +106,19 @@ describe('server rendering (guide 08)', () => {
     expect((await renderPage(await load('views/itinerary'), { days })).html).not.toContain('runtime-acme')
     // nor a self-contained file
     expect(await renderStandalone(await load('views/package-page'))).not.toContain('<script')
+  })
+
+  test('an island renders as its own app, as in the browser: useId() and inject() match what hydration sees', async () => {
+    const h = await vueApp()
+    app = h.app
+    const { html } = await renderPage(await load('views/ids-page'))
+    const inner = /<cslug-island data-island="components\/with-id"[^>]*>([\s\S]*?)<\/cslug-island>/.exec(html)?.[1]
+    const WithId = await load('components/with-id')
+    const alone = await renderToString(createSSRApp(WithId, { label: 'Island' }))
+    expect(inner).toBe(alone)
+    expect(inner).toContain('data-from-page="none"')
+    // the same component rendered statically is part of the page: the page's provide reaches it
+    expect(html).toContain('data-from-page="from the page"')
   })
 
   test('sharePageData: server components read it; islands get it in cslug-data; pages without islands carry no data', async () => {

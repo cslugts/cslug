@@ -53,8 +53,9 @@ export const renderState = (): RenderState | undefined => useSSRContext<RenderSt
 
 /**
  * The server side of `<X hydrate="…">` (the compiler rewrites the tag to this). Renders the component with the
- * *serialized* props, exactly what the browser will get, so hydration matches. `hydrate="none"` and static
- * renders produce the component's HTML only.
+ * *serialized* props, exactly what the browser will get, and as **its own app** (sharing the page's render state):
+ * in the browser each island is a separate app, so ids from `useId()` and the provide/inject tree match and the island
+ * hydrates without mismatches. `hydrate="none"` and static renders produce the component's HTML inline.
  */
 export const CslugIsland = defineComponent({
   name: 'CslugIsland',
@@ -64,24 +65,26 @@ export const CslugIsland = defineComponent({
     islandHydrate: { type: String, default: 'load' },
     ssr: { type: Boolean, default: true },
   },
-  setup(props, { attrs, slots }) {
+  async setup(props, { attrs, slots }) {
     const state = renderState()
-    return () => {
-      const component = props.islandComponent as Component & { __cslugId?: string; __file?: string; lang?: string[] }
-      const id = component.__cslugId
-      if (!id) throw new Error('hydrate="…" was used on a component that is not a .vue file compiled by cslug')
-      const data = serialize({ ...attrs }, state?.dev ? (p) => warn(`<${id} hydrate> prop ${p}`) : undefined)
-      if (props.islandHydrate === 'none' || state?.static) return h(component, data)
-      state?.islands.add(id)
-      for (const ns of component.lang ?? []) state?.lang.add(ns)
-      const marker = {
-        'data-island': id,
-        'data-hydrate': props.islandHydrate,
-        'data-props': JSON.stringify(data),
-        ...(props.ssr ? {} : { 'data-ssr': 'false' }),
-      }
-      return h('cslug-island', marker, [props.ssr ? h(component, data) : (slots.fallback?.() ?? null)])
+    const component = props.islandComponent as Component & { __cslugId?: string; __file?: string; lang?: string[] }
+    const id = component.__cslugId
+    if (!id) throw new Error('hydrate="…" was used on a component that is not a .vue file compiled by cslug')
+    const data = serialize({ ...attrs }, state?.dev ? (p) => warn(`<${id} hydrate> prop ${p}`) : undefined)
+    if (props.islandHydrate === 'none' || state?.static) return () => h(component, data)
+    state?.islands.add(id)
+    for (const ns of component.lang ?? []) state?.lang.add(ns)
+    const marker = {
+      'data-island': id,
+      'data-hydrate': props.islandHydrate,
+      'data-props': JSON.stringify(data),
+      ...(props.ssr ? {} : { 'data-ssr': 'false' }),
     }
+    if (!props.ssr) return () => h('cslug-island', marker, [slots.fallback?.() ?? null])
+    const island = createSSRApp(component, data)
+    island.component('CslugIsland', CslugIsland)
+    const html = await renderToString(island, state ?? {})
+    return () => h('cslug-island', { ...marker, innerHTML: html })
   },
 })
 

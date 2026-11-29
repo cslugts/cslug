@@ -5,6 +5,20 @@
 export type RegistryEntry = { files: string[]; requires?: string[] }
 
 export const registry: Record<string, RegistryEntry> = {
+  accordion: { files: ['accordion.vue', 'accordion-item.vue'], requires: ['icon'] },
+  breadcrumbs: { files: ['breadcrumbs.vue'], requires: ['icon'] },
+  'confirm-dialog': { files: ['confirm-dialog.vue'], requires: ['dialog', 'button'] },
+  dialog: { files: ['dialog.vue'], requires: ['icon'] },
+  drawer: { files: ['drawer.vue'], requires: ['dialog'] },
+  'dropdown-menu': {
+    files: ['dropdown-menu.vue', 'menu-item.vue', 'menu-separator.vue'],
+    requires: ['button', 'icon'],
+  },
+  pagination: { files: ['pagination.vue'], requires: ['icon'] },
+  popover: { files: ['popover.vue'] },
+  tabs: { files: ['tabs.vue', 'tab.vue'] },
+  toaster: { files: ['toaster.vue'], requires: ['icon'] },
+  tooltip: { files: ['tooltip.vue'] },
   alert: { files: ['alert.vue'], requires: ['icon'] },
   avatar: { files: ['avatar.vue'] },
   badge: { files: ['badge.vue'] },

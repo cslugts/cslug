@@ -2,10 +2,12 @@
 
 ```ts
 import { Alert, Avatar, Badge, Button, Card, Icon, Kbd, Separator, Skeleton, Spinner, ThemeScript, ThemeToggle,
-  VisuallyHidden, variants, cx, initials, icons, toggleTheme, storedTheme, applyStoredTheme,
-  type IconName, type Theme } from '@cslug/vue-components'
+  VisuallyHidden, Dialog, Drawer, ConfirmDialog, Popover, Tooltip, DropdownMenu, MenuItem, MenuSeparator, Tabs, Tab,
+  Accordion, AccordionItem, Toaster, Breadcrumbs, Pagination, toast, variants, cx, initials, icons, csrfToken,
+  formMethod, place, togglePopover, menuKeydown, nextTab, selectTab, toggleTheme, storedTheme, applyStoredTheme,
+  type IconName, type Theme, type Side, type Align } from '@cslug/vue-components'
 import { VueComponentsProvider, registry, themes, copySource, lineDiff, themeCss } from '@cslug/vue-components/provider'
-import { onClick, delegated } from '@cslug/vue-components/runtime'
+import { onClick, onKeydown, delegated } from '@cslug/vue-components/runtime'
 ```
 
 | Component | Props | Slots | Script |
@@ -20,6 +22,21 @@ import { onClick, delegated } from '@cslug/vue-components/runtime'
 | `Separator` | `orientation`, `decorative` | | |
 | `Skeleton`, `Kbd`, `VisuallyHidden` | | | |
 | `ThemeToggle` | `label` | | yes |
+| `Dialog` | `title`, `description`, `open` (`v-model:open`), `size` (`sm`, `md`, `lg`, `xl`, `full`), `side`, `dismissible`, `hideClose`; events `update:open`, `close`; exposes `show()`, `close()` | `trigger`, default, `footer` | yes |
+| `Drawer` | `side` (default `right`) and the `Dialog` props | same | yes |
+| `ConfirmDialog` | `title`, `description`, `action`, `method`, `confirm`, `cancel`, `variant`, `open`; event `confirm` (without `action`) | `trigger`, default | yes |
+| `Popover` | `side`, `align`, `label` | `trigger`, default | yes |
+| `Tooltip` | `text`, `side` | default | |
+| `DropdownMenu` | `label`, `align`, `variant` | `trigger`, default | yes |
+| `MenuItem` | `href` \| `action` + `method` \| (button: event `select`), `icon`, `variant` (`default`, `danger`), `disabled` | default | |
+| `MenuSeparator` | | | |
+| `Tabs` | `modelValue` (`v-model`, index), `defaultIndex`, `remember` (hash key), `vertical`, `label` | `Tab`s | yes |
+| `Tab` | `title`, `disabled` | the panel | |
+| `Accordion` | `multiple` | `AccordionItem`s | |
+| `AccordionItem` | `title`, `open` | default | |
+| `Toaster` | `duration` (ms, default 5000) | | when there are flash messages |
+| `Breadcrumbs` | `items: { label, href? }[]`, `label` | | |
+| `Pagination` | `page` (a repository `Page`) or `meta` (`{ page, lastPage }`), `url`, `param` (`page`), `label` | | |
 | `ThemeScript` | | | (inline, with the CSP nonce) |
 
 | | |
@@ -30,5 +47,8 @@ import { onClick, delegated } from '@cslug/vue-components/runtime'
 | `VueComponentsProvider` | `cslug ui:add <names\|all> [--force]`, `ui:diff [name]`, `ui:theme <preset>` |
 | `registry`, `withDependencies(names)` | What `ui:add` copies |
 | `themes` | Presets: `neutral`, `zinc`, `slate`, `blue`, `green`, `rose`, `violet` |
-| `onClick(selector, handler)` | In the browser script: one more delegated click behaviour |
+| `toast(message, { duration?, title? })`, `toast.success/.error/.warning/.info` | A toast in the page's `Toaster` (browser) |
+| `csrfToken()`, `formMethod(method)` | The CSRF token for a component's form (server or browser); `{ method, spoof }` for `_method` |
+| `place(anchor, floating, side?, align?)`, `togglePopover(trigger, popover)`, `menuKeydown(event, menu)`, `nextTab(key, i, n, vertical?)`, `selectTab(tablist, i)` | Browser behaviour shared by the script and the islands |
+| `onClick(selector, handler)`, `onKeydown(selector, handler)` | In the browser script: one more delegated behaviour |
 | `@cslug/vue-components/theme.css`, `/tailwind.css` | The tokens and base layer; the Tailwind preset |

@@ -19,6 +19,7 @@ describe('the asset build (guide 08 § asset pipeline)', () => {
       'fixture/resources/components/counter.vue',
       'fixture/resources/components/day-card.vue',
       'fixture/resources/components/map-widget.vue',
+      'fixture/resources/components/with-id.vue',
     ])
   })
 
@@ -49,6 +50,7 @@ describe('the asset build (guide 08 § asset pipeline)', () => {
       'components/counter',
       'components/day-card',
       'components/map-widget',
+      'components/with-id',
       'pkg:@acme/ui/src/toggle',
     ])
     // a package outside the app (a linked workspace package) is built too, under the build folder

@@ -1,24 +1,9 @@
 import { afterAll, expect, test } from 'bun:test'
 import { readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { FIXTURE } from './support'
+import { build, FIXTURE } from './support'
 
 afterAll(() => rmSync(join(FIXTURE, 'public'), { recursive: true, force: true }))
-
-/** `cslug build` of the fixture app, in a child process (a second Bun.build in a test process fails). */
-async function build() {
-  const script = `import { buildAssets } from '@cslug/vue/build'
-const r = await buildAssets({ root: ${JSON.stringify(FIXTURE)} })
-console.log(JSON.stringify(r.manifest))`
-  const proc = Bun.spawn([process.execPath, '-e', script], { cwd: FIXTURE, stdout: 'pipe', stderr: 'pipe' })
-  const [out, err, code] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ])
-  if (code !== 0) throw new Error(err)
-  return JSON.parse(out.trim().split('\n').at(-1) as string)
-}
 
 test('the browser build: the component script, a component as an island, the theme CSS; no server code', async () => {
   const manifest = await build()

@@ -47,3 +47,18 @@ export class TestIO extends ConsoleIO {
     this.out += text
   }
 }
+
+/** `cslug build` of the fixture app, in a child process (a second Bun.build in a test process fails). */
+export async function build(options: { entries?: Record<string, string>; dev?: boolean } = {}) {
+  const script = `import { buildAssets } from '@cslug/vue/build'
+const r = await buildAssets({ ...${JSON.stringify(options)}, root: ${JSON.stringify(FIXTURE)} })
+console.log(JSON.stringify(r.manifest))`
+  const proc = Bun.spawn([process.execPath, '-e', script], { cwd: FIXTURE, stdout: 'pipe', stderr: 'pipe' })
+  const [out, err, code] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+    proc.exited,
+  ])
+  if (code !== 0) throw new Error(err)
+  return JSON.parse(out.trim().split('\n').at(-1) as string)
+}
