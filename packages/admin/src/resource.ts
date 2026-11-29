@@ -1,6 +1,8 @@
 import type { Class } from '@cslug/core'
 import type { RepositoryApi, Row, Table } from '@cslug/database'
+import type { Action } from './actions'
 import type { Field } from './field'
+import type { Filter } from './filters'
 
 // biome-ignore lint/suspicious/noExplicitAny: any repository class (its constructor takes injected dependencies)
 type RepositoryClass = abstract new (...args: any[]) => RepositoryApi<Table>
@@ -26,6 +28,13 @@ export type ResourceOptions<R> = {
   /** The fields, in order (`field.*`); a field's `format()` and `computed()` receive the row. */
   // biome-ignore lint/suspicious/noExplicitAny: the builders are not tied to a row type
   fields: Field<any>[]
+  /** Filters beside the list (`filter.*`): a GET form, so a filtered list is a URL. */
+  filters?: Filter[]
+  /** Filtered lists by name, as tabs above the table: `{ name: 'Unverified', filters: { verified: 'false' } }`. */
+  views?: { name: string; filters: Record<string, string> }[]
+  /** Actions on selected records and on one record (`action(…)`). */
+  // biome-ignore lint/suspicious/noExplicitAny: actions are not tied to a row type either
+  actions?: Action<any>[]
   /** List rows per page (default 25). */
   perPage?: number
   /** `'name'` or `'-createdAt'` (default: `-createdAt` when there is such a field). */

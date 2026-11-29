@@ -18,6 +18,8 @@ for each resource (`slug` from the repository's name, `UserRepository` → `user
 | `GET /<slug>/:id/edit` | `admin.<slug>.edit` | `update` |
 | `PUT /<slug>/:id` | `admin.<slug>.update` | `update` (a request handler) |
 | `DELETE /<slug>/:id` | `admin.<slug>.destroy` | `delete` |
+| `POST /<slug>/actions/:action` | `admin.<slug>.action` | the action's name, per record |
+| `GET /search` | `admin.search` | `viewAny` of each resource searched |
 
 **Authorization** (`allowed()`): no policy → allowed; else the policy's method through `ctx.auth.can()`, which runs
 `before()` first; a policy without the method refuses unless `before()` decided; guests are refused.
@@ -36,3 +38,17 @@ field's `format()`, else `displayValue()` (money in its currency, dates in the l
 `cslug.components`; the package's views are in `cslug.views`, so `cslug build` finds it). It uses `useForm` with
 `validate: 'server'`. Before it hydrates it posts like a plain form (CSRF and `_method`); after a failed plain post
 the page passes the old input and errors to it.
+
+## Filters, views, actions
+
+Filters narrow the list through `tableQuery()`'s `scope`; their controls go in `DataTable`'s `#filters` slot, so
+they share the toolbar's GET form (`filterKeys` lets "Reset" clear them). Saved views are links with their query.
+
+An action posts `ids[]` (the checked rows: the checkboxes and the buttons join `DataTable`'s empty bulk form with
+`form="…"`, so a confirm dialog's own `<form method="dialog">` is not nested) and its fields. The route validates the
+fields, loads the records, keeps those the policy allows (its method of the action's name; none → 403), then runs
+`handle()` or dispatches the job, records an audit entry per record when `@cslug/security`'s `Audit` is bound and has
+a store, and goes back with a toast.
+
+The global search runs `tableQuery()` with `q` and 5 rows on each resource the user may list that has search
+columns.

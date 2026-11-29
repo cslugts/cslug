@@ -44,10 +44,17 @@
     "@cslug/validation": "workspace:*",
     "@cslug/vue": "workspace:*",
     "@cslug/vue-components": "workspace:*",
-    "vue": "^3.5.0"
+    "vue": "^3.5.0",
+    "@cslug/security": "workspace:*"
   },
   "devDependencies": {
     "@cslug/testing": "workspace:*",
-    "vue": "^3.5.0"
+    "vue": "^3.5.0",
+    "@cslug/security": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@cslug/security": {
+      "optional": true
+    }
   }
 }

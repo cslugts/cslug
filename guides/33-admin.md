@@ -8,9 +8,10 @@ It reuses what the app already has: repositories for data (guide 09), policies f
 the `v` rules for validation (guide 07), jobs for slow actions (guide 11). There is no second model layer.
 
 > Status (decision D21): **available** — setup, resources, fields (all but `belongsTo`, `hasMany`, `file`, `dependsOn`
-> and custom fields), the list (search, sort, pages), detail, create and edit forms with live validation, deletion,
-> policies, `make:admin-resource`. **Coming** (docs/implementation-plan.md § M17): filters and saved views, actions,
-> relations, global search, the audit log, dashboards and metrics, `admin:publish`.
+> and custom fields), the list (search, filters, saved views, sort, pages), detail, create and edit forms with live
+> validation, actions (bulk and per record, queued, audited), deletion, a global search, policies,
+> `make:admin-resource`. **Coming** (docs/implementation-plan.md § M17): relations, dashboards and metrics,
+> `admin:publish`.
 
 ## Setup
 
@@ -82,7 +83,7 @@ export const UserResource = defineResource(UserRepository, {
 |---|---|
 | `label`, `icon`, `group` | Sidebar entry (`group` puts resources under a heading) |
 | `title(row)` | How a record is named in titles, breadcrumbs and `belongsTo` pickers |
-| `search` | Columns the list's search box looks in (with `@cslug/search` installed and the table `searchable()`, its ranked search is used instead) |
+| `search` | Columns the list's search box (and the top bar's search across resources) look in, case-insensitive (default: the fields marked `searchable()`) |
 | `policy` | A `Policy` (guide 15): `viewAny`, `view`, `create`, `update`, `delete`, and one method per action. Without a policy, every user who passes the panel's middleware may do everything |
 | `fields`, `filters`, `actions`, `metrics` | Below |
 | `perPage`, `defaultSort` | List defaults (25, `-createdAt`) |
@@ -136,7 +137,9 @@ filter.dateRange('createdAt')
 filter.custom('big', { label: 'Big spenders' }, (q) => q.where('balance', gte(100_000n)))
 ```
 
-Filters are a GET form beside the list: they are in the URL, so a filtered list can be bookmarked and shared.
+Filters are a GET form beside the list: they are in the URL, so a filtered list can be bookmarked and shared
+(`?role=admin`, `?verified=false`, `?createdAt_from=2027-01-01&createdAt_to=2027-01-31`, both days included).
+`filter.select(col)` takes the options of the `field.select` of the same name; values outside them are ignored.
 A filtered list saved under a name (`views: [{ name: 'Unverified', filters: { verified: false } }]`) appears as a
 tab above the table.
 

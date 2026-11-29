@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Assets, useRequest } from '@cslug/vue'
+import { Assets, route, useRequest } from '@cslug/vue'
 import { AppShell, Breadcrumbs, NavGroup, NavItem, ThemeScript, ThemeToggle, Toaster } from '@cslug/vue-components'
 import { computed } from 'vue'
 
@@ -9,6 +9,8 @@ const props = defineProps<{
   nav: { label: string; href: string; icon?: string; group?: string }[]
   title: string
   crumbs?: { label: string; href?: string }[]
+  /** The search box's text (the search page). */
+  q?: string
 }>()
 const { locale } = useRequest()
 const groups = computed(() => {
@@ -44,7 +46,12 @@ const groups = computed(() => {
             </template>
           </template>
         </template>
-        <template #top><ThemeToggle /></template>
+        <template #top>
+          <form class="cs-admin__search" method="get" :action="route('admin.search')" role="search">
+            <input class="cs-input" type="search" name="q" :value="q" placeholder="Search…" aria-label="Search" />
+          </form>
+          <ThemeToggle />
+        </template>
         <Breadcrumbs v-if="crumbs?.length" :items="crumbs" class="cs-admin__crumbs" />
         <slot />
       </AppShell>
@@ -57,5 +64,6 @@ const groups = computed(() => {
 @layer cslug.components {
   body:has(.cs-shell) { margin: 0; }
   .cs-admin__crumbs { margin-bottom: 0.75rem; }
+  .cs-admin__search .cs-input { width: min(16rem, 40vw); }
 }
 </style>

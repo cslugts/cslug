@@ -6,15 +6,18 @@
 import type { Auth } from '@cslug/auth'
 import type { Class } from '@cslug/core'
 import { ForbiddenError, inject, NotFoundError } from '@cslug/core'
-import type { RepositoryApi, Table } from '@cslug/database'
+import { inList, type Query, type RepositoryApi, type Table } from '@cslug/database'
 import { type HttpContext, type Middleware, RequestHandler, type RouteRegistrar, redirect, route } from '@cslug/http'
 import { type Schema, v } from '@cslug/validation'
 import { view } from '@cslug/vue'
 import { tableQuery } from '@cslug/vue-components/server'
+import type { Action } from './actions'
 import type { Field, FieldSpec } from './field'
+import type { Filter } from './filters'
 import type { Resource } from './resource'
 import FormPage from './views/form.vue'
 import IndexPage from './views/index.vue'
+import SearchPage from './views/search.vue'
 import ShowPage from './views/show.vue'
 
 export type AdminOptions = {
@@ -26,7 +29,8 @@ export type AdminOptions = {
   middleware?: Middleware[]
 }
 
-export type Ability = 'viewAny' | 'view' | 'create' | 'update' | 'delete'
+/** A policy method the panel asks: the five of a resource, or an action's name. */
+export type Ability = 'viewAny' | 'view' | 'create' | 'update' | 'delete' | (string & {})
 
 type Row = Record<string, unknown>
 type Repo = RepositoryApi<Table>
@@ -64,7 +68,7 @@ const primaryKey = (ctx: HttpContext, resource: Resource) => repoOf(ctx, resourc
 
 async function find(ctx: HttpContext, resource: Resource): Promise<Row> {
   const row = await repoOf(ctx, resource).find(ctx.params.id)
-  if (!row) throw new NotFoundError(`${resource.singular} not found`)
+  if (!row) throw new NotFoundError(resource.singular.toLowerCase(), String(ctx.params.id))
   return row as Row
 }
 
@@ -178,21 +182,62 @@ export function admin(r: RouteRegistrar, prefix: string, options: AdminOptions):
       throw new ForbiddenError()
     }).name('home')
 
+    r.get('/search', async (ctx) => {
+      const q = (ctx.request.query('q') ?? '').trim().slice(0, 100)
+      const groups: { label: string; href: string; total: number; items: { title: string; href: string }[] }[] = []
+      if (q)
+        for (const res of resources as Resource[]) {
+          const search = searchColumns(res)
+          if (!search.length || !(await allowed(ctx, res, 'viewAny'))) continue
+          const repo = repoOf(ctx, res)
+          const found = await tableQuery(
+            repo,
+            { query: (k) => (k === 'q' ? q : k === 'perPage' ? '5' : undefined) },
+            {
+              search,
+              perPage: 5,
+            },
+          )
+          if (!found.meta.total) continue
+          const key = repo.table.primaryKey
+          groups.push({
+            label: res.label,
+            total: found.meta.total,
+            href: `${route(`admin.${res.slug}.index`)}?q=${encodeURIComponent(q)}`,
+            items: (found.rows as Row[]).map((row) => ({
+              title: titleOf(res, row, key),
+              href: route(`admin.${res.slug}.show`, { id: row[key] }),
+            })),
+          })
+        }
+      return view(SearchPage, { ...(await chrome(ctx, options)), q, groups })
+    }).name('search')
+
     for (const res of resources as Resource[]) {
       const name = (action: string) => `admin.${res.slug}.${action}`
+      // a select filter without options takes them from the field of that name
+      for (const f of res.filters ?? [])
+        if (f.kind === 'select' && !f.options) {
+          const fieldOptions = (res.fields as Field[]).find((x) => x.name === f.key)?.spec().options
+          if (!fieldOptions)
+            throw new Error(`filter.select('${f.key}') on ${res.slug}: give its options (no field.select('${f.key}'))`)
+          f.options = fieldOptions
+        }
 
       r.get(`/${res.slug}`, async (ctx) => {
         await authorize(ctx, res, 'viewAny')
         const repo = repoOf(ctx, res)
         const fields = res.fields as Field[]
         const columns = repo.table.columns as Record<string, unknown>
-        const search = (res.search as string[] | undefined) ?? fields.filter((f) => f.isSearchable).map((f) => f.name)
         const sortable = fields.filter((f) => f.isSortable && f.name in columns).map((f) => f.name)
+        const read = (k: string) => ctx.request.query(k) || undefined
+        const filters = (res.filters ?? []) as Filter[]
         const table = await tableQuery(repo, ctx.request, {
-          search,
+          search: searchColumns(res),
           sortable,
           defaultSort: res.defaultSort ?? ('createdAt' in columns ? '-createdAt' : undefined),
           perPage: res.perPage ?? 25,
+          scope: (q) => filters.reduce((query, f) => f.narrow(query as Query<Table>, read), q as Query<Table>) as never,
         })
         const key = repo.table.primaryKey
         const rows = []
@@ -214,6 +259,13 @@ export function admin(r: RouteRegistrar, prefix: string, options: AdminOptions):
           fields: specs(res, 'index'),
           table: { ...table, rows },
           canCreate: await allowed(ctx, res, 'create'),
+          filters: filters.map((f) => f.spec(read)),
+          views: (res.views ?? []).map((v) => ({
+            name: v.name,
+            href: `${route(name('index'))}?${new URLSearchParams(v.filters)}`,
+            active: Object.entries(v.filters).every(([k, val]) => read(k) === val),
+          })),
+          actions: ((res.actions ?? []) as Action[]).map((a) => a.spec()),
         })
       }).name(`${res.slug}.index`)
 
@@ -248,6 +300,7 @@ export function admin(r: RouteRegistrar, prefix: string, options: AdminOptions):
           row: displayRow(res, row, 'detail'),
           canUpdate: await allowed(ctx, res, 'update', row),
           canDelete: await allowed(ctx, res, 'delete', row),
+          actions: await actionsFor(ctx, res, row),
         })
       }).name(`${res.slug}.show`)
 
@@ -270,6 +323,8 @@ export function admin(r: RouteRegistrar, prefix: string, options: AdminOptions):
       }).name(`${res.slug}.edit`)
 
       r.put(`/${res.slug}/:id`, updateHandler(res)).name(`${res.slug}.update`)
+
+      r.post(`/${res.slug}/actions/:action`, (ctx) => runAction(ctx, res)).name(`${res.slug}.action`)
 
       r.delete(`/${res.slug}/:id`, async (ctx) => {
         const row = await find(ctx, res)
@@ -318,3 +373,74 @@ function updateHandler(res: Resource) {
 }
 
 export type { FieldSpec }
+
+/** The columns a resource's search looks in. */
+function searchColumns(res: Resource): string[] {
+  return (
+    (res.search as string[] | undefined) ?? (res.fields as Field[]).filter((f) => f.isSearchable).map((f) => f.name)
+  )
+}
+
+/** The actions this user may run on this record. */
+async function actionsFor(ctx: HttpContext, res: Resource, row: Row) {
+  const out = []
+  for (const a of (res.actions ?? []) as Action[]) if (await allowed(ctx, res, a.name, row)) out.push(a.spec())
+  return out
+}
+
+/**
+ * `POST /<slug>/actions/<name>` with `ids[]` (and the action's fields): run it on the records the policy allows
+ * (its method of the action's name), then go back with a toast. With @cslug/security, each record's run is audited.
+ */
+async function runAction(ctx: HttpContext, res: Resource): Promise<unknown> {
+  const act = ((res.actions ?? []) as Action[]).find((a) => a.name === ctx.params.action)
+  if (!act) throw new NotFoundError('action', String(ctx.params.action))
+  const body = await ctx.request.body()
+  const raw = body.ids ?? body['ids[]']
+  const ids = (Array.isArray(raw) ? raw : raw === undefined ? [] : [raw]).map(String).filter(Boolean)
+  const shape: Record<string, Schema> = {}
+  for (const f of act.inputs) shape[f.name] = f.inputSchema()
+  const input = act.inputs.length ? ((await ctx.request.validate(v.object(shape))) as Row) : {}
+  if (!ids.length) return redirect().back().with('error', 'Select at least one record.')
+  const repo = repoOf(ctx, res)
+  const key = repo.table.primaryKey
+  const found = (await repo
+    .query()
+    .where({ [key]: inList(ids) } as never)
+    .all()) as Row[]
+  const rows: Row[] = []
+  for (const row of found) if (await allowed(ctx, res, act.name, row)) rows.push(row)
+  if (!rows.length) throw new ForbiddenError()
+  const user = authOf(ctx)?.userOrNull() as { id?: unknown } | null | undefined
+  let message: unknown
+  if (act.job) {
+    await act.job.dispatch({
+      ids: rows.map((r) => String(r[key])),
+      fields: input,
+      by: user?.id == null ? null : String(user.id),
+    })
+    message = `${act.label}: queued for ${rows.length}.`
+  } else message = await act.run?.(rows, { repo, input, ctx })
+  await audit(
+    ctx,
+    `admin.${res.slug}.${act.name}`,
+    res.slug,
+    rows.map((r) => String(r[key])),
+    input,
+  )
+  return redirect()
+    .back()
+    .with('success', typeof message === 'string' ? message : `${act.label}: ${rows.length} done.`)
+}
+
+/** @cslug/security, as far as actions use it (optional: loaded at runtime). */
+type SecurityModule = { Audit: Class<{ store?: unknown; record(action: string, options: object): Promise<void> }> }
+const importOptional = <M>(name: string): Promise<M> => import(name)
+
+async function audit(ctx: HttpContext, actionName: string, type: string, ids: string[], data: Row): Promise<void> {
+  const security = await importOptional<SecurityModule>('@cslug/security').catch(() => undefined)
+  if (!security || !ctx.app.has(security.Audit)) return
+  const log = ctx.app.resolve(security.Audit)
+  if (!log.store) return
+  for (const id of ids) await log.record(actionName, { subject: { type, id }, data })
+}

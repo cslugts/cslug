@@ -39,6 +39,7 @@
       "name": "@cslug/admin",
       "version": "0.24.2",
       "devDependencies": {
+        "@cslug/security": "workspace:*",
         "@cslug/testing": "workspace:*",
         "vue": "^3.5.0",
       },
@@ -47,11 +48,15 @@
         "@cslug/core": "workspace:*",
         "@cslug/database": "workspace:*",
         "@cslug/http": "workspace:*",
+        "@cslug/security": "workspace:*",
         "@cslug/validation": "workspace:*",
         "@cslug/vue": "workspace:*",
         "@cslug/vue-components": "workspace:*",
         "vue": "^3.5.0",
       },
+      "optionalPeers": [
+        "@cslug/security",
+      ],
     },
     "packages/ai": {
       "name": "@cslug/ai",
