@@ -4,6 +4,11 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+## 0.18.0 (2026-11-29)
+
+Realtime: WebSockets and full server-sent events in `@cslug/http`, a `PubSub` contract (Redis across processes),
+and `@cslug/realtime` (channels, resuming, `useChat` and `useChannel` for the browser).
+
 ### Features
 - **realtime:** new package `@cslug/realtime` (decision D16): channels for browsers over server-sent events
   (`/realtime/sse?channels=a,b`) or a WebSocket (`/realtime/ws`). Channels are declared in `routes/channels.ts`
