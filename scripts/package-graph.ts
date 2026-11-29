@@ -131,6 +131,7 @@ export const graph: Record<string, PackageSpec> = {
     description:
       'Themed Vue components for cslug: server first, native dialogs and menus, forms with live validation, layouts, tables, charts.',
     requires: ['core', 'vue'],
+    optional: ['database'],
     externalPeers: { vue: { range: '^3.5.0' } },
   },
   ai: {

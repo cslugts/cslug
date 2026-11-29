@@ -24,7 +24,8 @@
     "./runtime": "./src/runtime/index.ts",
     "./theme.css": "./theme/theme.css",
     "./tailwind.css": "./theme/tailwind.css",
-    "./components/*": "./src/components/*"
+    "./components/*": "./src/components/*",
+    "./server": "./src/server.ts"
   },
   "files": [
     "src",
@@ -50,6 +51,8 @@
       "Card": "./src/components/card.vue",
       "Checkbox": "./src/components/checkbox.vue",
       "ConfirmDialog": "./src/components/confirm-dialog.vue",
+      "DataTable": "./src/components/data-table.vue",
+      "DescriptionList": "./src/components/description-list.vue",
       "Dialog": "./src/components/dialog.vue",
       "Drawer": "./src/components/drawer.vue",
       "DropdownMenu": "./src/components/dropdown-menu.vue",
@@ -88,13 +91,20 @@
   },
   "peerDependencies": {
     "@cslug/core": "workspace:*",
+    "@cslug/database": "workspace:*",
     "@cslug/vue": "workspace:*",
     "vue": "^3.5.0"
   },
   "devDependencies": {
+    "@cslug/database": "workspace:*",
     "@cslug/http": "workspace:*",
     "@cslug/testing": "workspace:*",
     "@cslug/validation": "workspace:*",
     "vue": "^3.5.0"
+  },
+  "peerDependenciesMeta": {
+    "@cslug/database": {
+      "optional": true
+    }
   }
 }

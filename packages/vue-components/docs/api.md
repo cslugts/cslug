@@ -5,9 +5,11 @@ import { Alert, Avatar, Badge, Button, Card, Icon, Kbd, Separator, Skeleton, Spi
   VisuallyHidden, Dialog, Drawer, ConfirmDialog, Popover, Tooltip, DropdownMenu, MenuItem, MenuSeparator, Tabs, Tab,
   Accordion, AccordionItem, Toaster, Breadcrumbs, Pagination, Form, Field, FieldGroup, Input, Textarea, Select,
   Checkbox, Switch, RadioGroup, MoneyInput, AppShell, NavItem, NavGroup, PageHeader, Section, EmptyState, AuthLayout,
-  Grid, Stack, Cluster, Split, Container, columns, space, useControl, type FormLike, toast, variants, cx, initials, icons, csrfToken,
+  Grid, Stack, Cluster, Split, Container, DataTable, DescriptionList, columns, space, formatCell, humanize, listUrl,
+  type TableColumn, useControl, type FormLike, toast, variants, cx, initials, icons, csrfToken,
   formMethod, place, togglePopover, menuKeydown, nextTab, selectTab, toggleTheme, storedTheme, applyStoredTheme,
   type IconName, type Theme, type Side, type Align } from '@cslug/vue-components'
+import { tableQuery, type TableOptions, type TableResult } from '@cslug/vue-components/server'
 import { VueComponentsProvider, registry, themes, copySource, lineDiff, themeCss } from '@cslug/vue-components/provider'
 import { onClick, onKeydown, delegated } from '@cslug/vue-components/runtime'
 ```
@@ -60,6 +62,8 @@ import { onClick, onKeydown, delegated } from '@cslug/vue-components/runtime'
 | `Stack`, `Cluster` | `gap`, `align`, (`Cluster`: `justify`), `as` | default | |
 | `Split` | `side`, `gap`, `reverse` | default, `side` | |
 | `Container` | `size` (`sm` … `xl`, `full`), `as` | default | |
+| `DataTable` | `table` (a `TableResult`), `columns` (`TableColumn[]`: `key`, `label`, `sortable`, `format`, `align`, `currency`), `selectable`, `rowKey` (`id`), `url`, `searchPlaceholder`, `filterLabels` | `cell-<key>` (`{ row, value }`), `row-actions` (`{ row }`), `bulk` (`{ form }`), `empty` | when `selectable` |
+| `DescriptionList` | `items: { key?, label, value? }[]` | `value-<key>` | |
 | `ThemeScript` | | | (inline, with the CSP nonce) |
 
 | | |
@@ -71,6 +75,8 @@ import { onClick, onKeydown, delegated } from '@cslug/vue-components/runtime'
 | `registry`, `withDependencies(names)` | What `ui:add` copies |
 | `themes` | Presets: `neutral`, `zinc`, `slate`, `blue`, `green`, `rose`, `violet` |
 | `toast(message, { duration?, title? })`, `toast.success/.error/.warning/.info` | A toast in the page's `Toaster` (browser) |
+| `tableQuery(repository, request, options)` (`/server`) | One page of rows from `?q=`, filters, `?sort=`, `?page=`, `?perPage=` → `TableResult` (`rows`, `meta`, `sort`, `search`, `filters`, `options`) |
+| `formatCell(column, row)`, `listUrl(changes, base?)`, `humanize(key)` | What `DataTable` uses: a cell's text, the list URL with query values changed (back to page 1) |
 | `columns(spec)`, `space(value, fallback)` | What `Grid` and the gaps compute (CSS variables) |
 | `useControl(props, emit)` | For a control of your own inside a `Field`: `{ value, onBlur, attrs, field, form }` (value bound to the `useForm()` form, else the old input) |
 | `csrfToken()`, `formMethod(method)` | The CSRF token for a component's form (server or browser); `{ method, spoof }` for `_method` |

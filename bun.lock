@@ -416,6 +416,7 @@
       "name": "@cslug/vue-components",
       "version": "0.23.0",
       "devDependencies": {
+        "@cslug/database": "workspace:*",
         "@cslug/http": "workspace:*",
         "@cslug/testing": "workspace:*",
         "@cslug/validation": "workspace:*",
@@ -423,9 +424,13 @@
       },
       "peerDependencies": {
         "@cslug/core": "workspace:*",
+        "@cslug/database": "workspace:*",
         "@cslug/vue": "workspace:*",
         "vue": "^3.5.0",
       },
+      "optionalPeers": [
+        "@cslug/database",
+      ],
     },
     "packages/webhook": {
       "name": "@cslug/webhook",

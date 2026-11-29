@@ -101,6 +101,7 @@ describe.skipIf(!chrome)('overlays in a real browser (Chrome headless)', () => {
       shellExpanded: [false, 'expanded'],
       shellDrawer: [true, false],
       navCurrent: 'page',
+      selectAll: [2, 0, 'post'],
     })
   }, 90_000)
 })

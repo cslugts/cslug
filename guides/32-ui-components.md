@@ -14,7 +14,7 @@ forms with live validation, layouts with a sidebar, data tables and charts. They
   app with `cslug ui:add` and change anything.
 
 > Status (decision D21): **available** — setup, copies (`ui:add`, `ui:diff`), themes, base components, overlays and
-> navigation, forms, layouts. **Coming**, in the order of `docs/implementation-plan.md` § M16: data tables, charts
+> navigation, forms, layouts, data tables. **Coming**, in the order of `docs/implementation-plan.md` § M16: charts
 > (and a `Combobox`, with the admin's relation fields). The starter kit (`apps/starter-kit`) uses them.
 > The sections about those are their specification.
 
@@ -393,9 +393,29 @@ defineProps<{ table: TableResult<Customer> }>()
 </template>
 ```
 
-Columns take `format` (`date`, `datetime`, `money`, `number`, `boolean`), `align`, and a `#cell-<key>` slot.
-`selectable` adds checkboxes and a bulk-action bar (the selected ids are posted with the action's form).
-`DescriptionList` shows one record's fields.
+`tableQuery()` reads `?q=` (searched in the `search` columns, case-insensitive), the filters (`?plan=pro`: only the
+listed values, or any with `true`), `?sort=name` / `?sort=-name` (only `sortable` columns, else `defaultSort`),
+`?page=` and `?perPage=` (capped by `maxPerPage`, 100). `scope: (q) => q.where({ ownerId: user.id })` narrows the
+query first. The result (`TableResult`) holds the rows, `meta` (page, perPage, total, lastPage), and the state the
+table shows.
+
+Columns take `label` (default: the key in words), `sortable`, `format` (`date`, `datetime`, `money` with `currency`
+for minor units, `number`, `boolean`, or a function), `align` (`start`, `center`, `end`), and a `#cell-<key>` slot
+(`{ row, value }`). `#row-actions` adds a last column, `#empty` replaces "Nothing here.".
+
+`selectable` adds a checkbox per row and a select-all; the `#bulk` slot gets the id of a POST form that the checked
+rows' `ids[]` belong to:
+
+```vue
+<DataTable :table="table" :columns="columns" selectable>
+  <template #bulk="{ form }">
+    <Button type="submit" :form="form" :formaction="route('customers.archive')" variant="outline">Archive</Button>
+  </template>
+</DataTable>
+```
+
+Free-text filters (`true`) show an input, listed ones a select (`filterLabels` names the values). `DescriptionList`
+shows one record's fields: `items: { label, value }[]`, or a `#value-<key>` slot for a value of your own.
 
 ## Charts
 
@@ -459,15 +479,15 @@ test('the customers table sorts by name', async () => {
 ```ts
 import { variants, toast, Button, Card, Dialog, Drawer, ConfirmDialog, DropdownMenu, MenuItem, Tabs, Tab, Toaster,
   Form, Field, FieldGroup, Input, Textarea, Select, Checkbox, Switch, RadioGroup, MoneyInput, AppShell, NavItem,
-  NavGroup, PageHeader, Section, EmptyState, AuthLayout, Grid, Stack, Cluster, Split, Container, DataTable, LineChart,
-  type TableResult } from '@cslug/vue-components'
+  NavGroup, PageHeader, Section, EmptyState, AuthLayout, Grid, Stack, Cluster, Split, Container, DataTable,
+  DescriptionList, LineChart, type TableResult, type TableColumn } from '@cslug/vue-components'
 import { tableQuery } from '@cslug/vue-components/server'
 ```
 
 | | |
 |---|---|
 | `@cslug/vue-components` | The components above, `variants()`, `toast` |
-| `@cslug/vue-components/server` | `tableQuery(repository, request, options)` → `TableResult` (needs `@cslug/database`) |
+| `@cslug/vue-components/server` | `tableQuery(repository, request, { search, sortable, defaultSort, filters, perPage, maxPerPage, scope })` → `TableResult` (needs `@cslug/database`) |
 | `@cslug/vue-components/theme.css`, `tailwind.css` | Tokens and component styles; the Tailwind preset |
 | `@cslug/vue-components/provider` | `VueComponentsProvider` (the `ui:*` commands), `registry`, `themes` |
 | `cslug add vue-components` | Installs it, lists the provider, imports the theme |

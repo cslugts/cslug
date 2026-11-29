@@ -28,6 +28,7 @@ A component that needs a browser behaviour calls `useRuntime('@cslug/vue-compone
 | `data-cs-popover="<id>"`, `data-cs-menu="<id>"` | Toggles that `popover` next to the trigger (`place()`: flips at the edges); a menu focuses its first item |
 | `[role="menu"]` keydown | Arrow keys, Home, End, typeahead (`menuKeydown`); a button item closes the menu |
 | `[data-cs-tabs] [role="tab"]` | Click and arrow keys select a tab (`selectTab`: roving tabindex, panels); `data-cs-tabs="key"` keeps it in the hash, restored on load |
+| `data-cs-select-all` | `DataTable`: checks or unchecks every row's `ids[]` box in the same table |
 | `data-cs-sidebar-toggle`, `data-cs-sidebar-open`, `data-cs-sidebar-close` | `AppShell`: collapse (stored in `localStorage`, `cs-sidebar`; an inline script restores it before paint, with the CSP nonce), the mobile drawer (a link in it closes it) |
 
 A dialog reports its closing to `v-model:open` once, whichever way it closed: its own `close()`, a `method="dialog"`
@@ -61,3 +62,11 @@ merged.
 names reach nested data); else the old input of the last failed post (`useRequest().old`). Its error is
 `form.errors[name]` or the flashed `useRequest().errors[name]`. On blur, a bound control calls `form.touch(name)` and
 `form.validate(name)`: live validation as the form is configured (`validate: 'client' | 'server' | 'both'`).
+
+## Data tables
+
+`tableQuery()` (`src/server.ts`, `@cslug/vue-components/server`) needs `@cslug/database`, an optional peer: it
+searches with `ilike` over `column::text` (`%`, `_` escaped) across the `search` columns, filters by equality with
+the allowed values only, sorts by a `sortable` column (else `defaultSort`) and pages with `Query.paginate`. Columns
+are checked against the table first. `DataTable` builds every link from the request URL (`listUrl`): sorting and
+filtering go back to page 1; the toolbar is a GET form that keeps the sort.

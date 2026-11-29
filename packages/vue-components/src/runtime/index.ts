@@ -61,6 +61,15 @@ const clicks: [string, Handler<MouseEvent>][] = [
     },
   ],
   [
+    '[data-cs-select-all]',
+    (el) => {
+      const table = el.closest('[data-cs-table]')
+      const on = (el as HTMLInputElement).checked
+      for (const box of Array.from(table?.querySelectorAll<HTMLInputElement>('input[name="ids[]"]') ?? []))
+        box.checked = on
+    },
+  ],
+  [
     '[data-cs-sidebar-toggle]',
     (el) => {
       const shell = el.closest<HTMLElement>('[data-cs-shell]')

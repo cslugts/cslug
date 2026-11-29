@@ -108,6 +108,13 @@ async function run() {
   results.shellDrawer = [opened, 'mobileOpen' in shell.dataset]
   results.navCurrent = $('.cs-nav-item')?.getAttribute('aria-current')
 
+  // a selectable table: select all, then none
+  const boxes = () => Array.from(document.querySelectorAll<HTMLInputElement>('input[name="ids[]"]'))
+  $('[data-cs-select-all]').click()
+  const all = boxes().filter((b) => b.checked).length
+  $('[data-cs-select-all]').click()
+  results.selectAll = [all, boxes().filter((b) => b.checked).length, boxes()[0]?.form?.getAttribute('method')]
+
   // toasts from code
   toast.success('Copied', { duration: 60_000 })
   results.toast = $('.cs-toaster .cs-toast--success .cs-toast__message')?.textContent
