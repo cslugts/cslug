@@ -4,6 +4,10 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+## 0.22.0 (2026-11-29)
+
+Request handlers: one class per request (`authorize`, `validate`, `handle`), with live validation built in.
+
 ### Features
 - **http:** request handlers (decision D20). `r.post('/login', LoginHandler)` with `class LoginHandler extends
   RequestHandler<Input>`: the kernel runs `authorize(ctx)` (throw 401/403/419, or return `false` for a 403), then

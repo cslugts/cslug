@@ -1,6 +1,6 @@
 # Implementation plan
 
-> **Status (2026-11-29):** approved. Phase 0, the spikes, M1–M15 and M4c are done; 0.21.0 released (0.10.0: `@cslug/security`; 0.11.0: `states()` and `repo.transition()`, `@cslug/workflow`; 0.11.1: fixes, complete guides; 0.12.0: every generator, `make:crud`; 0.13.0: error handlers and error views; 0.13.1: create-cslug always runs the latest release; 0.14.0: HTTPS for local development, `cslug dev:cert`; 0.15.0: `@cslug/inspector`; 0.16.0: `@cslug/oauth`; 0.17.0: `@cslug/billing`; 0.18.0: WebSockets, `@cslug/realtime`; 0.19.0: `@cslug/flags`; 0.20.0: live validation (Precognition), `createForm`; 0.21.0: pages from files, `r.pages()`). Every planned milestone has shipped.
+> **Status (2026-11-29):** approved. Phase 0, the spikes, M1–M15 and M4c are done; 0.22.0 released (0.10.0: `@cslug/security`; 0.11.0: `states()` and `repo.transition()`, `@cslug/workflow`; 0.11.1: fixes, complete guides; 0.12.0: every generator, `make:crud`; 0.13.0: error handlers and error views; 0.13.1: create-cslug always runs the latest release; 0.14.0: HTTPS for local development, `cslug dev:cert`; 0.15.0: `@cslug/inspector`; 0.16.0: `@cslug/oauth`; 0.17.0: `@cslug/billing`; 0.18.0: WebSockets, `@cslug/realtime`; 0.19.0: `@cslug/flags`; 0.20.0: live validation (Precognition), `createForm`; 0.21.0: pages from files, `r.pages()`; 0.22.0: request handlers). Every planned milestone has shipped.
 > Progress is tracked in the status table below. Update it as milestones land.
 
 ## Status
