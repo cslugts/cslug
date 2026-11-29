@@ -71,7 +71,9 @@ await app.delete(`/bookings/${id}`).assertProblem(409, 'booking.invalid_transiti
 
 Assertions: `assertOk`, `assertStatus`, `assertCreated`, `assertNoContent`, `assertRedirect(to?)`, `assertForbidden`,
 `assertNotFound`, `assertInvalid(errors)`, `assertProblem(status, code)`, `assertJson(subset)`, `assertView(View, fn?)`, `assertSee(text)`, `assertIsland(name, props?)`,
-`assertHeader`, `assertCookie`, `assertSessionHas`, `assertOldInput(fields)`, `assertDontSee(text)`.
+`assertHeader`, `assertCookie`, `assertSessionHas`, `assertOldInput(fields)`, `assertDontSee(text)`. Live validation
+(guide 07): `.liveValidate(fields?)` on the request, then `assertLiveValid()` or `assertLiveInvalid({ field: message })`
+(exactly these fields).
 
 Other helpers: `app.auth.check()` / `app.auth.user()` (state after the last request), `app.tokens.create(user,
 { abilities })` → `{ plainText }`, `app.db.find(table, id)`, `app.db.count(table, where)`,

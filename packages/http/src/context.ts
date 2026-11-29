@@ -1,9 +1,21 @@
-import { type Application, BadRequestError, type Container, type Logger, type Resolved, type Token } from '@cslug/core'
+import {
+  type Application,
+  BadRequestError,
+  type Container,
+  currentContext,
+  ForbiddenError,
+  type Logger,
+  type Resolved,
+  type Token,
+} from '@cslug/core'
 import { type Output, type Schema, type Validatable, Validator, validate } from '@cslug/validation'
 import { coerceForm, nestKeys } from './body'
 import type { Session } from './session'
 
 export type ValidatorClass = abstract new (...args: never[]) => Validator
+
+/** The optional `authorize()` of a Validator: false → 403 `validation.unauthorized`. */
+type Authorize = (ctx: { user: unknown; request: HttpRequest }) => boolean | Promise<boolean>
 /** What `request.validate()` accepts: a schema, a Validator instance or class, a Standard Schema. */
 export type Validated<T> = T extends ValidatorClass ? Output<InstanceType<T>> : Output<T>
 
@@ -58,6 +70,12 @@ export class HttpRequest {
   }
 
   /** One query parameter. */
+  /**
+   * Set when this request only validates (`X-Cslug-Validate`, live validation): the fields asked for, or `'*'`. The
+   * action will not run; middleware with side effects (sending a code, counting an attempt) should skip them.
+   */
+  liveValidation?: { fields: string[] | '*' }
+
   /** The id of the last server-sent event a reconnecting client saw: `Last-Event-ID`, or `?lastEventId=`. */
   lastEventId(): string | undefined {
     return this.header('last-event-id') ?? this.query('lastEventId') ?? undefined
@@ -156,18 +174,25 @@ export class HttpRequest {
    */
   async validate<T extends Validatable | ValidatorClass>(
     target: T,
-    options: { from?: 'body' | 'query' } = {},
+    options: { from?: 'body' | 'query'; only?: string[] } = {},
   ): Promise<Validated<T>> {
     const instance =
       typeof target === 'function'
         ? (this.scope.resolve(target as unknown as Token<Validator>) as Validator)
         : (target as Validatable)
+    // a Validator may refuse the user before anything is checked: `authorize({ user, request })`
+    const authorize = (instance as { authorize?: Authorize }).authorize
+    if (instance instanceof Validator && typeof authorize === 'function') {
+      const http = currentContext()?.http as { auth?: { userOrNull(): unknown } } | undefined
+      if (!(await authorize.call(instance, { user: http?.auth?.userOrNull() ?? null, request: this })))
+        throw new ForbiddenError('validation.unauthorized', 'You may not do this.')
+    }
     const fromQuery =
       options.from === 'query' || (options.from === undefined && (this.method === 'GET' || this.method === 'HEAD'))
     let input: unknown = fromQuery ? this.queryAll() : await this.body()
     const schema = instance instanceof Validator ? instance.schema : instance
     if ((fromQuery || this.isForm) && isCslugSchema(schema)) input = coerceForm(schema, input)
-    return (await validate(instance, input)) as Validated<T>
+    return (await validate(instance, input, options.only ? { only: options.only } : {})) as Validated<T>
   }
 }
 

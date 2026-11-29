@@ -66,6 +66,15 @@ const decode = (v: string) => {
 
 const REQUEST_ID = /^[A-Za-z0-9._:-]{1,128}$/
 
+/** `X-Cslug-Validate: email,name` → the fields; `*` or empty → `'*'` (all). */
+const liveFields = (header: string): string[] | '*' => {
+  const fields = header
+    .split(',')
+    .map((f) => f.trim())
+    .filter(Boolean)
+  return !fields.length || fields.includes('*') ? '*' : fields
+}
+
 /**
  * Turns a `Request` into a `Response`: request id, context and scope, route matching (domain, path, method,
  * constraints), middleware, the action, result → Response, errors → ExceptionHandler. `handle()` needs no port,
@@ -130,6 +139,8 @@ export class HttpKernel {
     const host = (request.headers.get('host') ?? url.host).replace(/:\d+$/, '').toLowerCase()
     const ip = this.clientIp(request, info.ip)
     const req = new HttpRequest(request, scope, ip)
+    const live = request.headers.get('x-cslug-validate')
+    if (live !== null) req.liveValidation = { fields: liveFields(live) }
     const response = new ResponseBuilder()
     const defaultLocale = this.app.config<string | undefined>('i18n.default') ?? 'en'
     // packages add fields to HttpContext (`auth`, `user` from @cslug/auth) and set them in their middleware
@@ -208,6 +219,8 @@ export class HttpKernel {
               }
               routeName = route.name
               routePath = route.path
+              // the same URL answers a submit and a live validation: caches must keep them apart
+              if (route.validates) ctx.response.header('vary', 'X-Cslug-Validate')
               span.updateName(`${method} ${route.path}`)
               Object.assign(ctx.params, params)
               Object.assign(ctx, { routeName: route.name })
@@ -286,7 +299,10 @@ export class HttpKernel {
     const headers = new Headers(res.headers)
     ctx.response.headers.forEach((v, k) => {
       if (k === 'set-cookie') headers.append(k, v)
-      else if (!headers.has(k)) headers.set(k, v)
+      else if (k === 'vary' && headers.has(k)) {
+        const all = new Set([...(headers.get(k) as string).split(','), ...v.split(',')].map((x) => x.trim()))
+        headers.set(k, [...all].filter(Boolean).join(', '))
+      } else if (!headers.has(k)) headers.set(k, v)
     })
     headers.set('x-request-id', ctx.requestId)
     const status = ctx.response.status ?? res.status
@@ -335,15 +351,15 @@ export class HttpKernel {
         'http.no_live_validation',
         `${route.method} ${route.path} does not support live validation: declare .validates(schema) on the route`,
       )
-    const wanted = header
-      .split(',')
-      .map((f) => f.trim())
-      .filter(Boolean)
+    const wanted = liveFields(header)
+    const all = wanted === '*'
+    // a live answer, valid or not (a client tells it from a real submit's 422)
+    ctx.response.header('x-cslug-validated', '1')
     try {
-      await ctx.request.validate(route.validates)
+      // with only some fields: their errors, and Validator.after() as soon as they pass
+      await ctx.request.validate(route.validates, all ? {} : { only: wanted })
     } catch (error) {
       if (!(error instanceof ValidationError)) throw error
-      const all = wanted.includes('*') || !wanted.length
       const issues = error.issues.filter((i) => {
         const path = i.path.join('.')
         return all || wanted.some((f) => path === f || path.startsWith(`${f}.`))

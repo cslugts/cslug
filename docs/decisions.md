@@ -383,6 +383,21 @@ Decided 2026-11-29. Apps roll features out gradually and run A/B tests; Laravel 
 
 ---
 
+## D18. Live validation is cslug's Precognition ✅
+
+Decided 2026-11-29, when Laravel Precognition was asked for: cslug already had it, so the gaps were closed instead
+of adding a package.
+
+- ✅ **One header** (`X-Cslug-Validate: fields | *`), opt-in per route with `.validates(schema | Validator)`: the
+  route's middleware runs, the action never does; 204 or a 422 for the asked fields, both marked
+  `X-Cslug-Validated`, every response `Vary: X-Cslug-Validate`.
+- ✅ **Server checks per field**: a Validator's `after()` runs as soon as the asked fields pass; `authorize()` runs
+  first. Middleware sees `request.liveValidation` to skip side effects.
+- ✅ **The browser runs the same `v` schema first** (Laravel has no equivalent), then asks the server.
+- ❌ Not Laravel's `Precognition` headers: its JS libraries do not talk to cslug.
+
+---
+
 ## Lessons from strav
 
 | strav did | Cost observed | cslug does |

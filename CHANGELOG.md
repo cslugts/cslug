@@ -4,6 +4,14 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+### Features
+- **validation, http:** live validation (decision D18, Laravel's Precognition). A Validator's `after()` now runs as
+  soon as the asked fields pass (`after(data, fail, { only })`), so "email already taken" shows while the rest of the
+  form is empty; `authorize({ user, request })` on a Validator (false → 403, live and on submit);
+  `ctx.request.liveValidation` for middleware with side effects; `X-Cslug-Validated: 1` on the 422 too;
+  `Vary: X-Cslug-Validate` on routes with `.validates()`.
+- **testing:** `.liveValidate(fields?)`, `assertLiveValid()`, `assertLiveInvalid({ field: message })`.
+
 ## 0.19.0 (2026-11-29)
 
 `@cslug/flags`: feature flags (sticky rollouts, A/B variants, per-user values, flags in views and islands), and

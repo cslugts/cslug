@@ -4,7 +4,7 @@ import { Application, Event, inject, Logger } from '@cslug/core'
 import { Database, DatabaseProvider, date, id, Repository, sql, table, text } from '@cslug/database'
 import { type HttpContext, HttpProvider, Router, redirect } from '@cslug/http'
 import { csrf, session } from '@cslug/http/middleware'
-import { v } from '@cslug/validation'
+import { type AfterInfo, type Fail, Validator, v } from '@cslug/validation'
 import { SQL } from 'bun'
 
 export const todos = table('todos', { id: id(), title: text(), dueOn: date().nullable() })
@@ -14,8 +14,21 @@ export class TodoCreated extends Event<{ title: string }>('todo.created') {}
 
 const StoreTodo = v.object({ title: v.string().trim().min(1), dueOn: v.date().future().optional() })
 
+/** A form with a server check (`after`): the live-validation helpers' target. */
+@inject()
+export class SignupValidator extends Validator {
+  schema = v.object({ email: v.email(), name: v.string().min(2) })
+  async after(data: { email?: string }, fail: Fail, { only }: AfterInfo) {
+    if (only && !only.includes('email')) return
+    if (data.email === 'taken@example.test') fail('email', 'This email is already taken.')
+  }
+}
+
 export const routes = (r: Parameters<Router['load']>[0] extends (r: infer R) => void ? R : never) => {
   r.group({ middleware: [session(), csrf()] }, (r) => {
+    r.post('/signup', async ({ request }) => ({ signedUp: (await request.validate(SignupValidator)).email })).validates(
+      SignupValidator,
+    )
     r.get('/todos/new', ({ session: s }: HttpContext) => `<form>${s.errors().title?.[0] ?? ''}</form>`)
     r.post('/todos', async ({ request, resolve }) => {
       const data = await request.validate(StoreTodo)

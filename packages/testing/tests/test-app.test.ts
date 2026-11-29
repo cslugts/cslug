@@ -28,6 +28,21 @@ afterAll(async () => {
 })
 
 describe.skipIf(!hasDb)('testApp: HTTP, sessions, database (real PostgreSQL)', () => {
+  test('live validation helpers: liveValidate(), assertLiveValid(), assertLiveInvalid()', async () => {
+    await t.post('/signup').json({ email: 'ada@example.test' }).liveValidate(['email']).assertLiveValid()
+    await t
+      .post('/signup')
+      .json({ email: 'taken@example.test' })
+      .liveValidate(['email'])
+      .assertLiveInvalid({ email: 'already taken' })
+    await t.post('/signup').json({ email: 'nope', name: 'A' }).liveValidate().assertLiveInvalid({ email: '', name: '' })
+    await t
+      .post('/signup')
+      .json({ email: 'ada@example.test', name: 'Ada' })
+      .assertOk()
+      .assertJson({ signedUp: 'ada@example.test' })
+  })
+
   test('a form post: CSRF added automatically, redirect, flash, follow, the database', async () => {
     await t
       .post('/todos')

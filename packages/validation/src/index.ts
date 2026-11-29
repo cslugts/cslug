@@ -49,4 +49,12 @@ export {
 } from './schema'
 export type { StandardSchemaV1 } from './standard-schema'
 export * as v from './v'
-export { type AfterHook, type Fail, type Output, type Validatable, Validator, validate } from './validator'
+export {
+  type AfterHook,
+  type AfterInfo,
+  type Fail,
+  type Output,
+  type Validatable,
+  Validator,
+  validate,
+} from './validator'
