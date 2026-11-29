@@ -1,6 +1,6 @@
 {
   "name": "@cslug/ai",
-  "version": "0.24.1",
+  "version": "0.24.2",
   "description": "Agents and tools, structured output, prompts, streaming; Anthropic and OpenAI-compatible providers.",
   "license": "MIT",
   "type": "module",

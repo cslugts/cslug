@@ -4,6 +4,10 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+## 0.24.2 (2026-11-29)
+
+Fix: under `cslug dev`, pages no longer hang after a few navigations.
+
 ### Fixes
 - **vue:** under `cslug dev`, going back and forth between pages (login ↔ register) stalled after about six pages and
   then hung. Each page's live-reload stream (`/__cslug/live`) stayed open while Chrome kept the old page in its

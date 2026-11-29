@@ -1,6 +1,6 @@
 {
   "name": "@cslug/database",
-  "version": "0.24.1",
+  "version": "0.24.2",
   "description": "PostgreSQL on Bun.sql: typed tables, query builder, sql tag, repositories, migrations.",
   "license": "MIT",
   "type": "module",

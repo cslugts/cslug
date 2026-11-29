@@ -1,6 +1,6 @@
 {
   "name": "@cslug/validation",
-  "version": "0.24.1",
+  "version": "0.24.2",
   "description": "Schemas and validators (Zod-like API, Standard Schema, JSON Schema export).",
   "license": "MIT",
   "type": "module",
