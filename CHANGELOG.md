@@ -4,6 +4,18 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+### Features
+- **billing:** payment-provider drivers. `Billing` talks to the provider through a `BillingDriver` (`driver` in
+  `config/billing.ts`, default `'stripe'`, or a driver of your own); `StripeDriver` is built in. A driver may lack
+  hosted checkout, the portal or invoices: calling one throws `BillingUnsupportedError` (`billing.unsupported`,
+  501); `billing.supports(feature)` asks first. Each customer row records its `provider` (new migration). D15
+  amended.
+
+### Breaking changes
+- **billing:** `StripeWebhooks` is now `BillingWebhooks` (`process(payload)`). `BillingError.stripe` is now
+  `BillingError.provider`, and `billing.stripe_error` is now `billing.provider_error`. `billing.stripe` throws
+  `billing.unsupported` under another driver.
+
 ## 0.22.0 (2026-11-29)
 
 Request handlers: one class per request (`authorize`, `validate`, `handle`), with live validation built in.

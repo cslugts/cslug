@@ -58,8 +58,8 @@ test('StripeClient: bearer key, pinned version, idempotency key on POST, query o
 
   const declined = await stripe.post('/v1/fail').catch((e) => e)
   expect(declined).toBeInstanceOf(BillingError)
-  expect(declined).toMatchObject({ code: 'billing.card_declined', status: 400, stripe: { type: 'card_error' } })
-  expect(await stripe.get('/v1/down').catch((e) => e)).toMatchObject({ code: 'billing.stripe_error', status: 502 })
+  expect(declined).toMatchObject({ code: 'billing.card_declined', status: 400, provider: { type: 'card_error' } })
+  expect(await stripe.get('/v1/down').catch((e) => e)).toMatchObject({ code: 'billing.provider_error', status: 502 })
   expect(() => new StripeClient({}).get('/v1/x')).toThrow('STRIPE_SECRET')
 })
 

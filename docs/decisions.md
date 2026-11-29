@@ -339,13 +339,16 @@ signs people in with other providers, it does not issue tokens to third parties.
 Decided 2026-11-29. Apps sell subscriptions; Cashier is what Laravel apps reach for. This narrows D12's "no
 payment-provider SDKs": billing is in, but D12's reason (no third-party runtime dependency) holds.
 
-- ✅ **`@cslug/billing`**, Stripe only at first, on `fetch`: form encoding, a pinned `Stripe-Version`, idempotency
+- ✅ **`@cslug/billing`**, Stripe first, on `fetch`: form encoding, a pinned `Stripe-Version`, idempotency
   keys. No `stripe` package.
 - ✅ **Hosted pages**: Stripe Checkout and the Billing Portal take payments and changes. The app never handles card
   data (smallest PCI scope) and has no plan-swap or proration code of its own.
 - ✅ **Webhooks are the source of truth**, received exactly once through `@cslug/webhook`'s inbox. A subscription
   event makes the package read the subscription from Stripe again, because events can arrive out of order.
 - ✅ Subscriptions are rows (`cslug_billing_*`), so `subscribed()` is a local query.
+- ✅ **Drivers** (amended 2026-11-29): `Billing` talks to the provider through a `BillingDriver`, one per app
+  (`billing.driver`). Stripe is built in; a driver may lack hosted checkout, the portal or invoices, and then
+  `Billing` throws `billing.unsupported` (501). Customers record their provider. Omise (Southeast Asia) is next.
 - ❌ Not (yet): Paddle, Lemon Squeezy or Mollie drivers; server-side plan swaps, quantity changes or refunds
   (`billing.stripe` is there for calls of your own); invoices stored locally; the escrow `PaymentGateway`, which
   stays app code.
