@@ -4,6 +4,11 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+## 0.19.0 (2026-11-29)
+
+`@cslug/flags`: feature flags (sticky rollouts, A/B variants, per-user values, flags in views and islands), and
+`sharePageData()` in `@cslug/vue`.
+
 ### Features
 - **flags:** new package `@cslug/flags`, feature flags (decision D17). `defineFlag('new-checkout', (user) =>
   percentage(user, 10))` in `app/flags.ts`; `await flags.active(NewCheckout)` for the signed-in user (or
