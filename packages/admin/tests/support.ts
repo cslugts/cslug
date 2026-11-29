@@ -9,7 +9,15 @@ import { products } from './fixture/app/tables/product-table'
 
 export const FIXTURE = `${import.meta.dir}/fixture`
 registerVueLoader(FIXTURE)
-const { admin, defineResource, field } = await import('../src')
+const { action, admin, defineResource, field, filter } = await import('../src')
+
+/** Stands in for a queued job: records what `queue()` dispatched. */
+export const ExportProductsJob = {
+  dispatched: [] as unknown[],
+  dispatch(payload: unknown) {
+    ExportProductsJob.dispatched.push(payload)
+  },
+}
 
 @inject()
 export class ProductRepository extends Repository(products) {}
@@ -35,6 +43,10 @@ export class ProductPolicy {
   update(_user: User, product: Product) {
     return product.active
   }
+  /** The action of that name: staff may discount books only. */
+  discount(_user: User, product: Product) {
+    return product.category === 'books'
+  }
 }
 
 const fields = () => [
@@ -48,16 +60,43 @@ const fields = () => [
   field.datetime('createdAt').readonly().onlyOnIndex(),
 ]
 
+const actions = () => [
+  action('activate', { label: 'Activate' }).handle(async (rows, { repo }) => {
+    for (const row of rows) await (repo as ProductRepository).update((row as Product).id, { active: true })
+    return `Activated ${rows.length}.`
+  }),
+  action('discount', { label: 'Discount', confirm: 'Lower the price?', variant: 'danger' })
+    .fields([field.number('percent').rules(v.coerce.int().min(1).max(90))])
+    .handle(async (rows, { repo, input }) => {
+      for (const row of rows) {
+        const p = row as unknown as { id: string; price: bigint }
+        await (repo as ProductRepository).update(p.id, {
+          price: (p.price * BigInt(100 - (input.percent as number))) / 100n,
+        })
+      }
+    }),
+  action('export', { label: 'Export' }).queue(ExportProductsJob),
+]
+
 export const Products = defineResource(ProductRepository, {
   title: (p) => p.name,
   icon: 'package',
   group: 'Shop',
   fields: fields(),
+  filters: [
+    filter.select('category'),
+    filter.boolean('active'),
+    filter.dateRange('createdAt'),
+    filter.custom('pricey', { label: 'Pricey' }, (q) => q.whereSql(sql`price >= 2000`)),
+  ],
+  views: [{ name: 'Inactive', filters: { active: 'false' } }],
+  actions: actions(),
 })
 export const GuardedProducts = defineResource(ProductRepository, {
   slug: 'guarded',
   policy: ProductPolicy,
   fields: fields(),
+  actions: actions(),
 })
 
 /** `x-user: admin|staff` stands in for @cslug/auth's signed-in user (with `can()` calling the policy). */
@@ -109,7 +148,7 @@ export async function adminApp() {
     let body = init.body
     if (init.form) {
       headers.set('content-type', 'application/x-www-form-urlencoded')
-      headers.set('referer', 'https://example.test/admin')
+      if (!headers.has('referer')) headers.set('referer', 'https://example.test/admin')
       body = new URLSearchParams(init.form)
     }
     const res = await kernel.handle(new Request(`https://example.test${path}`, { ...init, headers, body }), {

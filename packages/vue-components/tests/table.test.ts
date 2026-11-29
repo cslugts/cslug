@@ -200,7 +200,7 @@ describe('DataTable markup', () => {
           h('button', { type: 'submit', form, formaction: '/c/archive' }, 'Archive'),
       },
     )
-    const form = /<form id="(cs-table-[^"]+-bulk)" method="post">/.exec(html)?.[1] as string
+    const form = /<form id="(cs-table-[^"]+-bulk)" method="post" hidden><\/form>/.exec(html)?.[1] as string
     expect(html).toContain(`<button type="submit" form="${form}" formaction="/c/archive">Archive</button>`)
     expect(html).toContain(`<input type="checkbox" name="ids[]" value="c1" form="${form}" aria-label="Select">`)
     expect(html).toContain('data-cs-select-all')

@@ -23,6 +23,8 @@ const props = withDefaults(
     searchPlaceholder?: string
     /** Labels of filter choices, by filter then value (default: the value). */
     filterLabels?: Record<string, Record<string, string>>
+    /** Query keys of your own filters (the `#filters` slot): "Reset" clears them too; set means filtered. */
+    filterKeys?: string[]
   }>(),
   { rowKey: 'id', searchPlaceholder: 'Search…' },
 )
@@ -37,7 +39,19 @@ const sortHref = (key: string) => {
 const ariaSort = (key: string) =>
   props.table.sort?.key === key ? (props.table.sort.dir === 'asc' ? 'ascending' : 'descending') : undefined
 const filterKeys = computed(() => Object.keys(props.table.options.filters))
-const hasToolbar = computed(() => props.table.options.searchable || filterKeys.value.length > 0)
+const slots = defineSlots<Record<string, (props: Record<string, unknown>) => unknown>>()
+const hasToolbar = computed(() => props.table.options.searchable || filterKeys.value.length > 0 || !!slots.filters)
+// the query keys "Reset" clears, and whether any of them is set
+const own = computed(() => props.filterKeys ?? [])
+const filtered = computed(
+  () =>
+    !!props.table.search ||
+    Object.keys(props.table.filters).length > 0 ||
+    own.value.some((k) => new URL(listUrl({}, props.url), 'http://localhost').searchParams.has(k)),
+)
+const resetHref = computed(() =>
+  listUrl({ q: null, ...Object.fromEntries([...filterKeys.value, ...own.value].map((k) => [k, null])) }, props.url),
+)
 const first = computed(() => (props.table.meta.total ? (props.table.meta.page - 1) * props.table.meta.perPage + 1 : 0))
 const last = computed(() => Math.min(props.table.meta.page * props.table.meta.perPage, props.table.meta.total))
 const sortable = (c: TableColumn<R>) => c.sortable && props.table.options.sortable.includes(c.key)
@@ -72,13 +86,15 @@ const kept = computed(() => {
           </option>
         </select>
       </label>
+      <slot name="filters" />
       <Button type="submit" variant="outline" size="sm">Apply</Button>
-      <a v-if="table.search || Object.keys(table.filters).length" class="cs-table__reset"
-        :href="listUrl({ q: null, ...Object.fromEntries(filterKeys.map((k) => [k, null])) }, url)">Reset</a>
+      <a v-if="filtered" class="cs-table__reset" :href="resetHref">Reset</a>
     </form>
 
     <div v-if="selectable && $slots.bulk" class="cs-table__bulk">
-      <form :id="`${id}-bulk`" method="post"><slot name="bulk" :form="`${id}-bulk`" /></form>
+      <!-- empty: the checkboxes and the slot's buttons join it with form="…" (no nested forms: a dialog has its own) -->
+      <form :id="`${id}-bulk`" method="post" hidden></form>
+      <slot name="bulk" :form="`${id}-bulk`" />
     </div>
 
     <div class="cs-table__scroll">
@@ -136,7 +152,6 @@ const kept = computed(() => {
   .cs-table__filter .cs-select { width: auto; }
   .cs-table__reset { color: var(--cs-muted-fg); }
   .cs-table__bulk { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
-  .cs-table__bulk form { display: contents; }
   .cs-table__scroll { overflow-x: auto; border: 1px solid var(--cs-border); border-radius: var(--cs-radius); }
   .cs-table__table { width: 100%; border-collapse: collapse; }
   .cs-table__table th {

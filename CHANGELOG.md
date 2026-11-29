@@ -12,6 +12,12 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
   per-row actions), a detail page, create and edit forms (an island that validates live through the store and
   update request handlers; plain posts work before it hydrates), deletion, all authorized by the resource's policy.
   `cslug add admin`, `cslug make:admin-resource <Name>` (a field per column of the table).
+- **admin:** filters (`filter.select`, `boolean`, `dateRange`, `custom`) in the list's GET form, saved views (tabs),
+  actions (`action(…).handle()` or `.queue(Job)`, with confirm fields; on the checked rows or one record; allowed
+  per record by the policy's method of the action's name; audited with `@cslug/security`), and a global search in the
+  top bar.
+- **vue-components:** `DataTable` takes a `#filters` slot (controls in its toolbar form) and `filterKeys` (cleared by
+  "Reset"); its bulk form is empty and joined with `form="…"`, so a bulk action can open a dialog.
 
 ## 0.24.2 (2026-11-29)
 

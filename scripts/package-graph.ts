@@ -137,6 +137,7 @@ export const graph: Record<string, PackageSpec> = {
   admin: {
     description: 'Admin panels from your repositories: lists, detail pages, forms with live validation, policies.',
     requires: ['core', 'validation', 'http', 'database', 'auth', 'vue', 'vue-components'],
+    optional: ['security'],
     externalPeers: { vue: { range: '^3.5.0' } },
   },
   ai: {
