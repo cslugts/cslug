@@ -5,6 +5,8 @@ import type {
   AiModule,
   BillingFake,
   BillingModule,
+  FlagsFake,
+  FlagsModule,
   MailFake,
   MailModule,
   NotificationFake,
@@ -51,6 +53,7 @@ const lazy: Record<string, () => Promise<FakeInstaller>> = {
   oauth: async () => (await importOptional<OAuthModule>('@cslug/oauth')).installOAuthFake,
   billing: async () => (await importOptional<BillingModule>('@cslug/billing')).installBillingFake,
   realtime: async () => (await importOptional<RealtimeModule>('@cslug/realtime')).installRealtimeFake,
+  flags: async () => (await importOptional<FlagsModule>('@cslug/flags')).installFlagsFake,
 }
 
 /** The installer for `name`: registered, or loaded from its package. Undefined if neither. */
@@ -120,5 +123,6 @@ declare module './fakes' {
     oauth: OAuthFake
     billing: BillingFake
     realtime: RealtimeFake
+    flags: FlagsFake
   }
 }

@@ -24,3 +24,5 @@ export type BillingModule = typeof import('@cslug/billing')
 export type BillingFake = import('@cslug/billing').BillingFake
 export type RealtimeModule = typeof import('@cslug/realtime')
 export type RealtimeFake = import('@cslug/realtime').RealtimeFake
+export type FlagsModule = typeof import('@cslug/flags')
+export type FlagsFake = import('@cslug/flags').FlagsFake

@@ -4,6 +4,15 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+### Features
+- **flags:** new package `@cslug/flags`, feature flags (decision D17). `defineFlag('new-checkout', (user) =>
+  percentage(user, 10))` in `app/flags.ts`; `await flags.active(NewCheckout)` for the signed-in user (or
+  `value(flag, scope)`, `for({ type: 'team', id })`); the first answer per scope is stored in `cslug_flags` (memory
+  without a database) and remembered for the request; `load()` reads many scopes in one query; `activate`,
+  `deactivate`, `set`, `activateForEveryone`, `forget`, `purge`; sticky `percentage()` and `variant()`; global
+  switches; the `flag()` middleware (404, 403 or a redirect); `FlagResolved`, `FlagUpdated`, `FlagsPurged`; a `flag`
+  kind in `/_inspector`; `fakes: ['flags']`.
+
 ## 0.18.0 (2026-11-29)
 
 Realtime: WebSockets and full server-sent events in `@cslug/http`, a `PubSub` contract (Redis across processes),

@@ -20,6 +20,7 @@ const KINDS = [
   ['view', 'Views'],
   ['ai', 'AI'],
   ['realtime', 'Realtime'],
+  ['flag', 'Flags'],
 ]
 const LABEL = Object.fromEntries(KINDS)
 
