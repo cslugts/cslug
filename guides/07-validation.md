@@ -144,7 +144,7 @@ Use a class when validation needs the database or another service.
 ```ts
 // app/validators/register-operator-validator.ts
 import { inject } from '@cslug/core'
-import { v, Validator, type Fail } from '@cslug/validation'
+import { v, Validator, type AfterInfo, type Fail } from '@cslug/validation'
 import { OperatorRepository } from '#app/repositories/operator-repository'
 
 @inject(OperatorRepository)
@@ -164,15 +164,25 @@ export class RegisterOperatorValidator extends Validator {
   })
 
   /** Runs after the schema passes. Add errors with `fail`. (No `override` needed.) */
-  async after(data: v.infer<this['schema']>, fail: Fail) {
-    if (await this.operators.existsBy({ email: data.email })) fail('email', 'validation.unique')
-    if (await this.operators.existsBy({ licenceNumber: data.licenceNumber })) fail('licenceNumber', 'operators.licence_taken')
+  async after(data: Partial<v.infer<this['schema']>>, fail: Fail, { only }: AfterInfo) {
+    const checks = (field: string) => !only || only.includes(field) // live validation checks some fields only
+    if (checks('email') && data.email && (await this.operators.existsBy({ email: data.email })))
+      fail('email', 'validation.unique')
+    if (checks('licenceNumber') && data.licenceNumber && (await this.operators.existsBy({ licenceNumber: data.licenceNumber })))
+      fail('licenceNumber', 'operators.licence_taken')
+  }
+
+  /** Optional: may this user submit it at all? false → 403, before anything is checked. */
+  authorize({ user }: { user: unknown }) {
+    return user !== null
   }
 }
 ```
 
 `request.validate(RegisterOperatorValidator)` resolves it from the request's container and returns the same
-inferred type.
+inferred type. On a submit, `after()` runs once the whole schema passes, with all the data. During live validation
+of some fields (below), it runs as soon as those fields pass, with the fields that passed in `data` and their names
+in `only`: guard each check as above. `authorize({ user, request })` runs first in both cases.
 
 ## Outside a request
 
@@ -254,6 +264,32 @@ A validate-only request (`X-Cslug-Validate: email`) runs the route's middleware 
 `RegisterValidator`, answers `204` or `422` with that field's errors only, and **never calls the controller**: no
 user is created. The controller still validates as usual. Routes without `.validates()` refuse such requests (400).
 
+- **Server checks per field.** The validator's `after()` runs as soon as the asked fields pass, so "this email is
+  already taken" shows while the rest of the form is still empty. `authorize()` runs too (403).
+- **Middleware with side effects** (sending a code, counting an attempt) can tell such a request apart:
+  `if (ctx.request.liveValidation) return next()`. It holds the asked fields, or `'*'`.
+- **Both answers carry `X-Cslug-Validated: 1`** (the 204 and the 422), and every response of the route
+  `Vary: X-Cslug-Validate`, so a cache never serves one for the other.
+- **Files** are checked when the client sends them (`validateFiles()`, guide 08); otherwise they are left out.
+
+This is what Laravel calls Precognition. The differences: one header, an explicit `.validates()` on the route, and
+the browser can run the same `v` schema before asking the server (guide 08).
+
+### Testing it
+
+```ts
+import { test } from 'bun:test'
+import { testApp } from '@cslug/testing'
+
+const t = testApp()
+
+test('a taken email is reported while the rest is empty', async () => {
+  await t.post('/register').json({ email: 'taken@example.test' }).liveValidate(['email'])
+    .assertLiveInvalid({ email: 'already' })
+  await t.post('/register').json({ email: 'new@example.test' }).liveValidate(['email']).assertLiveValid()
+})
+```
+
 ## Files
 
 ```ts
@@ -281,7 +317,7 @@ The reference is [`packages/validation/docs/api.md`](../packages/validation/docs
 ## Reference
 
 ```ts
-import { v, Validator, validate, ValidationError, type Fail, type Issue, formatMessage, interpolate, configure } from '@cslug/validation'
+import { v, Validator, validate, ValidationError, type Fail, type AfterInfo, type Issue, formatMessage, interpolate, configure } from '@cslug/validation'
 ```
 
 `v` holds every builder (`v.string()`, `v.object()`, `v.coerce.int()` …, the table above); `v.infer` and `v.input`

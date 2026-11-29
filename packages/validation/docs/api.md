@@ -77,7 +77,10 @@ renderers. English fallbacks are built in.
 ```ts
 abstract class Validator {
   abstract readonly schema: Schema
-  // optional: after(data, fail): void | Promise<void>, which needs no `override`
+  // optional: after(data, fail, { only }): void | Promise<void>, which needs no `override`. On a submit it runs once
+  // the schema passes; with validate(input, { only }) (live validation) as soon as those fields pass, with the fields
+  // that passed in `data`, and only their issues are kept.
+  // optional: authorize({ user, request }): boolean | Promise<boolean>, run first by request.validate() (false → 403)
   validate(input: unknown): Promise<Output>
 }
 type Fail = (path: string, message: string, params?: Record<string, unknown>) => void

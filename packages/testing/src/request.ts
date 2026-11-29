@@ -154,6 +154,14 @@ export class PendingRequest implements PromiseLike<TestResponse> {
     this.signIn = user
     return this
   }
+  /**
+   * Only validate (live validation, `X-Cslug-Validate`): the route's middleware and `.validates()` run, the action
+   * does not. `fields` are the ones checked (default all). Combine with `.json()` or `.form()`.
+   */
+  liveValidate(fields: string[] | '*' = '*'): this {
+    if (!this.hdrs.has('accept')) this.hdrs.set('accept', 'application/json')
+    return this.header('x-cslug-validate', fields === '*' ? '*' : fields.join(','))
+  }
   /** `Authorization: Bearer <token>`. */
   withToken(token: string): this {
     return this.header('authorization', `Bearer ${token}`)
@@ -251,6 +259,27 @@ export class PendingRequest implements PromiseLike<TestResponse> {
           expect.arrayContaining([expect.stringContaining(message)]),
         )
       }
+    })
+  }
+  /** A live validation that passed: 204 and `X-Cslug-Validated`. */
+  assertLiveValid() {
+    return this.assert(async (r) => {
+      expect(r.status, `${r.describe()}: ${r.status === 422 ? await r.body() : ''}`).toBe(204)
+      expect(r.headers.get('x-cslug-validated')).toBe('1')
+    })
+  }
+  /**
+   * A live validation that failed with errors on exactly these fields (each with the expected message, or part of
+   * it; `''` for any message).
+   */
+  assertLiveInvalid(errors: Record<string, string>) {
+    return this.assert(async (r) => {
+      expect(r.status, r.describe()).toBe(422)
+      expect(r.headers.get('x-cslug-validated')).toBe('1')
+      const found = (await r.json()).errors as Record<string, string[]>
+      expect(Object.keys(found).sort(), `errors: ${JSON.stringify(found)}`).toEqual(Object.keys(errors).sort())
+      for (const [field, message] of Object.entries(errors))
+        expect(found[field] ?? []).toEqual(expect.arrayContaining([expect.stringContaining(message)]))
     })
   }
   /** The old input flashed after a failed form post. */

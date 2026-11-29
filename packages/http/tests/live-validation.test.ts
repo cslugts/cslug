@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
-import type { Application } from '@cslug/core'
-import { v } from '@cslug/validation'
+import { type Application, inject } from '@cslug/core'
+import { type AfterInfo, type Fail, Validator, v } from '@cslug/validation'
 import type { HttpContext, MiddlewareFn } from '../src'
 import { httpApp } from './support'
 
@@ -66,4 +66,94 @@ test('X-Cslug-Validate: middleware and the declared schema run, the handler neve
     body: JSON.stringify({ email: 'ada@example.test', name: 'Ada', address: { city: 'Tana' } }),
   })
   expect(await real.json()).toEqual({ created: true }) // without the header: the handler as usual
+})
+
+@inject()
+class Taken extends Validator {
+  schema = v.object({ email: v.email(), name: v.string().min(2), avatar: v.file().optional() })
+  async after(data: { email?: string }, fail: Fail, info: AfterInfo) {
+    afterCalls.push(info.only ?? '*')
+    if (info.only && !info.only.includes('email')) return
+    if (data.email === 'taken@example.test') fail('email', 'This email is already taken.')
+  }
+  authorize({ request }: { request: { header(n: string): string | undefined } }) {
+    return request.header('x-blocked') !== '1'
+  }
+}
+const afterCalls: unknown[] = []
+
+test('after() runs as soon as the asked fields pass (a taken email while the name is empty); authorize(); the flag; Vary', async () => {
+  afterCalls.length = 0
+  const flags: unknown[] = []
+  const watch: MiddlewareFn = (ctx, next) => {
+    flags.push(ctx.request.liveValidation ?? null)
+    return next()
+  }
+  const h = await httpApp((r) => {
+    r.post('/signup', async ({ request }: HttpContext) => ({ ok: (await request.validate(Taken)).email }))
+      .middleware(watch)
+      .validates(Taken)
+    r.post('/plain', () => ({ ok: true }))
+  })
+  app = h.app
+  const post = (body: unknown, headers: Record<string, string> = {}) =>
+    h.call('/signup', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json', ...headers },
+      body: JSON.stringify(body),
+    })
+
+  const taken = await post({ email: 'taken@example.test', name: '' }, { 'x-cslug-validate': 'email' })
+  expect(taken.status).toBe(422)
+  expect(taken.headers.get('x-cslug-validated')).toBe('1') // a live answer, not a submit's 422
+  expect((await taken.json()).errors).toEqual({ email: ['This email is already taken.'] })
+  expect(afterCalls).toEqual([['email']])
+
+  // the asked field itself is invalid: its own error, after() not run
+  const invalid = await post({ email: 'nope' }, { 'x-cslug-validate': 'email' })
+  expect((await invalid.json()).errors).toEqual({ email: [expect.any(String)] })
+  expect(afterCalls).toHaveLength(1)
+
+  // asking for name only: after()'s email error is not reported
+  expect((await post({ email: 'taken@example.test', name: 'Ada' }, { 'x-cslug-validate': 'name' })).status).toBe(204)
+
+  // a submit: after() runs once everything passes, with the whole data
+  const submit = await post({ email: 'taken@example.test', name: 'Ada' })
+  expect([submit.status, (await submit.json()).errors]).toEqual([422, { email: ['This email is already taken.'] }])
+  expect(afterCalls.at(-1)).toBe('*')
+  expect(submit.headers.get('vary')).toContain('X-Cslug-Validate')
+  expect(submit.headers.get('x-cslug-validated')).toBeNull()
+
+  // authorize(): 403, live or not
+  expect((await post({ email: 'a@b.c', name: 'Ada' }, { 'x-blocked': '1', 'x-cslug-validate': 'email' })).status).toBe(
+    403,
+  )
+  expect((await post({ email: 'a@b.c', name: 'Ada' }, { 'x-blocked': '1' })).status).toBe(403)
+
+  expect(flags.slice(0, 2)).toEqual([{ fields: ['email'] }, { fields: ['email'] }])
+  expect(flags.at(-1)).toBeNull() // a submit
+  await post({}, { 'x-cslug-validate': '*' })
+  expect(flags.at(-1)).toEqual({ fields: '*' })
+
+  const ok = await post({ email: 'ada@example.test', name: '' }, { 'x-cslug-validate': 'email' })
+  expect([ok.status, ok.headers.get('vary')]).toEqual([204, 'X-Cslug-Validate'])
+  expect((await h.call('/plain', { method: 'POST' })).headers.get('vary')).toBeNull()
+})
+
+test('a multipart live validation checks the files it carries', async () => {
+  const h = await httpApp((r) => {
+    r.post('/avatar', () => ({ ok: true })).validates(
+      v.object({ avatar: v.file({ maxSize: '1kb' }), name: v.string().optional() }),
+    )
+  })
+  app = h.app
+  const form = new FormData()
+  form.set('avatar', new File([new Uint8Array(4096)], 'big.png', { type: 'image/png' }))
+  const res = await h.call('/avatar', {
+    method: 'POST',
+    headers: { accept: 'application/json', 'x-cslug-validate': 'avatar' },
+    body: form,
+  })
+  expect(res.status).toBe(422)
+  expect(Object.keys((await res.json()).errors)).toEqual(['avatar'])
 })

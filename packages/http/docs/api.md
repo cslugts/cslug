@@ -9,7 +9,7 @@
 |---|---|
 | `r.get/post/put/patch/delete/options(path, action)` | `action`: `[Controller, 'method']`, a single-action class (`handle`), or a closure |
 | `.name(n)`, `.middleware(...m)`, `.where('param', /re/)` | |
-| `.validates(schema)` | Live validation: a request with `X-Cslug-Validate: field,…` (or `*`) runs the route's middleware and this schema, answers `204` (`X-Cslug-Validated: 1`) or `422` with only those fields' errors, and never calls the handler; without `.validates()` such a request is `400` (`http.no_live_validation`) |
+| `.validates(schema)` | Live validation: a request with `X-Cslug-Validate: field,…` (or `*`) runs the route's middleware and this schema, answers `204` (`X-Cslug-Validated: 1`) or `422` with only those fields' errors, and never calls the handler; without `.validates()` such a request is `400` (`http.no_live_validation`). A Validator's `after()` runs as soon as the asked fields pass, its `authorize()` first (403). `ctx.request.liveValidation` (`{ fields }`) is set for such requests; the 422 carries `X-Cslug-Validated: 1` too; the route's responses carry `Vary: X-Cslug-Validate` |
 | `r.group({ prefix, domain, middleware, as, ...meta }, fn)` | Nested groups accumulate prefix, middleware and name prefix; `domain` may contain `:params` |
 | `r.resource('operators', Ctl).only([...]) / .except([...])` | index, create, store, show, edit, update (PATCH), destroy; nested `'operators.documents'` |
 
