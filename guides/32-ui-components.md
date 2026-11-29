@@ -14,7 +14,8 @@ forms with live validation, layouts with a sidebar, data tables and charts. They
   app with `cslug ui:add` and change anything.
 
 > Status (decision D21): **available** — setup, copies (`ui:add`, `ui:diff`), themes, base components, overlays and
-> navigation. **Coming**, in the order of `docs/implementation-plan.md` § M16: forms, layouts, data tables, charts.
+> navigation, forms. **Coming**, in the order of `docs/implementation-plan.md` § M16: layouts, data tables, charts
+> (and a `Combobox`, with the admin's relation fields).
 > The sections about those are their specification.
 
 ## Setup
@@ -270,14 +271,18 @@ then on the server when the route `.validates()` (an email already taken shows b
 
 | Control | Notes |
 |---|---|
-| `Input`, `Textarea` | Any `type`; `prefix` / `suffix` slots |
-| `Select` | Native `<select>`; `options` as `[{ value, label }]` or slots |
-| `Combobox` | Type to search; `options`, or `search` (an endpoint returning `[{ value, label }]`) for long lists |
-| `Checkbox`, `RadioGroup`, `Switch` | |
-| `DateInput`, `DateTimeInput` | Native pickers |
-| `MoneyInput` | Shows the formatted amount, posts minor units (`currency`) |
-| `FileInput` | Drag and drop; with `form.validateFiles()` file rules run live |
-| `FieldGroup` | Fields side by side (`cols`) |
+| `Input` | Any `type`: `email`, `password`, `number` (a number in the form), `date`, `datetime-local` (native pickers), `file` (with `form.validateFiles()` file rules run live); `prefix` / `suffix` slots |
+| `Textarea` | `rows` |
+| `Select` | Native `<select>`; `options` as `[{ value, label, disabled? }]` or `<option>`s in the slot; `placeholder` |
+| `Checkbox`, `Switch` | Their own `label` (or slot); post `1` when checked |
+| `RadioGroup` | `options`, `inline`; labelled by its `Field` |
+| `MoneyInput` | `currency` (and `locale`): typed as `12.50`, posted and stored in minor units (`1250`, guide 26) |
+| `FieldGroup` | Fields side by side (`cols`, one column on small screens) |
+
+Outside a `Field` a control is a plain one: give it `name` and `v-model` yourself. A `Button type="submit"` inside
+a `Form` with a `useForm()` form shows a spinner while it submits; the form's non-field error (`form.error`: a 500,
+a lost connection) shows above the fields. `Form` emits `success` (the response) and `error` (the errors); with an
+`action` prop it posts there, else to the form's own `action` option.
 
 ## Layouts
 
@@ -446,7 +451,8 @@ test('the customers table sorts by name', async () => {
 
 ```ts
 import { variants, toast, Button, Card, Dialog, Drawer, ConfirmDialog, DropdownMenu, MenuItem, Tabs, Tab, Toaster,
-  Form, Field, Input, AppShell, Grid, DataTable, LineChart, type TableResult } from '@cslug/vue-components'
+  Form, Field, FieldGroup, Input, Textarea, Select, Checkbox, Switch, RadioGroup, MoneyInput, AppShell, Grid,
+  DataTable, LineChart, type TableResult } from '@cslug/vue-components'
 import { tableQuery } from '@cslug/vue-components/server'
 ```
 

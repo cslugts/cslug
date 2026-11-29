@@ -23,6 +23,10 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
   `Toaster` (flash messages, no script) and `toast()`, `Breadcrumbs`, `Pagination`. In server views they work
   through the component script (native `<dialog>` and `popover`, keyboard navigation); in islands with
   `v-model:open` / `v-model`. Checked in headless Chrome.
+- **vue-components:** forms: `Form`, `Field`, `FieldGroup`, `Input`, `Textarea`, `Select`, `Checkbox`, `Switch`,
+  `RadioGroup`, `MoneyInput` (minor units). With a `useForm()` form (an island) fields bind to it, show its errors
+  and validate live on blur; without, a plain form (CSRF, `_method`) shows the old input and errors after a failed
+  post. A submit button is busy while its form submits. `useControl()` for controls of your own.
 
 ### Fixes
 - **vue:** an island renders on the server as its own app (sharing the page's render state), as it is mounted in

@@ -3,7 +3,8 @@
 ```ts
 import { Alert, Avatar, Badge, Button, Card, Icon, Kbd, Separator, Skeleton, Spinner, ThemeScript, ThemeToggle,
   VisuallyHidden, Dialog, Drawer, ConfirmDialog, Popover, Tooltip, DropdownMenu, MenuItem, MenuSeparator, Tabs, Tab,
-  Accordion, AccordionItem, Toaster, Breadcrumbs, Pagination, toast, variants, cx, initials, icons, csrfToken,
+  Accordion, AccordionItem, Toaster, Breadcrumbs, Pagination, Form, Field, FieldGroup, Input, Textarea, Select,
+  Checkbox, Switch, RadioGroup, MoneyInput, useControl, type FormLike, toast, variants, cx, initials, icons, csrfToken,
   formMethod, place, togglePopover, menuKeydown, nextTab, selectTab, toggleTheme, storedTheme, applyStoredTheme,
   type IconName, type Theme, type Side, type Align } from '@cslug/vue-components'
 import { VueComponentsProvider, registry, themes, copySource, lineDiff, themeCss } from '@cslug/vue-components/provider'
@@ -37,6 +38,16 @@ import { onClick, onKeydown, delegated } from '@cslug/vue-components/runtime'
 | `Toaster` | `duration` (ms, default 5000) | | when there are flash messages |
 | `Breadcrumbs` | `items: { label, href? }[]`, `label` | | |
 | `Pagination` | `page` (a repository `Page`) or `meta` (`{ page, lastPage }`), `url`, `param` (`page`), `label` | | |
+| `Form` | `form` (a `useForm()` form), `action`, `method`; events `success` (response), `error` (errors) | default | |
+| `Field` | `name`, `label`, `hint`, `required` | the control | |
+| `FieldGroup` | `cols` | `Field`s | |
+| `Input` | `modelValue`, `name`, `id`, `type`, any `<input>` attribute | `prefix`, `suffix` | |
+| `Textarea` | `modelValue`, `name`, `id`, `rows` | | |
+| `Select` | `modelValue`, `name`, `id`, `options`, `placeholder` | `<option>`s | |
+| `Checkbox` | `modelValue`, `name`, `id`, `label`, `value` | the label | |
+| `Switch` | `modelValue`, `name`, `id`, `label` | the label | |
+| `RadioGroup` | `modelValue`, `name`, `options`, `inline` | | |
+| `MoneyInput` | `modelValue` (minor units), `name`, `id`, `currency`, `locale` | | |
 | `ThemeScript` | | | (inline, with the CSP nonce) |
 
 | | |
@@ -48,6 +59,7 @@ import { onClick, onKeydown, delegated } from '@cslug/vue-components/runtime'
 | `registry`, `withDependencies(names)` | What `ui:add` copies |
 | `themes` | Presets: `neutral`, `zinc`, `slate`, `blue`, `green`, `rose`, `violet` |
 | `toast(message, { duration?, title? })`, `toast.success/.error/.warning/.info` | A toast in the page's `Toaster` (browser) |
+| `useControl(props, emit)` | For a control of your own inside a `Field`: `{ value, onBlur, attrs, field, form }` (value bound to the `useForm()` form, else the old input) |
 | `csrfToken()`, `formMethod(method)` | The CSRF token for a component's form (server or browser); `{ method, spoof }` for `_method` |
 | `place(anchor, floating, side?, align?)`, `togglePopover(trigger, popover)`, `menuKeydown(event, menu)`, `nextTab(key, i, n, vertical?)`, `selectTab(tablist, i)` | Browser behaviour shared by the script and the islands |
 | `onClick(selector, handler)`, `onKeydown(selector, handler)` | In the browser script: one more delegated behaviour |

@@ -417,6 +417,7 @@
       "devDependencies": {
         "@cslug/http": "workspace:*",
         "@cslug/testing": "workspace:*",
+        "@cslug/validation": "workspace:*",
         "vue": "^3.5.0",
       },
       "peerDependencies": {

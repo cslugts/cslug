@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
+import { FORM } from '../field'
 import { variants } from '../lib'
 import Spinner from './spinner.vue'
 
@@ -33,7 +34,10 @@ const classes = computed(() =>
     {},
   )({ variant: props.variant, size: props.size }),
 )
-const inert = computed(() => props.disabled || props.loading)
+// a submit button of a Form with a useForm() form is busy while it submits
+const form = inject(FORM, undefined)
+const busy = computed(() => props.loading || (props.type === 'submit' && !!form?.form?.processing))
+const inert = computed(() => props.disabled || busy.value)
 </script>
 
 <template>
@@ -47,9 +51,9 @@ const inert = computed(() => props.disabled || props.loading)
     :type="type"
     :class="classes"
     :disabled="inert"
-    :aria-busy="loading || undefined"
+    :aria-busy="busy || undefined"
   >
-    <Spinner v-if="loading" size="1em" label="" />
+    <Spinner v-if="busy" size="1em" label="" />
     <slot />
   </button>
 </template>
