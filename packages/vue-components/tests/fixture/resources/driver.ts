@@ -1,0 +1,97 @@
+// drives the overlays page in headless Chrome and writes what happened into #results
+import { mountIslands } from '@cslug/vue'
+import { toast } from '@cslug/vue-components'
+
+mountIslands()
+
+const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector(s) as T
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+/** Wait until `ok()` (polled), at most `ms`: browser events such as a dialog's close arrive asynchronously. */
+const until = async (ok: () => boolean, ms = 3000) => {
+  for (let t = 0; t < ms && !ok(); t += 20) await wait(20)
+}
+const key = (el: Element, k: string) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }))
+const results: Record<string, unknown> = {}
+
+async function run() {
+  // a dialog in a server view: opened by the component script, closed by its × (a form method="dialog")
+  $('.open-dialog').click()
+  const dialog = $<HTMLDialogElement>('dialog.cs-dialog')
+  results.dialogOpened = dialog.open
+  results.focusInDialog = dialog.contains(document.activeElement)
+  $<HTMLButtonElement>('dialog.cs-dialog .cs-dialog__close').click()
+  await until(() => !dialog.open)
+  results.dialogClosed = !dialog.open
+
+  // the confirm dialog: its form posts DELETE with the CSRF token
+  $('.open-confirm').click()
+  const confirm = document.querySelectorAll<HTMLDialogElement>('dialog.cs-dialog')[1] as HTMLDialogElement
+  results.confirmOpened = confirm.open
+  const form = confirm.querySelector<HTMLFormElement>('form[action="/projects/1"]')
+  results.confirmForm = form
+    ? [form.method, new FormData(form).get('_method'), !!new FormData(form).get('_token')]
+    : null
+  confirm.close()
+
+  // the menu: opens under its button, focus on the first item, arrows and typeahead move, a button item closes it
+  $('.cs-menu-trigger').click()
+  const menu = $('.cs-menu')
+  results.menuOpen = menu.matches(':popover-open')
+  results.menuFocus1 = document.activeElement?.classList.contains('item-edit')
+  key(menu, 'ArrowDown')
+  results.menuFocus2 = document.activeElement?.classList.contains('item-archive')
+  key(menu, 'd')
+  results.menuTypeahead = document.activeElement?.classList.contains('item-delete')
+  key(menu, 'ArrowDown')
+  results.menuWraps = document.activeElement?.classList.contains('item-edit')
+  results.menuExpanded = $('.cs-menu-trigger').getAttribute('aria-expanded')
+  $('.item-archive').click()
+  await until(() => !menu.matches(':popover-open'))
+  results.menuClosedAfterItem = !menu.matches(':popover-open')
+
+  // tabs: click, arrow keys, remembered in the hash
+  const tabs = document.querySelectorAll<HTMLElement>('[data-cs-tabs="t"] [role="tab"]')
+  tabs[1]?.click()
+  results.tabClicked = [
+    tabs[1]?.getAttribute('aria-selected'),
+    $('.panel-2').closest('[role="tabpanel"]')?.hasAttribute('hidden'),
+    $('.panel-1').closest('[role="tabpanel"]')?.hasAttribute('hidden'),
+  ]
+  key(tabs[1] as HTMLElement, 'ArrowRight')
+  results.tabArrow = [tabs[2]?.getAttribute('aria-selected'), document.activeElement === tabs[2], location.hash]
+
+  // accordion: native details, one open at a time
+  const items = document.querySelectorAll<HTMLDetailsElement>('.cs-accordion__item')
+  ;(document.querySelectorAll('.cs-accordion__item summary')[1] as HTMLElement).click()
+  await until(() => !!items[1]?.open && !items[0]?.open)
+  results.accordion = [items[0]?.open, items[1]?.open]
+
+  // dismissible alert
+  $('.the-alert .cs-alert__close').click()
+  results.alertGone = !$('.the-alert')
+
+  // the island: Vue handles its dialog (v-model:open) and tabs (v-model); the component script leaves them alone
+  $('.island-open').click()
+  await until(() => $('.island').dataset.open === 'true')
+  const islandDialog = $<HTMLDialogElement>('.island dialog')
+  results.islandDialogOpen = [islandDialog.open, $('.island').dataset.open]
+  ;(islandDialog.querySelector('.cs-dialog__close') as HTMLElement).click()
+  await until(() => $('.island').dataset.open === 'false')
+  results.islandDialogClosed = [$('.island').dataset.open, $('.island').dataset.closed]
+  const islandTabs = document.querySelectorAll<HTMLElement>('.island [role="tab"]')
+  islandTabs[1]?.click()
+  await until(() => $('.island').dataset.tab === '1')
+  results.islandTab = [$('.island').dataset.tab, islandTabs[1]?.getAttribute('aria-selected')]
+
+  // toasts from code
+  toast.success('Copied', { duration: 60_000 })
+  results.toast = $('.cs-toaster .cs-toast--success .cs-toast__message')?.textContent
+
+  $('#results').textContent = JSON.stringify(results)
+}
+
+setTimeout(() => {
+  run().catch((e) => {
+    $('#results').textContent = `ERROR ${e}`
+  })
+}, 400)

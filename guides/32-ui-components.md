@@ -13,8 +13,8 @@ forms with live validation, layouts with a sidebar, data tables and charts. They
 - **Yours when you want.** Import them from the package and they are upgraded with cslug; or copy one into your
   app with `cslug ui:add` and change anything.
 
-> Status (decision D21): **available** — setup, copies (`ui:add`, `ui:diff`), themes, base components. **Coming**, in
-> the order of `docs/implementation-plan.md` § M16: overlays and navigation, forms, layouts, data tables, charts.
+> Status (decision D21): **available** — setup, copies (`ui:add`, `ui:diff`), themes, base components, overlays and
+> navigation. **Coming**, in the order of `docs/implementation-plan.md` § M16: forms, layouts, data tables, charts.
 > The sections about those are their specification.
 
 ## Setup
@@ -174,7 +174,7 @@ defineProps<{ id: string }>()
     <MenuItem :action="route('projects.archive', { id })" method="post">Archive</MenuItem>
   </DropdownMenu>
 
-  <Tabs>
+  <Tabs remember="project">
     <Tab title="Overview">…</Tab>
     <Tab title="Activity">…</Tab>
   </Tabs>
@@ -185,21 +185,26 @@ defineProps<{ id: string }>()
 
 | Component | Built on | Notes |
 |---|---|---|
-| `Dialog`, `ConfirmDialog` | `<dialog>` | Focus trapped, Esc closes, focus returns to the trigger. `ConfirmDialog` posts a form (`action`, `method`, CSRF token added) |
-| `Drawer` | `<dialog>` | `side` (`left`, `right`, `top`, `bottom`) |
-| `Popover`, `Tooltip` | `popover` | Positioned next to the trigger, flips at the viewport edge |
-| `DropdownMenu`, `MenuItem`, `MenuSeparator` | `popover` | Arrow keys, typeahead; an item is a link, a form post (`action`, `method`) or a button |
-| `Tabs`, `Tab` | buttons + panels | Arrow keys; `remember` keeps the tab in the URL hash |
-| `Accordion`, `AccordionItem` | `<details name>` | `multiple` lets several stay open |
-| `Breadcrumbs`, `Pagination` | links | `Pagination` takes a `Page` from a repository (guide 09) |
+| `Dialog`, `ConfirmDialog` | `<dialog>` | Focus trapped, Esc closes, focus returns to the trigger; `title`, `description`, `size` (`sm` … `xl`, `full`), `dismissible` (backdrop click, default true), `hideClose`; slots `trigger`, `default`, `footer`. `ConfirmDialog` posts a form (`action`, `method`: CSRF token and `_method` added), or emits `confirm` without `action` |
+| `Drawer` | `<dialog>` | `side` (`left`, `right` default, `top`, `bottom`) |
+| `Popover` | `popover` | `side`, `align`; positioned next to the trigger, flips at the viewport edge; a click outside closes it |
+| `Tooltip` | CSS | `text`, `side`; shown on hover and focus, no script |
+| `DropdownMenu`, `MenuItem`, `MenuSeparator` | `popover` | `label` (or a `trigger` slot), `align`, `variant`; arrow keys, Home, End, typeahead; an item is a link (`href`), a form post (`action`, `method`) or a button (`@select`), with `icon`, `variant="danger"`, `disabled` |
+| `Tabs`, `Tab` | buttons + panels | Arrow keys, Home, End; `remember="key"` keeps the tab in the URL hash; `vertical`; `Tab` takes `title`, `disabled` |
+| `Accordion`, `AccordionItem` | `<details name>` | No script; `multiple` lets several stay open; `AccordionItem` takes `title`, `open` |
+| `Breadcrumbs` | links | `items: { label, href? }[]`, the last is the current page |
+| `Pagination` | links | A `Page` from a repository (guide 09) or its `meta`; keeps the query string, sets `?page=` (`param`) |
 | `Toaster`, `toast()` | | See below |
 
-In an island, control them with `v-model:open` (`<Dialog v-model:open="editing">`) and listen to `@close`.
+Dialogs, popovers, menus, tabs and dismissible alerts work in server views thanks to the component script (a few KB,
+added only to the pages that use them). In an island they are plain Vue: control a dialog with `v-model:open`
+(`<Dialog v-model:open="editing">`) and listen to `@close`; tabs take `v-model` (the index).
 
 ### Toasts
 
 Put `<Toaster />` in your layout. It shows the flash messages of a redirect (`redirect().with('success',
-'Saved')`, guide 06) with no JavaScript needed, and an island can raise more:
+'Saved')`, guide 06: keys `success`, `error`, `warning`, `info`) with no JavaScript needed; they fade after
+`duration` (5 s), and hovering keeps them. An island can raise more:
 
 ```ts
 import { toast } from '@cslug/vue-components'
@@ -440,8 +445,8 @@ test('the customers table sorts by name', async () => {
 ## Reference
 
 ```ts
-import { variants, toast, Button, Card, Dialog, Form, Field, Input, AppShell, Grid, DataTable, LineChart,
-  type TableResult } from '@cslug/vue-components'
+import { variants, toast, Button, Card, Dialog, Drawer, ConfirmDialog, DropdownMenu, MenuItem, Tabs, Tab, Toaster,
+  Form, Field, Input, AppShell, Grid, DataTable, LineChart, type TableResult } from '@cslug/vue-components'
 import { tableQuery } from '@cslug/vue-components/server'
 ```
 

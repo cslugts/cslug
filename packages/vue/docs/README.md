@@ -9,7 +9,9 @@ browser builds see the same input (see spikes/a-vue-islands). At render time:
 1. The page renders with `vue/server-renderer`. Each component records itself, so the CSS of the components
    that rendered (scoped, SCSS compiled) goes into the page.
 2. An island renders its component with the **serialized** props (what the browser will get) inside
-   `<cslug-island data-island data-hydrate data-props>`, and records its `lang` namespaces.
+   `<cslug-island data-island data-hydrate data-props>`, and records its `lang` namespaces. It renders as **its own
+   app** sharing the page's render state, as it is mounted in the browser: `useId()` and `inject()` give the same
+   results on both sides, so it hydrates without mismatches (the page's `provide()` does not reach an island).
 3. `<Assets>` was a placeholder. It becomes the CSRF meta tag, the entry CSS, the component CSS and, only if
    the page has islands, the page data (`#cslug-data`), the island chunk preloads and the client script. With a
    CSP nonce on the request (`ctx.nonce`, set by `csp()` from `@cslug/security`), its `<script>` and `<style>` tags

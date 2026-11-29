@@ -24,6 +24,17 @@ A component that needs a browser behaviour calls `useRuntime('@cslug/vue-compone
 |---|---|
 | `data-cs-theme-toggle` | Switches light and dark, stored in `localStorage` (`cs-theme`); `<ThemeScript>` in `<head>` applies it before paint |
 | `data-cs-dismiss` | Removes the closest `[data-cs-dismissible]` (a dismissible `Alert`) |
+| `data-cs-dialog-open="<id>"` | Opens that `<dialog>` with `showModal()`; a click on the backdrop of a `[data-cs-dismissible-backdrop]` dialog closes it |
+| `data-cs-popover="<id>"`, `data-cs-menu="<id>"` | Toggles that `popover` next to the trigger (`place()`: flips at the edges); a menu focuses its first item |
+| `[role="menu"]` keydown | Arrow keys, Home, End, typeahead (`menuKeydown`); a button item closes the menu |
+| `[data-cs-tabs] [role="tab"]` | Click and arrow keys select a tab (`selectTab`: roving tabindex, panels); `data-cs-tabs="key"` keeps it in the hash, restored on load |
+
+A dialog reports its closing to `v-model:open` once, whichever way it closed: its own `close()`, a `method="dialog"`
+form (the ×, Cancel), Escape, the backdrop, or the native `close` event (which some browsers do not fire for
+`dialog.close()`).
+
+Accordions (`<details name>`), tooltips (CSS) and toasts from flash messages (a CSS animation fades them) need no
+script.
 
 Elements inside `<cslug-island>` are left alone: there, the component's own Vue handlers do the same. Later
 features add handlers with `onClick(selector, handler)` from `@cslug/vue-components/runtime`.

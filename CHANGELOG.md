@@ -17,6 +17,18 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
   `Separator`, `Skeleton`, `Kbd`, `VisuallyHidden`, `ThemeToggle`, `ThemeScript`; `variants()`; the component
   script (added only to pages that need it). `cslug add vue-components`; `cslug ui:add` copies components into
   `resources/components/ui/`, `ui:diff` compares a copy with the package, `ui:theme` applies a preset.
+- **vue-components:** overlays and navigation: `Dialog`, `Drawer`, `ConfirmDialog` (posts a form with the CSRF token
+  and `_method`), `Popover`, `Tooltip` (CSS only), `DropdownMenu` with `MenuItem` (link, form post or button) and
+  `MenuSeparator`, `Tabs`/`Tab` (`remember` in the hash), `Accordion`/`AccordionItem` (native `<details name>`),
+  `Toaster` (flash messages, no script) and `toast()`, `Breadcrumbs`, `Pagination`. In server views they work
+  through the component script (native `<dialog>` and `popover`, keyboard navigation); in islands with
+  `v-model:open` / `v-model`. Checked in headless Chrome.
+
+### Fixes
+- **vue:** an island renders on the server as its own app (sharing the page's render state), as it is mounted in
+  the browser: `useId()` and `inject()` match and the island hydrates without mismatches (before, ids from
+  `useId()` differed and Vue skipped event listeners on mismatched elements). The page's `provide()` no longer
+  reaches an island's server render, matching the browser.
 
 ## 0.23.0 (2026-11-29)
 
