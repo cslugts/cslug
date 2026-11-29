@@ -96,6 +96,18 @@ async function run() {
   await until(() => $('.reg').dataset.done === 'yes')
   results.submitted = [$('.reg').dataset.done, !$('.reg .cs-field__error')]
 
+  // the app shell: collapse (remembered), the mobile drawer opened and closed
+  const shell = $('[data-cs-shell]')
+  $('[data-cs-sidebar-toggle]').click()
+  results.shellCollapsed = ['collapsed' in shell.dataset, localStorage.getItem('cs-sidebar')]
+  $('[data-cs-sidebar-toggle]').click()
+  results.shellExpanded = ['collapsed' in shell.dataset, localStorage.getItem('cs-sidebar')]
+  $('[data-cs-sidebar-open]').click()
+  const opened = 'mobileOpen' in shell.dataset
+  $('[data-cs-sidebar-close]').click()
+  results.shellDrawer = [opened, 'mobileOpen' in shell.dataset]
+  results.navCurrent = $('.cs-nav-item')?.getAttribute('aria-current')
+
   // toasts from code
   toast.success('Copied', { duration: 60_000 })
   results.toast = $('.cs-toaster .cs-toast--success .cs-toast__message')?.textContent

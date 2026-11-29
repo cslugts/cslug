@@ -1,34 +1,24 @@
 <script setup lang="ts">
-import { useT, useRequest, route } from '@cslug/vue'
+import { useT, route } from '@cslug/vue'
+import { AuthLayout, Button, Field, Form, Input } from '@cslug/vue-components'
 import Layout from '../layouts/default.vue'
 
 const { t } = useT()
-const { csrfToken, errors, old } = useRequest()
 </script>
 
 <template>
   <Layout :title="t('auth.register')">
-    <h1>{{ t('auth.register') }}</h1>
-    <form class="stack" :action="route('register.store')" method="post">
-      <input type="hidden" name="_token" :value="csrfToken" />
-
-      <label for="name">{{ t('auth.name') }}</label>
-      <input id="name" name="name" :value="old.name" :aria-invalid="!!errors.name" required />
-      <p v-if="errors.name" class="error">{{ errors.name }}</p>
-
-      <label for="email">{{ t('auth.email') }}</label>
-      <input id="email" name="email" type="email" :value="old.email" :aria-invalid="!!errors.email" required />
-      <p v-if="errors.email" class="error">{{ errors.email }}</p>
-
-      <label for="password">{{ t('auth.password') }}</label>
-      <input id="password" name="password" type="password" minlength="12" required />
-      <p v-if="errors.password" class="error">{{ errors.password }}</p>
-
-      <label for="passwordConfirmation">{{ t('auth.password_confirmation') }}</label>
-      <input id="passwordConfirmation" name="passwordConfirmation" type="password" required />
-      <p v-if="errors.passwordConfirmation" class="error">{{ errors.passwordConfirmation }}</p>
-
-      <button>{{ t('auth.register') }}</button>
-    </form>
+    <AuthLayout :title="t('auth.register')">
+      <template #brand>{{ t('app.name') }}</template>
+      <!-- a plain form: after a failed post, the fields show the old input and the errors -->
+      <Form :action="route('register.store')">
+        <Field name="name" :label="t('auth.name')"><Input required /></Field>
+        <Field name="email" :label="t('auth.email')"><Input type="email" required /></Field>
+        <Field name="password" :label="t('auth.password')"><Input type="password" minlength="12" required /></Field>
+        <Field name="passwordConfirmation" :label="t('auth.password_confirmation')"><Input type="password" required /></Field>
+        <Button type="submit">{{ t('auth.register') }}</Button>
+      </Form>
+      <template #footer><a :href="route('login')">{{ t('auth.login') }}</a></template>
+    </AuthLayout>
   </Layout>
 </template>

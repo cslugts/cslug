@@ -16,6 +16,7 @@ A small todo app that exercises most of cslug. It is what `bun create cslug` sho
 | Feature | Where | cslug module |
 |---|---|---|
 | Register / login / logout (sessions, CSRF, throttling) | `app/controllers/auth/`, `resources/views/auth/` | http, auth, validation |
+| Layout, forms and pages built from UI components (`AppShell`, `AuthLayout`, `Form`/`Field`, `PageHeader`, `EmptyState`, toasts) | `resources/views/`, `resources/components/new-todo-form.vue` | vue-components |
 | Todo CRUD, owner-only (policy) | `todo-controller.ts`, `todo-policy.ts` | http, auth |
 | Typed table, repository, builder + tagged SQL | `app/tables/`, `app/repositories/` | db |
 | Transaction + row lock + event | `todo-service.ts` → `TodoCompleted` | db, core events |

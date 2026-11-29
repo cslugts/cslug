@@ -48,7 +48,7 @@
       }
     },
     {
-      "includes": ["packages/vue-components/src/components/**"],
+      "includes": ["packages/vue-components/src/components/**", "packages/vue-components/src/layout.ts"],
       "linter": {
         "rules": {
           "style": {

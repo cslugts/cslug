@@ -14,8 +14,8 @@ forms with live validation, layouts with a sidebar, data tables and charts. They
   app with `cslug ui:add` and change anything.
 
 > Status (decision D21): **available** — setup, copies (`ui:add`, `ui:diff`), themes, base components, overlays and
-> navigation, forms. **Coming**, in the order of `docs/implementation-plan.md` § M16: layouts, data tables, charts
-> (and a `Combobox`, with the admin's relation fields).
+> navigation, forms, layouts. **Coming**, in the order of `docs/implementation-plan.md` § M16: data tables, charts
+> (and a `Combobox`, with the admin's relation fields). The starter kit (`apps/starter-kit`) uses them.
 > The sections about those are their specification.
 
 ## Setup
@@ -289,15 +289,15 @@ a lost connection) shows above the fields. `Form` emits `success` (the response)
 ```vue
 <!-- resources/views/layouts/app.vue -->
 <script setup lang="ts">
-import { AppShell, DropdownMenu, MenuItem, NavItem, NavGroup, ThemeToggle, Toaster } from '@cslug/vue-components'
-import { Assets, route, sharedData } from '@cslug/vue'
+import { AppShell, DropdownMenu, MenuItem, NavItem, NavGroup, ThemeScript, ThemeToggle, Toaster } from '@cslug/vue-components'
+import { Assets, route, useRequest } from '@cslug/vue'
 defineProps<{ title: string }>()
-const user = sharedData<{ name: string }>('user') // shared by your middleware (guide 08, "Data for every page")
+const { user } = useRequest() // the signed-in user (guide 15)
 </script>
 
 <template>
   <html lang="en">
-    <head><title>{{ title }}</title><Assets entry="client" /></head>
+    <head><title>{{ title }}</title><ThemeScript /><Assets entry="client" /></head>
     <body>
       <AppShell :title="title">
         <template #brand>Acme</template>
@@ -308,9 +308,11 @@ const user = sharedData<{ name: string }>('user') // shared by your middleware (
             <NavItem :href="route('customers.index')" icon="users">Customers</NavItem>
           </NavGroup>
         </template>
-        <template #user>
-          <DropdownMenu :label="user.name"><MenuItem :action="route('logout')" method="post">Log out</MenuItem></DropdownMenu>
+        <template #top>
           <ThemeToggle />
+          <DropdownMenu :label="user?.name" align="end" variant="ghost">
+            <MenuItem :action="route('logout')" icon="log-out">Log out</MenuItem>
+          </DropdownMenu>
         </template>
         <slot />
       </AppShell>
@@ -320,19 +322,24 @@ const user = sharedData<{ name: string }>('user') // shared by your middleware (
 </template>
 ```
 
-`AppShell` has a sidebar that collapses (remembered in a cookie) and becomes a drawer on small screens, a top bar,
-and the page. The current page's `NavItem` is marked from the request URL. Its `aside` slot adds a right panel.
+`AppShell` has a sidebar that collapses to icons (remembered in the browser, restored before the page paints) and
+becomes a drawer on small screens, a top bar, and the page. The current page's `NavItem` is marked from the request
+URL (`aria-current="page"`, also for the pages below it unless `exact`). Its `aside` slot adds a right panel.
 
 | Component | Props |
 |---|---|
-| `AppShell` | `title`, `collapsible` (default true), `sidebar` (`left`, `right`, `none`); slots `brand`, `nav`, `user`, `top`, `aside`, `default` |
+| `AppShell` | `title`, `collapsible` (default true), `sidebar` (`left`, `right`, `none`), `label` (of the navigation); slots `brand`, `nav`, `user`, `top`, `aside`, `default` |
+| `NavItem`, `NavGroup` | `href`, `icon`, `exact`, `active` (overrides the URL check), `badge`; `NavGroup` takes a `title` |
 | `PageHeader` | `title`, `description`; slots `breadcrumbs`, `actions` |
 | `Container` | `size` (`sm` … `xl`, `full`) |
 | `Grid` | `cols` (`"1 md:2 xl:4"`: per breakpoint), `gap` |
 | `Stack`, `Cluster` | `gap`, `align`, `justify` (vertical; wrapping row) |
 | `Split` | `side` width (`"18rem"`), `reverse`: a main column and a side column, stacked on mobile |
 | `Section`, `EmptyState` | `title`, `description`; `EmptyState` takes an `icon` and an action slot |
-| `AuthLayout` | A centred card for sign-in pages |
+| `AuthLayout` | A centred card for sign-in pages: `title`, `description`; slots `brand`, `default`, `footer` |
+
+`Grid`, `Stack`, `Cluster`, `Split` and `Container` take `as` (the element, default `div`); a numeric `gap` is in
+steps of 0.25rem (`gap="6"` = 1.5rem). Their CSS is in the theme, so `ui:add` does not copy them.
 
 ## Data tables
 
@@ -451,8 +458,9 @@ test('the customers table sorts by name', async () => {
 
 ```ts
 import { variants, toast, Button, Card, Dialog, Drawer, ConfirmDialog, DropdownMenu, MenuItem, Tabs, Tab, Toaster,
-  Form, Field, FieldGroup, Input, Textarea, Select, Checkbox, Switch, RadioGroup, MoneyInput, AppShell, Grid,
-  DataTable, LineChart, type TableResult } from '@cslug/vue-components'
+  Form, Field, FieldGroup, Input, Textarea, Select, Checkbox, Switch, RadioGroup, MoneyInput, AppShell, NavItem,
+  NavGroup, PageHeader, Section, EmptyState, AuthLayout, Grid, Stack, Cluster, Split, Container, DataTable, LineChart,
+  type TableResult } from '@cslug/vue-components'
 import { tableQuery } from '@cslug/vue-components/server'
 ```
 

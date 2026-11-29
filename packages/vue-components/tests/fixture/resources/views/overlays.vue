@@ -4,12 +4,14 @@ import {
   Accordion,
   AccordionItem,
   Alert,
+  AppShell,
   Button,
   ConfirmDialog,
   Dialog,
   DropdownMenu,
   MenuItem,
   MenuSeparator,
+  NavItem,
   Tab,
   Tabs,
   Toaster,
@@ -52,6 +54,10 @@ import RegisterIsland from '../components/register-island.vue'
       <OverlayIsland hydrate="load" />
       <RegisterIsland hydrate="load" />
       <Toaster />
+      <AppShell title="Shell">
+        <template #nav><NavItem href="/overlays" icon="home">Home</NavItem></template>
+        <p>page</p>
+      </AppShell>
       <pre id="results"></pre>
     </body>
   </html>

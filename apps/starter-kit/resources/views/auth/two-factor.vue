@@ -1,31 +1,20 @@
 <script setup lang="ts">
-import { useT, useRequest, route } from '@cslug/vue'
+import { useT, route } from '@cslug/vue'
+import { AuthLayout, Button, Field, Form, Input } from '@cslug/vue-components'
 import Layout from '../layouts/default.vue'
 
 const { t } = useT()
-const { csrfToken, errors } = useRequest()
 </script>
 
 <template>
   <Layout :title="t('auth.two_factor')">
-    <h1>{{ t('auth.two_factor') }}</h1>
-    <p>{{ t('auth.two_factor_intro') }}</p>
-    <form class="stack" :action="route('two-factor.store')" method="post">
-      <input type="hidden" name="_token" :value="csrfToken" />
-
-      <label for="code">{{ t('auth.code') }}</label>
-      <input
-        id="code"
-        name="code"
-        autocomplete="one-time-code"
-        :aria-invalid="!!errors.code"
-        required
-        autofocus
-      />
-      <p v-if="errors.code" class="error">{{ errors.code }}</p>
-      <p class="hint">{{ t('auth.recovery_hint') }}</p>
-
-      <button>{{ t('auth.verify') }}</button>
-    </form>
+    <AuthLayout :title="t('auth.two_factor')" :description="t('auth.two_factor_intro')">
+      <Form :action="route('two-factor.store')">
+        <Field name="code" :label="t('auth.code')" :hint="t('auth.recovery_hint')">
+          <Input autocomplete="one-time-code" required autofocus />
+        </Field>
+        <Button type="submit">{{ t('auth.verify') }}</Button>
+      </Form>
+    </AuthLayout>
   </Layout>
 </template>

@@ -43,4 +43,5 @@ async function remove() {
 .done .title { text-decoration: line-through; color: $muted; }
 .overdue .due { color: $danger; font-weight: 600; }
 .todo[data-priority='high'] .title { font-weight: 600; }
+.link { padding: 0 $space-2; font-size: 1.25rem; line-height: 1; color: $danger; background: none; border: 0; cursor: pointer; }
 </style>
