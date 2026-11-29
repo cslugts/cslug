@@ -2,13 +2,14 @@
 
 `@cslug/oauth` lets people sign in with GitHub, Google, Apple, Microsoft, GitLab, Discord, Facebook, LinkedIn or X.
 You send the user to the provider; the provider sends them back to your callback with a code; the package checks
-that answer, exchanges the code and gives you who signed in. What you do with that person (find or create a user,
-log them in) is your code.
+that answer, exchanges the code and gives you who signed in. `SocialLogin` then finds or creates the user, links
+the provider account to them and signs them in through `@cslug/auth`.
 
 ## Setup
 
 ```bash
 cslug add oauth         # bun add @cslug/oauth; OAuthProvider in bootstrap/providers.ts; config/oauth.ts
+cslug migrate           # cslug_social_accounts: which provider account belongs to which user
 ```
 
 ```ts
@@ -23,6 +24,8 @@ export default defineConfig({
       redirect: '/auth/github/callback', // made absolute with APP_URL
     },
   },
+  linkByEmail: 'verified', // link a sign-in to the user with the same verified email (false: never)
+  storeTokens: true,       // keep the provider's tokens (encrypted) in cslug_social_accounts
 })
 ```
 
@@ -45,19 +48,17 @@ Use one app per environment: the callback URL must match exactly.
 
 ## Routes and controller
 
-Two routes per provider: one that sends the user away, one they come back to. Both are guest routes.
+Two routes per provider: one that sends the user away, one they come back to. They are not in the `guest()`
+group: a signed-in user who goes through them links the provider to their account (below).
 
 ```ts
 // routes/web.ts
 import { defineRoutes } from '@cslug/http'
-import { guest } from '@cslug/auth'
 import { SocialController } from '#app/controllers/auth/social-controller'
 
 export default defineRoutes((r) => {
-  r.group({ middleware: [guest()] }, (r) => {
-    r.get('/auth/:provider', [SocialController, 'redirect']).name('social.redirect')
-    r.get('/auth/:provider/callback', [SocialController, 'callback']).name('social.callback')
-  })
+  r.get('/auth/:provider', [SocialController, 'redirect']).name('social.redirect')
+  r.get('/auth/:provider/callback', [SocialController, 'callback']).name('social.callback')
 })
 ```
 
@@ -65,13 +66,14 @@ export default defineRoutes((r) => {
 // app/controllers/auth/social-controller.ts
 import { inject, NotFoundError } from '@cslug/core'
 import { type HttpContext, redirect, route } from '@cslug/http'
-import { OAuth } from '@cslug/oauth'
+import { OAuth, SocialLogin } from '@cslug/oauth'
 import { UserRepository } from '#app/repositories/user-repository'
 
-@inject(OAuth, UserRepository)
+@inject(OAuth, SocialLogin, UserRepository)
 export class SocialController {
   constructor(
     private readonly oauth: OAuth,
+    private readonly social: SocialLogin,
     private readonly users: UserRepository,
   ) {}
 
@@ -81,28 +83,90 @@ export class SocialController {
   }
 
   async callback(ctx: HttpContext) {
-    const social = await this.oauth.driver(ctx.params.provider as string).user(ctx)
-    // only a verified email may match an existing account: anyone can open a provider account with your address
-    if (!social.email || !social.emailVerified)
-      return redirect().to(route('login')).with('error', 'Your account has no verified email address')
-    const user =
-      (await this.users.findByEmail(social.email)) ??
-      (await this.users.create({ email: social.email, name: social.name ?? social.email, passwordHash: '!' }))
-    if ((await ctx.auth.beginLogin(user)) === 'two-factor') return redirect().to(route('two-factor'))
+    const person = await this.oauth.driver(ctx.params.provider as string).user(ctx)
+    const { status } = await this.social.login(ctx, person, {
+      // nobody matches: a new account (without a password)
+      create: (p) => this.users.create({ email: p.email ?? '', name: p.name ?? p.nickname ?? 'New user', passwordHash: null }),
+    })
+    if (status === 'two-factor') return redirect().to(route('two-factor'))
+    if (status === 'linked') return redirect().to(person.returnTo ?? route('home')).with('success', 'Account connected')
     return redirect().intended(route('home'))
   }
 }
 ```
 
-`beginLogin()` is the same step as after a password: with two-factor authentication on, the user still enters
-their code. `passwordHash: '!'` is not a valid hash, so that account cannot sign in with a password until the user
-sets one.
+`SocialLogin.login()` decides who this is, in order:
+
+1. **Someone is signed in**: the provider account is linked to them (status `linked`, see "Linking from settings").
+2. **The provider account is linked already**: its user signs in. Emails can change; the link stays.
+3. **The provider verified the email and a user has it**: the account is linked to that user, who signs in. An
+   unverified email never matches: anyone can open a provider account with your address. `linkByEmail: false`
+   (in `config/oauth.ts` or the call) turns this off.
+4. **Otherwise** `create(person)` makes the user, and the account is linked. Without `create`, the sign-in is a 403
+   `oauth.no_account` (an app where accounts are invited, not opened).
+
+The sign-in is `auth.beginLogin()`, the same step as after a password: with two-factor authentication on, the user
+still enters their code (status `two-factor`). The result is `{ status, user, created }`.
 
 On the login page, a link starts the sign-in:
 
 ```vue
 <a :href="route('social.redirect', { provider: 'github' })">Sign in with GitHub</a>
 ```
+
+### Linking from settings
+
+A signed-in user can connect more providers: the same two routes, reached while signed in, link the account
+instead of signing in (status `linked`; send them back to their settings). `SocialAccounts` lists and removes the
+links:
+
+```ts
+import { resolve } from '@cslug/core'
+import { SocialAccounts } from '@cslug/oauth'
+
+const socialAccounts = resolve(SocialAccounts)
+const accounts = await socialAccounts.forUser(String(user.id))  // [{ provider, providerId, email, … }], no tokens
+await socialAccounts.unlink(String(user.id), 'github')           // "Disconnect GitHub"
+const token = await socialAccounts.token(String(user.id), 'github') // to call GitHub's API for this user
+```
+
+A provider account linked to someone else is a 409 `oauth.account_taken`; a second account of the same provider
+for one user is a 409 `oauth.provider_linked`. Before letting someone unlink their last provider, check they have a
+password (or another provider): otherwise they cannot sign in any more.
+
+Tokens are stored encrypted with `APP_KEY`. A refresh token is kept when a later sign-in does not send a new one.
+`storeTokens: false` in `config/oauth.ts` stores none.
+
+### Users without a password
+
+Someone who signed up with GitHub has no password. Make the column nullable:
+
+```sql
+-- database/migrations/20261201_120000_password_optional.sql
+-- up
+alter table users alter column password_hash drop not null;
+-- down
+alter table users alter column password_hash set not null;
+```
+
+```ts
+// app/tables/user-table.ts
+import { id, type Row, table, text, timestamp, timestamps } from '@cslug/database'
+
+export const users = table('users', {
+  id: id(),
+  name: text(),
+  email: text().unique(),
+  passwordHash: text().nullable(), // was text()
+  emailVerifiedAt: timestamp().nullable(),
+  ...timestamps(),
+})
+
+export type User = Row<typeof users>
+```
+
+`auth.attempt()` refuses an account without a password hash, with the same timing as a wrong password. Offer a
+"set a password" page (a magic link, or the password reset flow) for people who want one.
 
 ### What `user()` returns
 
@@ -274,12 +338,16 @@ No provider is called: `redirect()` goes straight to your callback route and `us
 - **PKCE** (S256) on every provider that supports it, so a stolen code is useless.
 - **ID tokens** are verified: signature against the provider's published keys, issuer, audience, expiry, nonce.
 - **Verified emails only** for matching an existing account.
+- **Two-factor authentication** applies to social sign-ins too (`beginLogin()`).
+- **Tokens** are encrypted at rest; links, unlinks and sign-ins are events, recorded in the audit log when
+  `@cslug/security` is installed.
 
 ## Reference
 
 ```ts
-import { OAuth, OAuthProvider, OAuthDriver, OAuthError, OAuthFake, defineProvider, verifyIdToken,
-  type OAuthUser, type OAuthToken, type OAuthConfig, type ProviderConfig, type ProviderDefinition } from '@cslug/oauth'
+import { OAuth, OAuthProvider, OAuthDriver, OAuthError, OAuthFake, SocialLogin, SocialAccounts, SocialAccountLinked,
+  SocialAccountUnlinked, SocialLoginSucceeded, defineProvider, verifyIdToken, type OAuthUser, type OAuthToken,
+  type OAuthConfig, type ProviderConfig, type ProviderDefinition, type SocialAccount } from '@cslug/oauth'
 ```
 
 | | |
@@ -289,6 +357,9 @@ import { OAuth, OAuthProvider, OAuthDriver, OAuthError, OAuthFake, defineProvide
 | `OAuthDriver` | `redirect(ctx, { returnTo })`, `user(ctx)`, `userFromToken(token)`, `userFromIdToken(token, { nonce })`, `scopes()`, `with()` |
 | `OAuthUser` | `{ provider, id, email, emailVerified, name, nickname, avatar, token, returnTo, raw }` |
 | `OAuthError` | `oauth.denied`, `oauth.state`, `oauth.exchange`, `oauth.id_token`… (400 or 502) |
+| `SocialLogin` | `login(ctx, person, { create, linkByEmail })` → `{ status, user, created }`; `link(ctx, person)` |
+| `SocialAccounts` | `find(provider, id)`, `forUser(userId)`, `link(userId, person)`, `unlink(userId, provider)`, `token(userId, provider)` |
+| `SocialAccountLinked`, `SocialAccountUnlinked`, `SocialLoginSucceeded` | Events (in the audit log with `@cslug/security`) |
 | `defineProvider()` | A provider of your own |
 | `OAuthFake` | `fakes: ['oauth']`: `as()`, `deny()`, `assertRedirected()`, `assertNotRedirected()` |
 

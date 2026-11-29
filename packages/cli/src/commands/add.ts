@@ -75,7 +75,7 @@ export const ADDITIONS: Record<string, Addition> = {
     packages: ['@cslug/oauth'],
     providers: { from: '@cslug/oauth', names: ['OAuthProvider'] },
     config: 'oauth',
-    next: 'set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET (or another provider in config/oauth.ts), then add a redirect and a callback route (guide 28)',
+    next: 'cslug migrate (creates cslug_social_accounts); set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET (or another provider in config/oauth.ts), then add the redirect and callback routes and a SocialController (guide 28)',
   },
   ai: {
     packages: ['@cslug/ai'],

@@ -23,6 +23,7 @@
   },
   "files": [
     "src",
+    "migrations",
     "docs",
     "README.md"
   ],
@@ -31,9 +32,21 @@
   },
   "peerDependencies": {
     "@cslug/core": "workspace:*",
-    "@cslug/http": "workspace:*"
+    "@cslug/http": "workspace:*",
+    "@cslug/database": "workspace:*",
+    "@cslug/auth": "workspace:*"
   },
   "devDependencies": {
-    "@cslug/testing": "workspace:*"
+    "@cslug/testing": "workspace:*",
+    "@cslug/validation": "workspace:*",
+    "@cslug/security": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@cslug/database": {
+      "optional": true
+    },
+    "@cslug/auth": {
+      "optional": true
+    }
   }
 }

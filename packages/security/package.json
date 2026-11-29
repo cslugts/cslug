@@ -38,13 +38,17 @@
     "@cslug/core": "workspace:*",
     "@cslug/http": "workspace:*",
     "@cslug/database": "workspace:*",
-    "@cslug/auth": "workspace:*"
+    "@cslug/auth": "workspace:*",
+    "@cslug/oauth": "workspace:*"
   },
   "peerDependenciesMeta": {
     "@cslug/database": {
       "optional": true
     },
     "@cslug/auth": {
+      "optional": true
+    },
+    "@cslug/oauth": {
       "optional": true
     }
   },

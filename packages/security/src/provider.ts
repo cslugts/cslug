@@ -57,6 +57,8 @@ type AuthEvents = Record<
   | 'TokenRevoked',
   AuthEvent
 >
+/** @cslug/oauth's events (an optional peer, typed locally like @cslug/auth's). */
+type OAuthEvents = Record<'SocialAccountLinked' | 'SocialAccountUnlinked' | 'SocialLoginSucceeded', AuthEvent>
 const importOptional = <M>(name: string): Promise<M> => import(name)
 
 /** Rows in the ambient transaction, through @cslug/database. */
@@ -115,7 +117,10 @@ export class SecurityProvider extends ServiceProvider {
     const authEvents = await importOptional<AuthEvents>('@cslug/auth').catch(() => undefined)
     if (!authEvents) return
     if (config.lockout) this.lockout(authEvents)
-    if (audit.store && config.audit !== false && config.audit?.auth !== false) this.recordAuth(authEvents, audit)
+    if (audit.store && config.audit !== false && config.audit?.auth !== false) {
+      const oauth = await importOptional<OAuthEvents>('@cslug/oauth').catch(() => undefined)
+      this.recordAuth(authEvents, audit, oauth)
+    }
   }
 
   /** Refuse a locked account before its password is checked; count failed passwords; reset after a login. */
@@ -141,7 +146,7 @@ export class SecurityProvider extends ServiceProvider {
   }
 
   /** Each auth event becomes an entry (action: the event's name); a failure to record is logged, not thrown. */
-  private recordAuth(a: AuthEvents, audit: Audit) {
+  private recordAuth(a: AuthEvents, audit: Audit, oauth?: OAuthEvents) {
     const bus = this.app.resolve(EventBus)
     const log = this.app.resolve(Logger)
     const events: AuthEvent[] = [
@@ -154,6 +159,7 @@ export class SecurityProvider extends ServiceProvider {
       a.TokenCreated,
       a.TokenRevoked,
       AccountLocked as unknown as AuthEvent,
+      ...(oauth ? [oauth.SocialAccountLinked, oauth.SocialAccountUnlinked, oauth.SocialLoginSucceeded] : []),
     ]
     for (const event of events) {
       const action = event.eventName

@@ -182,12 +182,20 @@
       "name": "@cslug/oauth",
       "version": "0.15.0",
       "devDependencies": {
+        "@cslug/security": "workspace:*",
         "@cslug/testing": "workspace:*",
+        "@cslug/validation": "workspace:*",
       },
       "peerDependencies": {
+        "@cslug/auth": "workspace:*",
         "@cslug/core": "workspace:*",
+        "@cslug/database": "workspace:*",
         "@cslug/http": "workspace:*",
       },
+      "optionalPeers": [
+        "@cslug/auth",
+        "@cslug/database",
+      ],
     },
     "packages/queue": {
       "name": "@cslug/queue",
@@ -239,10 +247,12 @@
         "@cslug/core": "workspace:*",
         "@cslug/database": "workspace:*",
         "@cslug/http": "workspace:*",
+        "@cslug/oauth": "workspace:*",
       },
       "optionalPeers": [
         "@cslug/auth",
         "@cslug/database",
+        "@cslug/oauth",
       ],
     },
     "packages/storage": {
