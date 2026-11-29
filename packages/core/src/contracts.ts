@@ -290,6 +290,47 @@ export class MemorySessionStore extends SessionStore {
   }
 }
 
+// ── PubSub ───────────────────────────────────────────────────────────────────────────────────────────
+/** A message handler; it gets the message as published (a string). */
+export type PubSubHandler = (message: string, topic: string) => unknown
+
+/**
+ * Publish a message to every process subscribed to a topic (web processes pushing to browsers, a worker's job
+ * reaching them). Messages are not stored: a subscriber gets what is published while it listens.
+ */
+export abstract class PubSub {
+  abstract publish(topic: string, message: string): Promise<void>
+  /** Listen to a topic; returns the unsubscribe function. */
+  abstract subscribe(topic: string, handler: PubSubHandler): Promise<() => Promise<void>>
+  /** Close connections (at shutdown). */
+  async close(): Promise<void> {}
+}
+
+/** In-process `PubSub`: one process only (tests, development without Redis). */
+export class MemoryPubSub extends PubSub {
+  private readonly topics = new Map<string, Set<PubSubHandler>>()
+
+  async publish(topic: string, message: string): Promise<void> {
+    for (const handler of [...(this.topics.get(topic) ?? [])]) {
+      try {
+        await handler(message, topic)
+      } catch {
+        // a failing subscriber must not stop the others (as with Redis, where each runs on its own)
+      }
+    }
+  }
+
+  async subscribe(topic: string, handler: PubSubHandler): Promise<() => Promise<void>> {
+    let set = this.topics.get(topic)
+    if (!set) this.topics.set(topic, (set = new Set()))
+    set.add(handler)
+    return async () => {
+      set.delete(handler)
+      if (!set.size) this.topics.delete(topic)
+    }
+  }
+}
+
 // ── AuthUser ─────────────────────────────────────────────────────────────────────────────────────────
 /**
  * The signed-in user's type, which apps declare once (`config/index.ts`):

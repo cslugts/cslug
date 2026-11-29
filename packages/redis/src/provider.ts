@@ -4,11 +4,13 @@ import {
   HEALTH_CHECKS,
   healthCheck,
   Lock,
+  PubSub,
   RateLimiter,
   ServiceProvider,
   SessionStore,
 } from '@cslug/core'
 import { RedisCache, RedisLock, RedisRateLimiter, RedisSessionStore } from './drivers'
+import { RedisPubSub } from './pubsub'
 import { Redis, type RedisConfig } from './redis'
 
 /** All named connections: `resolve(RedisConnections).get('default')`. */
@@ -37,8 +39,8 @@ export class RedisConnections {
 }
 
 /**
- * Binds `Redis` (the default connection) and Redis drivers for core's `Cache`, `Lock`, `RateLimiter` and
- * `SessionStore`, unless config picks `memory` (`cache.default`, `session.store`). Adds the `redis` health check.
+ * Binds `Redis` (the default connection) and Redis drivers for core's `Cache`, `Lock`, `RateLimiter`,
+ * `SessionStore` and `PubSub`, unless config picks `memory` (`cache.default`, `session.store`, `pubsub.driver`). Adds the `redis` health check.
  */
 export class RedisProvider extends ServiceProvider {
   register() {
@@ -63,6 +65,15 @@ export class RedisProvider extends ServiceProvider {
     if ((this.app.config<string | undefined>('session.store') ?? 'redis') === 'redis') {
       this.app.singleton(SessionStore, (c) => new RedisSessionStore(connection(c)))
     }
+    // across processes: a worker's job reaches browsers connected to the web processes (@cslug/realtime)
+    if ((this.app.config<string | undefined>('pubsub.driver') ?? 'redis') === 'redis')
+      this.app.singleton(
+        PubSub,
+        (c) =>
+          new RedisPubSub(
+            c.resolve(RedisConnections).get(this.app.config<string | undefined>('pubsub.connection') ?? 'default'),
+          ),
+      )
     const check = healthCheck('redis')
     this.app.singleton(check, (c) => ({ name: 'redis', check: () => c.resolve(Redis).ping() }))
     this.app.tag([check], HEALTH_CHECKS)
@@ -78,7 +89,9 @@ export class RedisProvider extends ServiceProvider {
     }
   }
 
-  shutdown() {
+  async shutdown() {
+    const pubsub = this.app.resolve(PubSub)
+    if (pubsub instanceof RedisPubSub) await pubsub.close()
     this.app.resolve(RedisConnections).closeAll()
   }
 }

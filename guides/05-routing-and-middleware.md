@@ -402,8 +402,60 @@ export default defineConfig({
   middleware: [],                       // global, after the defaults
   problemBase: 'https://example.com/errors',   // `type` of problem+json responses
   health: true,
+  websocket: { idleTimeout: 120, maxPayload: 1_048_576 },   // seconds; bytes
 })
 ```
+
+## Streaming and WebSockets
+
+A response can stay open and send events as they happen: **server-sent events** (SSE), which a browser reads with
+`EventSource` or `fetch`.
+
+```ts
+import { defineRoutes, sse, sseEvent } from '@cslug/http'
+
+export default defineRoutes((r) => {
+  r.get('/progress/:job', ({ params }) =>
+    sse(
+      (async function* () {
+        for (let done = 0; done <= 100; done += 25) {
+          yield sseEvent({ event: 'progress', data: { done }, id: String(done) })
+          await Bun.sleep(500)
+        }
+      })(),
+      { done: 'done' },
+    ),
+  )
+})
+```
+
+Strings are sent as they are, objects as JSON. The source runs in the request's context, and when the browser
+leaves, its `return()` runs, so a generator's `finally` cleans up. A comment every 15 seconds keeps proxies from
+closing an idle stream. A reconnecting `EventSource` sends the last `id` it saw: `request.lastEventId()`.
+
+A **WebSocket** goes both ways. The route's middleware runs first (`auth()`, `throttle()`), then the action
+upgrades:
+
+```ts
+import { defineRoutes, websocket } from '@cslug/http'
+import { auth } from '@cslug/auth'
+
+export default defineRoutes((r) => {
+  r.get('/echo', ({ auth: a }) =>
+    websocket(
+      {
+        open: (socket) => socket.send({ hello: socket.data.name }),
+        message: (socket, message) => socket.send(`echo: ${message}`),
+      },
+      { data: { name: a.user().name } },
+    ),
+  ).middleware(auth())
+})
+```
+
+Both are one process's connections. To push from anywhere (a job, another web process) to channels that browsers
+subscribe to, with authorization and resuming, use `@cslug/realtime`. Under `testApp()` a WebSocket route answers
+426 (there is no server); test it with `listen({ port: 0 })`.
 
 ## Listing routes
 
@@ -422,7 +474,7 @@ GET     //api.example.com/v1/quotes           api.quotes.index       QuoteContro
 ## Reference
 
 ```ts
-import { defineRoutes, route, urlFor, verifySignedUrl, Router, type RouteRegistrar, type Middleware, type Next } from '@cslug/http'
+import { defineRoutes, route, urlFor, verifySignedUrl, Router, sse, sseEvent, websocket, type RouteRegistrar, type Middleware, type Next } from '@cslug/http'
 import { securityHeaders, bodyLimit, session, csrf, cors, statefulApi, throttle, locale, timeout, signed } from '@cslug/http/middleware'
 import { auth, guest, can, ability } from '@cslug/auth'                    // guide 15
 import { verifySignature } from '@cslug/webhook'                          // guide 17
@@ -437,4 +489,6 @@ import { HEALTH_CHECKS, healthCheck } from '@cslug/core'
 | `route(name, params?, { absolute?, query?, signed?, expiresIn? })` | A URL from a route name (also in `@cslug/vue` for views and islands) |
 | `urlFor(router, appUrl, key, name, params?, options?)`, `verifySignedUrl(url, key)` | The same without an app context |
 | `Middleware`, `Next` | Types for your own middleware |
+| `sse(source, { heartbeat?, done?, errors? })`, `sseEvent({ event, data, id, retry })` | Server-sent events |
+| `websocket({ open, message, close, drain }, { data })` | Upgrade to a WebSocket (after the route's middleware) |
 | `WEB_MIDDLEWARE`, `API_MIDDLEWARE` | Tags for packages adding group middleware |

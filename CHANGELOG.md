@@ -4,6 +4,21 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+### Features
+- **http:** WebSockets. `return websocket({ open, message, close }, { data })` upgrades a request after the route's
+  middleware (`auth()`, `throttle()`); handlers run in a context of their own; `http.websocket` sets the idle
+  timeout and the maximum payload; `stop()` closes sockets (1001). Under `testApp()` such a route answers 426.
+- **http:** `sse()` sends `sseEvent({ event, data, id, retry })`, a heartbeat comment (15 s), optional `done` and
+  `error` events, the right headers; it pulls its source in the request's context and calls its `return()` when the
+  client leaves. `request.lastEventId()`. `stop()` ends open streams instead of waiting for them.
+- **core:** `PubSub` contract (`publish(topic, message)`, `subscribe(topic, handler)`) with `MemoryPubSub`;
+  **redis:** `RedisPubSub`, bound by `RedisProvider` (`pubsub.driver: 'memory'` keeps it in-process), so a worker
+  can reach the web processes.
+
+### Fixes
+- **http:** `stop()` no longer waits for its whole timeout when Bun's graceful stop hangs (it does once a WebSocket
+  was closed by the server): once no request is being handled, open bodies get one second, then the server closes.
+
 ## 0.17.0 (2026-11-29)
 
 `@cslug/billing`: subscriptions and payments with Stripe (Checkout, the customer portal, webhooks kept in sync),

@@ -39,7 +39,6 @@ export {
   Redirect,
   type Responsable,
   redirect,
-  sse,
   stream,
 } from './responses'
 export {
@@ -57,4 +56,6 @@ export {
   Router,
 } from './router'
 export { MissingSession, Session } from './session'
+export { formatSse, SseEvent, type SseOptions, sse, sseEvent } from './sse'
 export { route, type UrlOptions, urlFor, verifySignedUrl } from './url'
+export { WebSocketConnection, type WebSocketHandlers, websocket } from './websocket'

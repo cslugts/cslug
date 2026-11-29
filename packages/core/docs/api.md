@@ -294,9 +294,10 @@ Files: `<locale>.json`, and `<locale>/<namespace>.json` merged under the file na
 | `Lock` | `acquire(key, ttl)` → handle or null; `run(key, { ttl, wait? }, fn)`; released only by its owner; expires; `LockTimeoutError` |
 | `RateLimiter` | `hit(key, '5/min')` → `{ allowed, remaining, retryAfter }`; `attempt(key, limit, fn)` → boolean; `enforce(key, limit)` → throws `TooManyRequestsError`; `reset(key)`. `parseRate('3/10min')` |
 | `SessionStore` | `read(id)`, `write(id, data, ttl)`, `destroy(id)` |
+| `PubSub` | `publish(topic, message)`, `subscribe(topic, (message, topic) => …)` → unsubscribe; `close()`. Not stored: subscribers get what is published while they listen |
 
 Memory drivers: `MemoryCache` (values cloned, bigint and Date supported), `MemoryLock`, `MemoryRateLimiter`
-(sliding window), `MemorySessionStore`. Each is one per application.
+(sliding window), `MemorySessionStore`, `MemoryPubSub` (one process: a failing handler does not stop the others). Each is one per application.
 
 ## MCP (server side)
 

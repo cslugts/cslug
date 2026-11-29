@@ -44,16 +44,6 @@ export function stream(source: AsyncIterable<string | Uint8Array>, type = 'text/
   return new Response(body, { headers: { 'content-type': type } })
 }
 
-/** Server-sent events: each item becomes a `data:` event (objects as JSON). */
-export function sse(source: AsyncIterable<unknown>): Response {
-  return stream(
-    (async function* () {
-      for await (const item of source) yield `data: ${typeof item === 'string' ? item : JSON.stringify(item)}\n\n`
-    })(),
-    'text/event-stream',
-  )
-}
-
 /** `redirect().route(...)`, `.to(url)`, `.back()`, `.away(url)`, `.with(key, message)` (flash, with sessions). */
 export class Redirect implements Responsable {
   private target?: string
