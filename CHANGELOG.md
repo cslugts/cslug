@@ -4,6 +4,11 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+## 0.23.0 (2026-11-29)
+
+Billing drivers: Stripe and now Omise (Southeast Asia, Japan), behind one `BillingDriver` interface. The README now
+warns against production use before 1.0.
+
 ### Features
 - **billing:** payment-provider drivers. `Billing` talks to the provider through a `BillingDriver` (`driver` in
   `config/billing.ts`, default `'stripe'`, or a driver of your own); `StripeDriver` is built in. A driver may lack
