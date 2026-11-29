@@ -5,7 +5,7 @@ import { session } from '@cslug/http/middleware'
 import { v } from '@cslug/validation'
 import { registerVueLoader, VueProvider } from '@cslug/vue'
 import { SQL } from 'bun'
-import { products } from './fixture/app/tables/product-table'
+import { products, suppliers } from './fixture/app/tables/product-table'
 
 export const FIXTURE = `${import.meta.dir}/fixture`
 registerVueLoader(FIXTURE)
@@ -21,6 +21,9 @@ export const ExportProductsJob = {
 
 @inject()
 export class ProductRepository extends Repository(products) {}
+
+@inject()
+export class SupplierRepository extends Repository(suppliers) {}
 
 type Product = { id: string; name: string; active: boolean; category: string }
 type User = { id: string; role: 'admin' | 'staff' }
@@ -57,6 +60,7 @@ const fields = () => [
   field.boolean('active'),
   field.select('category', { tools: 'Tools', books: 'Books' }),
   field.textarea('notes').nullable().hideFromIndex(),
+  field.belongsTo('supplierId', () => Suppliers).nullable(),
   field.datetime('createdAt').readonly().onlyOnIndex(),
 ]
 
@@ -88,10 +92,20 @@ export const Products = defineResource(ProductRepository, {
     filter.boolean('active'),
     filter.dateRange('createdAt'),
     filter.custom('pricey', { label: 'Pricey' }, (q) => q.whereSql(sql`price >= 2000`)),
+    filter.belongsTo('supplierId'),
   ],
   views: [{ name: 'Inactive', filters: { active: 'false' } }],
   actions: actions(),
 })
+export const Suppliers = defineResource(SupplierRepository, {
+  title: (s) => s.name,
+  fields: [
+    field.id(),
+    field.text('name').searchable(),
+    field.hasMany(() => Products, { foreignKey: 'supplierId', label: 'Products' }),
+  ],
+})
+
 export const GuardedProducts = defineResource(ProductRepository, {
   slug: 'guarded',
   policy: ProductPolicy,
@@ -133,10 +147,11 @@ export async function adminApp() {
   await app.start()
   await app.resolve(Database).exec(sql`create table admin_products (id uuid primary key, name text not null,
     sku text not null unique, price bigint not null, active boolean not null default true, category text not null,
-    notes text, password_hash text, created_at timestamptz not null default now(), updated_at timestamptz not null default now())`)
+    notes text, supplier_id uuid, password_hash text, created_at timestamptz not null default now(), updated_at timestamptz not null default now())`)
+  await app.resolve(Database).exec(sql`create table admin_suppliers (id uuid primary key, name text not null)`)
   app.resolve(Router).load((r) => {
     r.group({ middleware: [session(), fakeAuth] }, (r) => {
-      admin(r, '/admin', { brand: 'Shop admin', resources: [Products, GuardedProducts] })
+      admin(r, '/admin', { brand: 'Shop admin', resources: [Products, GuardedProducts, Suppliers] })
     })
   })
   const kernel = app.resolve(HttpKernel)
@@ -162,6 +177,7 @@ export async function adminApp() {
     app,
     call,
     repo: () => app.resolve(ProductRepository),
+    suppliers: () => app.resolve(SupplierRepository),
     drop: async () => {
       await app.shutdown()
       await pg.unsafe(`drop database if exists "${name}" with (force)`)

@@ -13,8 +13,7 @@ forms with live validation, layouts with a sidebar, data tables and charts. They
 - **Yours when you want.** Import them from the package and they are upgraded with cslug; or copy one into your
   app with `cslug ui:add` and change anything.
 
-> Status (decision D21): **available** — everything in this guide, except a `Combobox`, which comes with the admin's
-> relation fields (guide 33). The starter kit (`apps/starter-kit`) uses them.
+> Status (decision D21): **available** — everything in this guide. The starter kit (`apps/starter-kit`) uses them.
 > The sections about those are their specification.
 
 ## Setup
@@ -275,6 +274,7 @@ then on the server when the route `.validates()` (an email already taken shows b
 | `Select` | Native `<select>`; `options` as `[{ value, label, disabled? }]` or `<option>`s in the slot; `placeholder` |
 | `Checkbox`, `Switch` | Their own `label` (or slot); post `1` when checked |
 | `RadioGroup` | `options`, `inline`; labelled by its `Field` |
+| `Combobox` | Type to choose: `options`, or `search` (a URL answering `?q=` with `[{ value, label }]`), `selectedLabel` (the current value's label with `search`), `clearable`; arrows, Enter, Escape. Reactive: use it in an island |
 | `MoneyInput` | `currency` (and `locale`): typed as `12.50`, posted and stored in minor units (`1250`, guide 26) |
 | `FieldGroup` | Fields side by side (`cols`, one column on small screens) |
 

@@ -6,7 +6,7 @@ import { gte, lt, type Query, type Table } from '@cslug/database'
 import { humanize } from './field'
 
 type Q = Query<Table>
-export type FilterKind = 'select' | 'boolean' | 'dateRange' | 'custom'
+export type FilterKind = 'select' | 'boolean' | 'dateRange' | 'custom' | 'belongsTo'
 
 /** What the list's view needs to draw a filter (plain data). */
 export type FilterSpec = {
@@ -56,6 +56,7 @@ export class Filter {
     const value = read(this.key)
     if (!value || (this.options && !this.options.some((o) => o.value === value))) return query
     if (this.kind === 'custom') return this.apply ? this.apply(query, value) : query
+    if (this.kind === 'belongsTo') return query.where({ [this.key]: value } as never)
     if (this.kind === 'boolean') return query.where({ [this.key]: value === 'true' } as never)
     return query.where({ [this.key]: value } as never)
   }
@@ -90,6 +91,11 @@ export const filter = {
     ]),
   /** From and to dates (inclusive) on a date or timestamp column: `?createdAt_from=…&createdAt_to=…`. */
   dateRange: (column: string) => new Filter(column, 'dateRange'),
+  /**
+   * The records pointing to one record (`?teamId=…`): what a `hasMany` field's "View all" link opens. Shown in the
+   * toolbar only while it is set.
+   */
+  belongsTo: (column: string) => new Filter(column, 'belongsTo'),
   /** Your own condition: `filter.custom('big', { label: 'Big spenders', options: ['yes'] }, (q) => q.where(…))`. */
   custom: (
     key: string,

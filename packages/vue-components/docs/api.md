@@ -1,7 +1,7 @@
 # @cslug/vue-components: API
 
 ```ts
-import { Alert, Avatar, Badge, Button, Card, Icon, Kbd, Separator, Skeleton, Spinner, ThemeScript, ThemeToggle,
+import { Combobox, Alert, Avatar, Badge, Button, Card, Icon, Kbd, Separator, Skeleton, Spinner, ThemeScript, ThemeToggle,
   VisuallyHidden, Dialog, Drawer, ConfirmDialog, Popover, Tooltip, DropdownMenu, MenuItem, MenuSeparator, Tabs, Tab,
   Accordion, AccordionItem, Toaster, Breadcrumbs, Pagination, Form, Field, FieldGroup, Input, Textarea, Select,
   Checkbox, Switch, RadioGroup, MoneyInput, AppShell, NavItem, NavGroup, PageHeader, Section, EmptyState, AuthLayout,
@@ -53,6 +53,7 @@ import { onClick, onKeydown, delegated } from '@cslug/vue-components/runtime'
 | `Switch` | `modelValue`, `name`, `id`, `label` | the label | |
 | `RadioGroup` | `modelValue`, `name`, `options`, `inline` | | |
 | `MoneyInput` | `modelValue` (minor units), `name`, `id`, `currency`, `locale` | | |
+| `Combobox` | `modelValue`, `name`, `id`, `options` or `search` (URL, `?q=` → `[{ value, label }]`), `selectedLabel`, `placeholder`, `clearable` | | (island) |
 | `AppShell` | `title`, `collapsible`, `sidebar` (`left`, `right`, `none`), `label` | `brand`, `nav`, `user`, `top`, `aside`, default | yes |
 | `NavItem` | `href`, `icon`, `exact`, `active`, `badge` | the label | |
 | `NavGroup` | `title` | `NavItem`s | |
@@ -65,7 +66,7 @@ import { onClick, onKeydown, delegated } from '@cslug/vue-components/runtime'
 | `Split` | `side`, `gap`, `reverse` | default, `side` | |
 | `Container` | `size` (`sm` … `xl`, `full`), `as` | default | |
 | `DataTable` | `table` (a `TableResult`), `columns` (`TableColumn[]`: `key`, `label`, `sortable`, `format`, `align`, `currency`), `selectable`, `rowKey` (`id`), `url`, `searchPlaceholder`, `filterLabels` | `cell-<key>` (`{ row, value }`), `row-actions` (`{ row }`), `bulk` (`{ form }`), `empty` | when `selectable` |
-| `DescriptionList` | `items: { key?, label, value? }[]` | `value-<key>` | |
+| `DescriptionList` | `items: { key?, label, value?, href? }[]` | `value-<key>` | |
 | `LineChart`, `AreaChart` | `CartesianChartProps` (`data`, `x`, `y`, `labels`, `height`, `colors`, `format`, `xFormat`, `currency`, `stacked`, `title`, `legend`) + `curve` | | |
 | `BarChart` | `CartesianChartProps` + `horizontal` | | |
 | `PieChart` | `data`, `label`, `value`, `donut`, `size`, `colors`, `format`, `currency`, `title`, `center` | | |

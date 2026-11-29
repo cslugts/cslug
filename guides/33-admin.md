@@ -7,11 +7,11 @@ detail page, create and edit forms with live validation, deletion, bulk actions 
 It reuses what the app already has: repositories for data (guide 09), policies for who may do what (guide 15),
 the `v` rules for validation (guide 07), jobs for slow actions (guide 11). There is no second model layer.
 
-> Status (decision D21): **available** — setup, resources, fields (all but `belongsTo`, `hasMany`, `file`, `dependsOn`
-> and custom fields), the list (search, filters, saved views, sort, pages), detail, create and edit forms with live
-> validation, actions (bulk and per record, queued, audited), deletion, a global search, policies,
-> `make:admin-resource`. **Coming** (docs/implementation-plan.md § M17): relations, dashboards and metrics,
-> `admin:publish`.
+> Status (decision D21): **available** — setup, resources, fields (all but `file`, `dependsOn` and custom fields),
+> relations (`belongsTo` with a searching combobox, `hasMany`), the list (search, filters, saved views, sort, pages),
+> detail, create and edit forms with live validation, actions (bulk and per record, queued, audited), deletion, a
+> global search, policies, `make:admin-resource`. **Coming** (docs/implementation-plan.md § M17): dashboards and
+> metrics, `admin:publish`, file and custom fields.
 
 ## Setup
 
@@ -105,8 +105,8 @@ rules validate the input: on the server, and live while typing (guide 07: the pa
 | `field.boolean(col)` | A check mark; a switch | |
 | `field.select(col, options)` | A badge; a select | `options` as `{ value: label }` or a `oneOf` column's values |
 | `field.date(col)`, `field.datetime(col)` | Formatted in the locale; native pickers | |
-| `field.belongsTo(col, Resource)` | The related record's `title`, linked; a combobox searching it | |
-| `field.hasMany(Resource, { foreignKey })` | A table of the related records on the detail page | Read-only in forms |
+| `field.belongsTo(col, Resource)` | The related record's `title`, linked; a combobox searching it | The related resource must be in the panel; `() => Resource` when two resources refer to each other; the value must exist |
+| `field.hasMany(Resource, { foreignKey, label? })` | The first ten related records on the detail page, linked, with the total | "All n" opens the related list when it has `filter.belongsTo(foreignKey)` |
 | `field.json(col)`, `field.file(col, { disk })` | Pretty JSON; an upload to `@cslug/storage` | |
 | `field.computed(label, (row) => value)` | A value of your own | List and detail only |
 
@@ -135,6 +135,7 @@ filter.select('role')                                     // the field's options
 filter.boolean('verified')
 filter.dateRange('createdAt')
 filter.custom('big', { label: 'Big spenders' }, (q) => q.where('balance', gte(100_000n)))
+filter.belongsTo('teamId')                                // ?teamId=…: what a team's "All n" users link opens
 ```
 
 Filters are a GET form beside the list: they are in the URL, so a filtered list can be bookmarked and shared

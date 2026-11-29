@@ -124,6 +124,38 @@ async function run() {
   await until(() => !!$('.cs-chart__tooltip'))
   results.chartTooltip = [$('.cs-chart__tooltip-title')?.textContent, !!$('.cs-chart__crosshair')]
 
+  // comboboxes (in the island): type to filter, arrows and Enter choose; with search, options come from the server
+  const typeIn = (input: HTMLInputElement, text: string) => {
+    input.focus()
+    input.value = text
+    input.dispatchEvent(new Event('input'))
+  }
+  const cbStatic = $<HTMLInputElement>('.cb-static input[role="combobox"]')
+  typeIn(cbStatic, 'ap')
+  await until(() => document.querySelectorAll('.cb-static [role="option"]').length === 2) // Apple, Grape
+  key(cbStatic, 'ArrowDown')
+  key(cbStatic, 'Enter')
+  await until(() => $('.cb-values').textContent?.startsWith('grape') ?? false)
+  results.comboStatic = [
+    cbStatic.value,
+    $<HTMLInputElement>('.cb-static input[name="fruit"]').value,
+    cbStatic.getAttribute('aria-expanded'),
+  ]
+  const cbSearch = $<HTMLInputElement>('.cb-search input[role="combobox"]')
+  results.comboSearchInitial = cbSearch.value
+  typeIn(cbSearch, 'tur')
+  await until(() => $('.cb-search [role="option"]')?.textContent === 'Alan Turing')
+  key(cbSearch, 'Enter')
+  await until(() => $('.cb-values').textContent === 'grape|a2')
+  results.comboSearch = [
+    cbSearch.value,
+    $('.cb-values').textContent,
+    $<HTMLInputElement>('.cb-search input[name="author"]').value,
+  ]
+  $('.cb-search .cs-combobox__clear').click()
+  await until(() => $('.cb-values').textContent === 'grape|')
+  results.comboCleared = [cbSearch.value, $('.cb-values').textContent]
+
   // toasts from code
   toast.success('Copied', { duration: 60_000 })
   results.toast = $('.cs-toaster .cs-toast--success .cs-toast__message')?.textContent

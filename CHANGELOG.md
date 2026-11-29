@@ -16,6 +16,12 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
   actions (`action(…).handle()` or `.queue(Job)`, with confirm fields; on the checked rows or one record; allowed
   per record by the policy's method of the action's name; audited with `@cslug/security`), and a global search in the
   top bar.
+- **admin:** relations: `field.belongsTo(col, Resource)` (the related title, linked; a combobox searching the related
+  resource in the forms; the value must exist) and `field.hasMany(Resource, { foreignKey })` (the first related
+  records on the record page, the total, "All n"); `filter.belongsTo(col)`; `GET /<slug>/options?q=`.
+  `make:admin-resource` suggests `belongsTo` for `…Id` columns.
+- **vue-components:** `Combobox` (type to choose from `options` or a `search` URL; keyboard, clearable);
+  `DescriptionList` items take an `href`.
 - **vue-components:** `DataTable` takes a `#filters` slot (controls in its toolbar form) and `filterKeys` (cleared by
   "Reset"); its bulk form is empty and joined with `form="…"`, so a bulk action can open a dialog.
 

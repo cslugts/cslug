@@ -18,6 +18,7 @@ for each resource (`slug` from the repository's name, `UserRepository` → `user
 | `GET /<slug>/:id/edit` | `admin.<slug>.edit` | `update` |
 | `PUT /<slug>/:id` | `admin.<slug>.update` | `update` (a request handler) |
 | `DELETE /<slug>/:id` | `admin.<slug>.destroy` | `delete` |
+| `GET /<slug>/options?q=` | `admin.<slug>.options` | `viewAny`: `[{ value, label }]` for a `belongsTo` combobox |
 | `POST /<slug>/actions/:action` | `admin.<slug>.action` | the action's name, per record |
 | `GET /search` | `admin.search` | `viewAny` of each resource searched |
 
@@ -52,3 +53,11 @@ a store, and goes back with a toast.
 
 The global search runs `tableQuery()` with `q` and 5 rows on each resource the user may list that has search
 columns.
+
+## Relations
+
+`belongsTo` titles are loaded in one query per field for the rows of a page (`withRelations`: `row['<field>__label']`,
+`row['<field>__href']`). In the forms the field is a `Combobox` searching `admin.<related>.options` (the related
+resource's search columns, 20 rows), showing the current value's label; its value must exist (`refineAsync`).
+`hasMany` lists the first ten related records on the record page with the total; "All n" links to the related list
+with `?<foreignKey>=<id>` when that resource has `filter.belongsTo(foreignKey)`.

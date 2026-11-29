@@ -16,6 +16,7 @@ export const registry: Record<string, RegistryEntry> = {
   switch: { files: ['switch.vue'], requires: ['field'] },
   textarea: { files: ['textarea.vue'], requires: ['field'] },
   breadcrumbs: { files: ['breadcrumbs.vue'], requires: ['icon'] },
+  combobox: { files: ['combobox.vue'], requires: ['field'] },
   'confirm-dialog': { files: ['confirm-dialog.vue'], requires: ['dialog', 'button'] },
   'data-table': { files: ['data-table.vue'], requires: ['button', 'icon', 'pagination'] },
   'description-list': { files: ['description-list.vue'] },
