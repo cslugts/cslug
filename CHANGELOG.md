@@ -11,6 +11,12 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
   becomes an island), a browser `runtime` script, and `views` searched for islands. `useRuntime('<package>')` in a
   component makes `<Assets>` add that script to the page, once and only there. The manifest gains `runtimes`.
   Linked workspace packages outside the app folder build too. `vuePackages()`, `packageOf()`.
+- **vue-components:** new package `@cslug/vue-components` (D21, guide 32), first part. Theme tokens (`--cs-*`,
+  light and dark, `@layer cslug.tokens, cslug.components`), presets and the optional Tailwind preset; base
+  components `Button`, `Badge`, `Card`, `Alert` (dismissible), `Avatar`, `Icon` (69 Lucide icons), `Spinner`,
+  `Separator`, `Skeleton`, `Kbd`, `VisuallyHidden`, `ThemeToggle`, `ThemeScript`; `variants()`; the component
+  script (added only to pages that need it). `cslug add vue-components`; `cslug ui:add` copies components into
+  `resources/components/ui/`, `ui:diff` compares a copy with the package, `ui:theme` applies a preset.
 
 ## 0.23.0 (2026-11-29)
 

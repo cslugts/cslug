@@ -1,0 +1,67 @@
+{
+  "name": "@cslug/vue-components",
+  "version": "0.23.0",
+  "description": "Themed Vue components for cslug: server first, native dialogs and menus, forms with live validation, layouts, tables, charts.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cslugts/cslug.git",
+    "directory": "packages/vue-components"
+  },
+  "homepage": "https://github.com/cslugts/cslug/tree/main/packages/vue-components",
+  "keywords": [
+    "cslug",
+    "bun",
+    "framework",
+    "vue",
+    "components",
+    "ui"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./provider": "./src/provider.ts",
+    "./runtime": "./src/runtime/index.ts",
+    "./theme.css": "./theme/theme.css",
+    "./tailwind.css": "./theme/tailwind.css",
+    "./components/*": "./src/components/*"
+  },
+  "files": [
+    "src",
+    "theme",
+    "docs",
+    "README.md",
+    "LICENSE-icons"
+  ],
+  "engines": {
+    "bun": ">=1.3.14"
+  },
+  "cslug": {
+    "components": {
+      "Alert": "./src/components/alert.vue",
+      "Avatar": "./src/components/avatar.vue",
+      "Badge": "./src/components/badge.vue",
+      "Button": "./src/components/button.vue",
+      "Card": "./src/components/card.vue",
+      "Icon": "./src/components/icon.vue",
+      "Kbd": "./src/components/kbd.vue",
+      "Separator": "./src/components/separator.vue",
+      "Skeleton": "./src/components/skeleton.vue",
+      "Spinner": "./src/components/spinner.vue",
+      "ThemeScript": "./src/components/theme-script.vue",
+      "ThemeToggle": "./src/components/theme-toggle.vue",
+      "VisuallyHidden": "./src/components/visually-hidden.vue"
+    },
+    "runtime": "./src/runtime/index.ts"
+  },
+  "peerDependencies": {
+    "@cslug/core": "workspace:*",
+    "@cslug/vue": "workspace:*",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@cslug/http": "workspace:*",
+    "@cslug/testing": "workspace:*",
+    "vue": "^3.5.0"
+  }
+}

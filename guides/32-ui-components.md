@@ -13,17 +13,23 @@ forms with live validation, layouts with a sidebar, data tables and charts. They
 - **Yours when you want.** Import them from the package and they are upgraded with cslug; or copy one into your
   app with `cslug ui:add` and change anything.
 
-> Status: specification (decision D21). Built in the PRs listed in `docs/implementation-plan.md`.
+> Status (decision D21): **available** — setup, copies (`ui:add`, `ui:diff`), themes, base components. **Coming**, in
+> the order of `docs/implementation-plan.md` § M16: overlays and navigation, forms, layouts, data tables, charts.
+> The sections about those are their specification.
 
 ## Setup
 
 ```bash
-cslug add vue-components   # bun add @cslug/vue-components; imports the theme in resources/css/app.css
+cslug add vue-components   # bun add @cslug/vue-components; its provider (the ui:* commands); the theme import
 ```
 
-```css
-/* resources/css/app.css */
-@import '@cslug/vue-components/theme.css';
+```ts
+// resources/client.ts
+import { mountIslands } from '@cslug/vue'
+import '@cslug/vue-components/theme.css' // the tokens, before your own styles
+import './styles/app.scss'
+
+mountIslands()
 ```
 
 Then use them in any view, layout or component:
@@ -50,23 +56,21 @@ it (a dialog, a menu…). A page of cards and tables ships no JavaScript.
 ## Owning a component
 
 ```bash
-cslug ui:add dialog button      # → resources/components/ui/dialog.vue, button.vue (and what they use)
-cslug ui:diff dialog            # what changed upstream since you copied it
-cslug ui:add dialog --force     # take the new version
+cslug ui:add button,alert       # → resources/components/ui/button.vue, alert.vue (and what they use)
+cslug ui:diff button            # what changed upstream since you copied it (- yours, + the package's)
+cslug ui:add button --force     # take the new version
 ```
 
-A copy is a normal component of your app: import it from `#components/ui/dialog.vue`. The behaviour it relies
-on (focus handling, keyboard navigation, positioning) stays in the package as composables, so a copy is mostly
-markup and CSS.
+A copy is a normal component of your app: import it from `#components/ui/button.vue`. Its helpers (icons,
+`variants()`, and later focus handling, keyboard navigation, positioning) still come from the package, so a copy
+is mostly markup and CSS, and keeps getting fixes to the behaviour.
 
 ## Themes
 
-Every colour, radius and spacing is a CSS variable:
+Every colour, radius and spacing is a CSS variable. Override them in your own stylesheet, after the theme:
 
 ```css
-/* resources/css/app.css */
-@import '@cslug/vue-components/theme.css';
-
+/* resources/styles/app.scss */
 :root {
   --cs-primary: oklch(0.55 0.2 260);
   --cs-radius: 0.75rem;
@@ -88,7 +92,9 @@ Every colour, radius and spacing is a CSS variable:
 
 Dark mode follows the system (`prefers-color-scheme`) unless the page sets `data-theme="dark"` or `"light"` on
 `<html>`; `<ThemeToggle />` switches it and remembers the choice. `cslug ui:theme zinc` (also `neutral`, `slate`,
-`blue`, `rose`, `green`) writes a preset's tokens into your CSS.
+`blue`, `green`, `rose`, `violet`) writes a preset's tokens to `resources/styles/theme.css` and imports it after the
+theme; keep editing it there. `<ThemeScript />` in your layout's `<head>` applies a stored light/dark choice before
+the page paints.
 
 Components use `@layer cslug.components`, so your own CSS wins without `!important`.
 
@@ -96,8 +102,8 @@ Components use `@layer cslug.components`, so your own CSS wins without `!importa
 (`bg-primary`, `text-muted-fg`, `rounded-cs`):
 
 ```css
+/* resources/styles/tailwind.css */
 @import 'tailwindcss';
-@import '@cslug/vue-components/theme.css';
 @import '@cslug/vue-components/tailwind.css';
 ```
 
@@ -125,11 +131,13 @@ defineProps<{ user: { name: string; avatarUrl: string | null } }>()
 | Component | Props |
 |---|---|
 | `Button` | `variant` (`primary`, `secondary`, `outline`, `ghost`, `danger`, `link`), `size` (`sm`, `md`, `lg`, `icon`), `href` (renders `<a>`), `type`, `loading`, `disabled` |
-| `Badge` | `variant` (`default`, `secondary`, `outline`, `success`, `warning`, `danger`) |
+| `Badge` | `variant` (`default`, `secondary`, `outline`, `success`, `warning`, `danger`, `info`) |
 | `Card` | `title`, `description`; slots `default`, `header`, `footer`, `actions` |
-| `Alert` | `variant` (`info`, `success`, `warning`, `danger`), `title`, `dismissible` |
-| `Avatar` | `src`, `name` (initials when there is no image), `size` |
-| `Icon` | `name` (about 60 icons from Lucide, ISC), `size` |
+| `Alert` | `variant` (`info`, `success`, `warning`, `danger`), `title`, `dismissible` (a close button; in a server view it uses the component script) |
+| `Avatar` | `src`, `name` (initials when there is no image), `size` (`sm`, `md`, `lg` or a CSS length) |
+| `Icon` | `name` (69 icons from Lucide, ISC: `IconName` lists them), `size`, `label` (else decorative) |
+| `Spinner`, `Separator`, `Skeleton`, `Kbd`, `VisuallyHidden` | |
+| `ThemeToggle`, `ThemeScript` | Light and dark (above) |
 
 `variants()` is the helper the components use to map props to classes; use it in your own components:
 
@@ -442,7 +450,8 @@ import { tableQuery } from '@cslug/vue-components/server'
 | `@cslug/vue-components` | The components above, `variants()`, `toast` |
 | `@cslug/vue-components/server` | `tableQuery(repository, request, options)` → `TableResult` (needs `@cslug/database`) |
 | `@cslug/vue-components/theme.css`, `tailwind.css` | Tokens and component styles; the Tailwind preset |
-| `cslug add vue-components` | Installs it, imports the theme |
-| `cslug ui:add <names…> [--force]`, `ui:diff [name]`, `ui:theme <preset>` | Copy, compare, theme |
+| `@cslug/vue-components/provider` | `VueComponentsProvider` (the `ui:*` commands), `registry`, `themes` |
+| `cslug add vue-components` | Installs it, lists the provider, imports the theme |
+| `cslug ui:add <names,… \| all> [--force]`, `ui:diff [name]`, `ui:theme <preset>` | Copy, compare, theme |
 
 Package docs: `packages/vue-components/docs`. Decision: D21 in `docs/decisions.md`.

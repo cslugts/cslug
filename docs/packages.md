@@ -30,7 +30,7 @@ installs `@cslug/ai`.
 | `@cslug/realtime` | Channels for browsers over server-sent events or WebSockets: `defineChannels()` (public, private with authorization), `Realtime.channel(name).send()` / `.stream()` from any process, history for resuming (`Last-Event-ID`), whispers, `/realtime/sse` and `/realtime/ws`, the `realtime` test fake; the browser client (`@cslug/realtime/client`) and Vue composables `useChat`, `useChannel` (`@cslug/realtime/vue`) | core, http · optional: redis, vue (external) | core's `PubSub`, Bun WebSockets |
 | `@cslug/flags` | Feature flags: `defineFlag()` (typed handles, rich values, global switches), `Flags` per request (`active`, `value`, `for`, `load`, `activate`, `activateForEveryone`, `forget`, `purge`), sticky `percentage()` / `variant()`, stored in `cslug_flags`, the `flag()` middleware, the `flags` test fake; `useFlag`, `<Flag>` (`@cslug/flags/vue`) for the flags in `share` | core · optional: database, http, vue | `node:crypto` |
 | `@cslug/search` | Full-text search over tables (`searchable()`: weighted, per-row language, accent-insensitive; `search()`: ranked, highlights, typos), `searchIndex()` for other documents, `search:reindex`, semantic and hybrid search (pgvector) through an `Embedder` contract | core, database · optional (planned): queue | PostgreSQL full text, `unaccent`, `pg_trgm`, `pgvector` (opt in) |
-| `@cslug/vue-components` (planned, D21) | Themed components (base, overlays, forms with live validation, layouts with `AppShell`, `DataTable`, SVG charts), CSS-variable themes, the enhancer script, `variants()`, `toast`; `tableQuery()` at `/server`; the registry `cslug ui:add` copies from | vue, validation · optional: database (`tableQuery`) | Vue SFCs, `<dialog>`, `popover` |
+| `@cslug/vue-components` | Themed components (now: base components, themes, the component script, `ui:add`/`ui:diff`/`ui:theme`; planned in M16: overlays, forms with live validation, layouts with `AppShell`, `DataTable`, SVG charts), CSS-variable themes, `variants()` | core, vue · planned: validation, optional database (`tableQuery`) · **peer: `vue`** | Vue SFCs, `<dialog>`, `popover` |
 | `@cslug/admin` (planned, D21) | Admin panels: `defineResource`, `field.*`, `filter.*`, `action()`, `metric.*`, `dashboard()`, `admin(r, prefix, …)`, the panel's views, `admin:publish` | vue-components, vue, http, database, validation, auth · optional: search, security, storage, queue | the packages it builds on |
 | `@cslug/cli` | The `cslug` binary, `Command`, generators, `repl`, `describe`, `mcp:dev`, `dev`, `start` supervisor | core · optional: database (`mcp:dev` query) | `Bun.spawn` |
 | `@cslug/testing` | `testApp()`, HTTP/HTML assertions, DB isolation, fakes, time travel | peers: every package it fakes | `bun test` |
@@ -59,7 +59,7 @@ No package has a runtime dependency outside `@cslug/*`. The only third-party pac
   @cslug/workflow ─► database, queue ··► security        @cslug/ai ··► database, search (planned)
   @cslug/inspector ─► http ··► vue        @cslug/oauth ─► http ··► database, auth
   @cslug/billing ─► http, database, webhook ··► auth        @cslug/realtime ─► http ··► redis        @cslug/flags ··► database, http, vue
-  @cslug/vue-components ─► vue ··► database        @cslug/admin ─► vue-components, database, auth ··► search, security, storage, queue   (planned)
+  @cslug/vue-components ─► vue        @cslug/admin ─► vue-components, database, auth ··► search, security, storage, queue   (planned)
   ─► required     ··► optional peer
 ```
 
@@ -133,7 +133,7 @@ feature needs it. Report the size in the PR; a package far over its budget is a 
 | security | 900 |
 | workflow | 1,200 |
 | cli + testing | 1,800 |
-| vue-components (planned, SFCs counted) | 3,500 |
+| vue-components (SFCs counted) | 3,500 |
 | admin (planned) | 2,500 |
 | create-cslug (templates not counted) | 200 |
 | **Total** | **~22,000** |

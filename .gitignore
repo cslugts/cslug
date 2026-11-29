@@ -16,5 +16,7 @@ coverage/
 !packages/vue/tests/fixture/node_modules/
 # …and so does the Vue package beside it (@acme/ui, like a linked workspace package)
 !packages/vue/tests/fixture-packages/acme-ui/node_modules/
+# the vue-components test app links the package and @cslug/vue (relative symlinks)
+!packages/vue-components/tests/fixture/node_modules/
 # copies of the fixture the HMR test edits
 packages/vue/tests/.hmr-*/
