@@ -203,6 +203,24 @@ async function addFlags(app: string) {
   )
 }
 
+/** Guide 07's live validation: the register route declares its validator, and the guide's test runs. */
+async function addLiveValidation(app: string) {
+  const guide = await Bun.file(join(root, 'guides/07-validation.md')).text()
+  const body = /```ts\n\/\/ tests\/feature\/live-validation\.test\.ts\n([\s\S]*?)```/.exec(guide)?.[1]
+  if (!body) throw new Error('guides/07-validation.md has no tests/feature/live-validation.test.ts block')
+  await Bun.write(join(app, 'tests/feature/live-validation.test.ts'), body)
+  const routes = join(app, 'routes/web.ts')
+  const source = await Bun.file(routes).text()
+  const store =
+    "r.post('/register', [RegisterController, 'store']).middleware(throttle('5/min')).name('register.store')"
+  if (!source.includes(store))
+    throw new Error('routes/web.ts: the register.store route changed; update addLiveValidation()')
+  await Bun.write(
+    routes,
+    `import { RegisterValidator } from '#app/validators/register-validator'\n${source.replace(store, `${store}.validates(RegisterValidator)`)}`,
+  )
+}
+
 const step = async (name: string, label: string, cmd: string[], cwd: string, env: Record<string, string> = {}) => {
   console.log(`create-cslug ${name}: ${label}`)
   const proc = Bun.spawn(cmd, { cwd, env: { ...process.env, ...env }, stdout: 'inherit', stderr: 'inherit' })
@@ -270,6 +288,7 @@ try {
       if (preset !== 'api' && add.split(',').includes('billing')) await addBilling(app)
       if (preset !== 'api' && add.split(',').includes('realtime')) await addRealtime(app)
       if (preset !== 'api' && add.split(',').includes('flags')) await addFlags(app)
+      if (preset !== 'api') await addLiveValidation(app)
     }
     const web = preset !== 'api'
     const typecheck = web

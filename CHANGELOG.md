@@ -11,6 +11,17 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
   `ctx.request.liveValidation` for middleware with side effects; `X-Cslug-Validated: 1` on the 422 too;
   `Vary: X-Cslug-Validate` on routes with `.validates()`.
 - **testing:** `.liveValidate(fields?)`, `assertLiveValid()`, `assertLiveInvalid({ field: message })`.
+- **validation:** `createForm()` from `@cslug/validation/form`: forms in the browser without a framework (submit,
+  422 mapping, live validation, `subscribe()`); `send`, `http`, `csrfHeaders` moved there (still exported by
+  `@cslug/vue`).
+- **vue:** `useForm` is built on `createForm()`: `isValidating(field)`, `validateFiles()`, `setValidationTimeout()`,
+  `validate(fields, { onSuccess, onValidationError })`.
+
+### Fixes
+- **vue:** live validation: a slow older answer no longer overwrites a newer one (each round aborts the previous
+  one), and a submit cancels pending checks so their answers cannot overwrite the submit's errors.
+- **validation:** during a partial live check, an `after()` that throws on a missing field is ignored (the submit
+  runs it with everything).
 
 ## 0.19.0 (2026-11-29)
 

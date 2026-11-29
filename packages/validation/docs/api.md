@@ -97,3 +97,20 @@ validate(target: Schema | Validator | StandardSchemaV1, input): Promise<Output<t
 
 Every schema has `'~standard'` (vendor `cslug`). `validate()` accepts any Standard Schema (Zod, Valibot,
 ArkType). `StandardSchemaV1` types are exported.
+
+## `@cslug/validation/form` (browser, no framework)
+
+```ts
+import { createForm, send, http, csrfHeaders, toFormData, type FormState, type FormOptions } from '@cslug/validation/form'
+```
+
+| | |
+|---|---|
+| `createForm(initial, options?, { reactive? })` | Form state: `data`, `errors`, `error`, `processing`, `progress`, `validating`, `validatingFields`, `hasErrors`, `isDirty`, `wasSuccessful`, `recentlySuccessful`, `response`; `validate(fields?, event \| { onSuccess, onValidationError })`, `touch`, `touched`, `valid`, `invalid`, `isValidating`, `validateFiles(on?)`, `setValidationTimeout(ms)`, `submit(event \| method, url?, options?)`, `get/post/put/patch/delete`, `cancel`, `transform`, `setError`, `clearErrors`, `reset`, `defaults`, `set(field, value)`, `subscribe(fn)` |
+| `FormOptions` | callbacks (`onBefore`, `onStart`, `onProgress`, `onSuccess`, `onError`, `onCancel`, `onFinish`), `action`, `method`, `schema` (a `v` schema), `validate: 'client' \| 'server' \| 'both'`, `validationTimeout` (300), `message(issue)` |
+| `send(method, url, data?, { headers, signal, onProgress })` | JSON or multipart with the CSRF token; never throws; `{ ok, status, data, errors, error, redirect, cancelled }` |
+| `http.get/post/put/patch/delete` | `send` per method |
+
+Live validation: fields asked within the timeout go in one request (`X-Cslug-Validate`); each round has its own
+`AbortController` and a newer round (or a submit) aborts the one in flight, so stale answers are ignored. Files are
+left out unless `validateFiles()`. `reactive` lets a framework observe the state (`@cslug/vue` passes Vue's).
