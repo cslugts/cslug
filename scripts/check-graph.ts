@@ -12,7 +12,12 @@ import { join } from 'node:path'
 import { graph, npmName, topoOrder } from './package-graph'
 
 /** Documented subpath exports; anything else under @cslug/<pkg>/… is a deep import. */
-const ALLOWED_SUBPATHS = new Set(['@cslug/http/middleware', '@cslug/vue/build', '@cslug/vue/register'])
+const ALLOWED_SUBPATHS = new Set([
+  '@cslug/http/middleware',
+  '@cslug/vue/build',
+  '@cslug/vue/register',
+  '@cslug/validation/form',
+])
 
 type PackageJson = {
   name?: string

@@ -52,6 +52,7 @@ export abstract class Validator {
   async validate(input: unknown, options: { only?: string[] } = {}): Promise<this['schema']['_output']> {
     const only = options.only
     let data: unknown
+    let partial = false
     if (!only) data = await this.schema.parseAsync(input)
     else {
       try {
@@ -61,6 +62,7 @@ export abstract class Validator {
         const mine = error.issues.filter(within(only))
         if (mine.length) throw new ValidationError(mine)
         data = await this.passingFields(input)
+        partial = true
       }
     }
     const after = (this as { after?: AfterHook }).after
@@ -69,7 +71,16 @@ export abstract class Validator {
     const fail: Fail = (path, message, params) => {
       issues.push({ path: path === '' ? [] : path.split('.'), code: 'custom', message, params })
     }
-    await after.call(this, data as never, fail, only ? { only } : {})
+    if (partial) {
+      // an after() written for the whole data may read a field that is not there yet: live validation is advice,
+      // the submit runs it again with everything
+      try {
+        await after.call(this, data as never, fail, { only })
+      } catch (error) {
+        if (error instanceof ValidationError) throw error
+        return data
+      }
+    } else await after.call(this, data as never, fail, only ? { only } : {})
     const reported = only ? issues.filter(within(only)) : issues
     if (reported.length) throw new ValidationError(reported)
     return data

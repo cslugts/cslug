@@ -272,20 +272,48 @@ user is created. The controller still validates as usual. Routes without `.valid
   `Vary: X-Cslug-Validate`, so a cache never serves one for the other.
 - **Files** are checked when the client sends them (`validateFiles()`, guide 08); otherwise they are left out.
 
+### Without Vue
+
+`createForm()` from `@cslug/validation/form` is the same form logic without a framework (`useForm` is built on it):
+a plain object, `subscribe()` to re-render.
+
+```ts
+import { createForm } from '@cslug/validation/form'
+
+const form = createForm({ email: '' }, { action: '/register', validationTimeout: 250 })
+const input = document.querySelector<HTMLInputElement>('#email') as HTMLInputElement
+const error = document.querySelector('#email-error') as HTMLElement
+form.subscribe(() => {
+  error.textContent = form.errors.email ?? ''
+})
+input.addEventListener('input', () => form.set('email', input.value))
+input.addEventListener('blur', () => form.validate('email'))
+```
+
+A newer server check aborts one still in flight (a slow old answer never overwrites a new one), and a submit cancels
+pending checks. `validateFiles()` sends files with live requests; `validate(fields, { onSuccess,
+onValidationError })`; `setValidationTimeout(ms)`; `isValidating(field)`.
+
 This is what Laravel calls Precognition. The differences: one header, an explicit `.validates()` on the route, and
 the browser can run the same `v` schema before asking the server (guide 08).
+
+An `after()` written for the whole data (reading a field that may be missing during a partial check) does not break
+live validation: if it throws, the live answer ignores it, and the submit runs it with everything.
 
 ### Testing it
 
 ```ts
+// tests/feature/live-validation.test.ts
 import { test } from 'bun:test'
 import { testApp } from '@cslug/testing'
+import { UserFactory } from '#database/factories/user-factory'
 
 const t = testApp()
 
-test('a taken email is reported while the rest is empty', async () => {
+test('a taken email is reported while the rest of the form is empty', async () => {
+  await UserFactory.create({ email: 'taken@example.test' })
   await t.post('/register').json({ email: 'taken@example.test' }).liveValidate(['email'])
-    .assertLiveInvalid({ email: 'already' })
+    .assertLiveInvalid({ email: '' })
   await t.post('/register').json({ email: 'new@example.test' }).liveValidate(['email']).assertLiveValid()
 })
 ```

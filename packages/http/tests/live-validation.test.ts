@@ -157,3 +157,23 @@ test('a multipart live validation checks the files it carries', async () => {
   expect(res.status).toBe(422)
   expect(Object.keys((await res.json()).errors)).toEqual(['avatar'])
 })
+
+test('an after() written for the whole data does not break a partial live check (it runs on the submit)', async () => {
+  @inject()
+  class Legacy extends Validator {
+    schema = v.object({ email: v.email(), password: v.string().min(8) })
+    async after(data: { email: string; password: string }, fail: Fail) {
+      if (data.password.toLowerCase().includes(data.email)) fail('password', 'Too close to the email.')
+    }
+  }
+  const h = await httpApp((r) => {
+    r.post('/legacy', () => ({ ok: true })).validates(Legacy)
+  })
+  app = h.app
+  const res = await h.call('/legacy', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json', 'x-cslug-validate': 'email' },
+    body: JSON.stringify({ email: 'ada@example.test' }),
+  })
+  expect(res.status).toBe(204)
+})

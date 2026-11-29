@@ -16,7 +16,8 @@
     "framework"
   ],
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./form": "./src/form/index.ts"
   },
   "files": [
     "src",

@@ -77,7 +77,8 @@ No package has a runtime dependency outside `@cslug/*`. The only third-party pac
    `@cslug/cli` knows nothing about databases or queues. `cslug migrate` exists only if `@cslug/database` is
    installed.
 6. **Public API = the package's `src/index.ts`.** No deep imports between packages (`@cslug/http/src/...` is a
-   lint error). Subpath exports only where documented (`@cslug/http/middleware`, `@cslug/vue/build`, `@cslug/vue/register`).
+   lint error). Subpath exports only where documented (`@cslug/http/middleware`, `@cslug/vue/build`, `@cslug/vue/register`,
+   `@cslug/validation/form`).
 7. **No cycles.** CI checks the graph above against the `package.json` files.
 
 ## Versioning and releases

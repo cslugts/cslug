@@ -409,7 +409,13 @@ const form = useForm({ name: '', email: '', password: '' }, { schema: RegisterSc
   [guide 07](./07-validation.md#live-validation)); requests are debounced (`validationTimeout`, 300 ms) and leave
   files out. `'both'` asks the server once the browser check passes (for a unique email).
 - The route comes from `$event` (the input's `<form>`), `useForm(data, { action, method })`, or the last submit.
-- `form.validating`, `form.touched(field?)`, `form.touch(...fields)`, `form.valid(field)`, `form.invalid(field)`.
+- `form.validating`, `form.isValidating(field)` (a spinner next to that input), `form.touched(field?)`,
+  `form.touch(...fields)`, `form.valid(field)`, `form.invalid(field)`.
+- A newer server check aborts one still in flight, so a slow old answer never overwrites a newer one; a submit
+  cancels pending checks.
+- `form.validateFiles()` sends files with the checks (multipart), so file rules (size, type) run live;
+  `form.setValidationTimeout(ms)`; `form.validate(fields, { onSuccess, onValidationError })` instead of `$event`.
+- `useForm` is built on `createForm()` from `@cslug/validation/form`, the same logic without Vue (guide 07).
 
 ### Requests that are not forms
 
