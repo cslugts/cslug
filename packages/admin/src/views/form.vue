@@ -12,6 +12,8 @@ const props = defineProps<{
   title: string
   fields: FieldSpec[]
   values: Record<string, unknown>
+  /** Labels of the current `belongsTo` values (their combobox shows them). */
+  labels: Record<string, string>
   action: string
   method: 'post' | 'put'
   cancel: string
@@ -27,7 +29,7 @@ const initial = { ...props.values, ...Object.fromEntries(Object.entries(old).fil
     <PageHeader :title="title" />
     <Card>
       <!-- an island: fields check themselves on blur (the store/update handler answers); a plain post before it hydrates -->
-      <ResourceForm :fields="fields" :values="initial" :errors="errors" :action="action" :method="method" :cancel="cancel"
+      <ResourceForm :fields="fields" :values="initial" :errors="errors" :labels="labels" :action="action" :method="method" :cancel="cancel"
         hydrate="load" />
     </Card>
   </AdminLayout>

@@ -54,6 +54,14 @@ describe.skipIf(!chrome)('overlays in a real browser (Chrome headless)', () => {
     app.resolve(Router).load((r) => {
       r.group({ middleware: [session(), csrf()] }, (r) => {
         r.get('/overlays', () => view(Page))
+        r.get('/cb-search', ({ request }) => {
+          const q = (request.query('q') ?? '').toLowerCase()
+          return [
+            { value: 'a1', label: 'Ada Lovelace' },
+            { value: 'a2', label: 'Alan Turing' },
+            { value: 'a3', label: 'Grace Hopper' },
+          ].filter((a) => a.label.toLowerCase().includes(q))
+        })
         r.post('/island-register', async ({ request }) => {
           await request.validate(RegisterSchema)
           return { ok: true }
@@ -103,6 +111,10 @@ describe.skipIf(!chrome)('overlays in a real browser (Chrome headless)', () => {
       navCurrent: 'page',
       selectAll: [2, 0, 'post'],
       chartTooltip: ['b', true],
+      comboStatic: ['Grape', 'grape', 'false'], // closed after the choice
+      comboSearchInitial: 'Ada Lovelace', // the label of the current value
+      comboSearch: ['Alan Turing', 'grape|a2', 'a2'],
+      comboCleared: ['', 'grape|'],
     })
   }, 90_000)
 })

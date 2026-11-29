@@ -18,6 +18,8 @@ export type FieldType =
   | 'datetime'
   | 'json'
   | 'computed'
+  | 'belongsTo'
+  | 'hasMany'
 
 /** Where a field appears. */
 export type Place = 'index' | 'detail' | 'create' | 'update'
@@ -36,6 +38,8 @@ export type FieldSpec = {
   required: boolean
   options?: { value: string; label: string }[]
   currency?: string
+  /** `belongsTo`: the related resource's slug and where its choices come from (`?q=`). */
+  related?: { slug: string; label: string; options: string }
 }
 
 /** `createdAt` → `Created at`. */
@@ -65,13 +69,26 @@ export class Field<R = Record<string, unknown>> {
   constructor(
     readonly name: string,
     readonly type: FieldType,
-    readonly extra: { options?: Record<string, string>; currency?: string } = {},
+    readonly extra: {
+      options?: Record<string, string>
+      currency?: string
+      /** The related resource (`belongsTo`, `hasMany`), or a function returning it (resources that refer to each other). */
+      related?: unknown
+      /** `hasMany`: the column of the related table that holds this record's id. */
+      foreignKey?: string
+    } = {},
   ) {
     this.title = name === 'id' ? 'ID' : humanize(name)
     if (type === 'id' || type === 'computed') {
       this.isReadonly = true
       this.places = new Set(['index', 'detail'])
     }
+    if (type === 'hasMany') {
+      this.isReadonly = true
+      this.places = new Set(['detail'])
+    }
+    // `teamId` → `Team`
+    if (type === 'belongsTo') this.title = humanize(name.replace(/_?[iI]d$/, ''))
   }
 
   /** The column header and the form label (default: the name in words). */
@@ -208,6 +225,8 @@ export class Field<R = Record<string, unknown>> {
         return v.coerce.date()
       case 'json':
         return v.string()
+      case 'belongsTo':
+        return v.coerce.string()
       default:
         return v.string().trim()
     }
@@ -255,6 +274,18 @@ export const field = {
   datetime: (name: string) => new Field(name, 'datetime'),
   /** JSON, pretty-printed; edited as text. */
   json: (name: string) => new Field(name, 'json'),
+  /**
+   * The record of another resource this column points to (`teamId` → a team): its title, linked, in the list and on
+   * the page; a combobox searching it in the forms. That resource must be in the same panel. Give a function
+   * (`() => TeamResource`) when resources refer to each other.
+   */
+  belongsTo: (column: string, related: unknown) => new Field(column, 'belongsTo', { related }),
+  /** The records of another resource that point to this one (`foreignKey`), listed on the record's page. */
+  hasMany: (related: unknown, options: { foreignKey: string; label?: string }) => {
+    const f = new Field(`has_${options.foreignKey}`, 'hasMany', { related, foreignKey: options.foreignKey })
+    if (options.label) f.title = options.label
+    return f
+  },
   /** A value of your own, for the list and the detail page. */
   computed: <R = Record<string, unknown>>(label: string, fn: (row: R) => unknown) => {
     const f = new Field<R>(label.replace(/\W+/g, '_').toLowerCase(), 'computed')

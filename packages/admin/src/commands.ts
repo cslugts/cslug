@@ -52,6 +52,9 @@ function fieldFor(name: string, column: ColumnLike): string | null {
       else f = `field.text('${name}')`
   }
   if (d.nullable && d.kind !== 'boolean') f += '.nullable()'
+  // a reference to another table: suggest the relation (its resource has to exist)
+  if (d.kind === 'uuid' && /Id$/.test(name))
+    f += `, // or field.belongsTo('${name}', () => ${name.replace(/Id$/, '').replace(/^\w/, (c) => c.toUpperCase())}Resource)`
   return f
 }
 
@@ -78,7 +81,7 @@ ${im} { ${P}Repository } from '#app/repositories/${k}-repository'
 /** ${P}s in the admin panel (guide 33). List it in admin(r, '/admin', { resources: [...] }) in routes/web.ts. */
 export const ${P}Resource = defineResource(${P}Repository, {${title}
   fields: [
-${fields.map((f) => `    ${f},`).join('\n')}
+${fields.map((f) => `    ${f.includes(', //') ? f : `${f},`}`).join('\n')}
   ],
 })
 `

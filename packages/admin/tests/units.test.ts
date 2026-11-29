@@ -50,6 +50,9 @@ test('make:admin-resource: a field per column, secrets and soft deletes left out
   ])
     expect(source).toContain(`    ${line},`)
   expect(source).not.toContain('passwordHash')
+  expect(source).toContain(
+    "field.text('supplierId').nullable(), // or field.belongsTo('supplierId', () => SupplierResource)",
+  )
 })
 
 test('the browser build: the form island inside the package views is built', async () => {

@@ -52,6 +52,7 @@
       "Button": "./src/components/button.vue",
       "Card": "./src/components/card.vue",
       "Checkbox": "./src/components/checkbox.vue",
+      "Combobox": "./src/components/combobox.vue",
       "ConfirmDialog": "./src/components/confirm-dialog.vue",
       "DataTable": "./src/components/data-table.vue",
       "DescriptionList": "./src/components/description-list.vue",

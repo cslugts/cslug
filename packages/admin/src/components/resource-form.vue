@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useForm } from '@cslug/vue'
-import { Button, Field, Form, Input, MoneyInput, Select, Switch, Textarea } from '@cslug/vue-components'
+import { Button, Combobox, Field, Form, Input, MoneyInput, Select, Switch, Textarea } from '@cslug/vue-components'
 import type { FieldSpec } from '../field'
 
 /** The create or edit form of a resource, from its fields; validates live against the store/update handler. */
@@ -9,6 +9,8 @@ const props = defineProps<{
   values: Record<string, unknown>
   /** Errors of a plain post that failed (shown until the fields are checked again). */
   errors?: Record<string, string>
+  /** Labels of the current `belongsTo` values. */
+  labels?: Record<string, string>
   action: string
   method: 'post' | 'put'
   cancel: string
@@ -30,6 +32,8 @@ const inputType: Record<string, string> = {
       <Textarea v-if="f.type === 'textarea' || f.type === 'json'" :placeholder="f.placeholder" :rows="f.type === 'json' ? 8 : 4" />
       <Switch v-else-if="f.type === 'boolean'" />
       <Select v-else-if="f.type === 'select'" :options="f.options" :placeholder="f.required ? 'Choose…' : '—'" />
+      <Combobox v-else-if="f.type === 'belongsTo'" :search="f.related?.options" :selected-label="labels?.[f.name]"
+        :placeholder="`Search ${f.related?.label.toLowerCase() ?? ''}…`" :clearable="!f.required" />
       <MoneyInput v-else-if="f.type === 'money'" :currency="f.currency ?? 'USD'" />
       <Input v-else :type="inputType[f.type] ?? 'text'" :placeholder="f.placeholder" />
     </Field>

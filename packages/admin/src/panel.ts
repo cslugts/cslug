@@ -90,6 +90,14 @@ export function formSchema(ctx: HttpContext, resource: Resource, mode: 'create' 
         { message: `This ${f.title.toLowerCase()} is already taken.` },
       )
     }
+    if (f.type === 'belongsTo') {
+      const related = relatedOf(f)
+      s = s.refineAsync(
+        async (value) =>
+          value === undefined || value === null || value === '' || !!(await repoOf(ctx, related).find(value)),
+        { message: `Choose an existing ${related.singular.toLowerCase()}.` },
+      )
+    }
     if (f.type === 'json')
       s = s.refineAsync(
         async (value) => {
@@ -141,6 +149,53 @@ export function formValue(f: Field, value: unknown): unknown {
   return value
 }
 
+/** The related resource of a `belongsTo` / `hasMany` field. */
+const relatedOf = (f: Field): Resource => {
+  const r = f.extra.related
+  const res = (typeof r === 'function' ? (r as () => Resource)() : r) as Resource | undefined
+  if (!res?.slug) throw new Error(`field ${f.name}: its related resource is missing`)
+  return res
+}
+
+/**
+ * The titles (and links) of the records the rows' `belongsTo` fields point to, in one query per field:
+ * `row['<field>__label']`, `row['<field>__href']`.
+ */
+async function withRelations(
+  ctx: HttpContext,
+  res: Resource,
+  rows: Row[],
+  place: 'index' | 'detail' | 'update',
+): Promise<Row[]> {
+  for (const f of res.fields as Field[]) {
+    if (f.type !== 'belongsTo' || !(place === 'update' ? f.editable('update') : f.shownOn(place))) continue
+    const related = relatedOf(f)
+    const ids = [
+      ...new Set(
+        rows
+          .map((r) => r[f.name])
+          .filter((v) => v !== null && v !== undefined)
+          .map(String),
+      ),
+    ]
+    if (!ids.length) continue
+    const repo = repoOf(ctx, related)
+    const key = repo.table.primaryKey
+    const found = (await repo
+      .query()
+      .where({ [key]: inList(ids) } as never)
+      .all()) as Row[]
+    const byId = new Map(found.map((r) => [String(r[key]), r]))
+    for (const row of rows) {
+      const target = byId.get(String(row[f.name]))
+      if (!target) continue
+      row[`${f.name}__label`] = titleOf(related, target, key)
+      row[`${f.name}__href`] = route(`admin.${related.slug}.show`, { id: target[key] })
+    }
+  }
+  return rows
+}
+
 /** What every page of the panel shows around itself. */
 type Chrome = { brand: string; nav: { label: string; href: string; icon?: string; group?: string }[] }
 
@@ -154,8 +209,17 @@ async function chrome(ctx: HttpContext, options: AdminOptions): Promise<Chrome> 
 
 const specs = (resource: Resource, place: 'index' | 'detail' | 'create' | 'update') =>
   (resource.fields as Field[])
-    .filter((f) => (place === 'create' || place === 'update' ? f.editable(place) : f.shownOn(place)))
-    .map((f) => f.spec())
+    .filter(
+      (f) => f.type !== 'hasMany' && (place === 'create' || place === 'update' ? f.editable(place) : f.shownOn(place)),
+    )
+    .map((f) => {
+      const spec = f.spec()
+      if (f.type === 'belongsTo') {
+        const related = relatedOf(f)
+        spec.related = { slug: related.slug, label: related.singular, options: route(`admin.${related.slug}.options`) }
+      }
+      return spec
+    })
 
 const titleOf = (resource: Resource, row: Row, key: string) =>
   resource.title ? resource.title(row) : `${resource.singular} ${String(row[key])}`
@@ -241,6 +305,7 @@ export function admin(r: RouteRegistrar, prefix: string, options: AdminOptions):
         })
         const key = repo.table.primaryKey
         const rows = []
+        await withRelations(ctx, res, table.rows as Row[], 'index')
         for (const row of table.rows as Row[]) {
           const [canView, canUpdate, canDelete] = await Promise.all([
             allowed(ctx, res, 'view', row),
@@ -279,6 +344,7 @@ export function admin(r: RouteRegistrar, prefix: string, options: AdminOptions):
           title: `New ${res.singular.toLowerCase()}`,
           fields: specs(res, 'create'),
           values,
+          labels: {},
           action: route(name('store')),
           method: 'post',
           cancel: route(name('index')),
@@ -291,7 +357,9 @@ export function admin(r: RouteRegistrar, prefix: string, options: AdminOptions):
         const row = await find(ctx, res)
         await authorize(ctx, res, 'view', row)
         const key = primaryKey(ctx, res)
+        await withRelations(ctx, res, [row], 'detail')
         return view(ShowPage, {
+          relations: await hasManyOf(ctx, res, row, key),
           ...(await chrome(ctx, options)),
           resource: { slug: res.slug, label: res.label, singular: res.singular },
           title: titleOf(res, row, key),
@@ -310,7 +378,12 @@ export function admin(r: RouteRegistrar, prefix: string, options: AdminOptions):
         const key = primaryKey(ctx, res)
         const values: Row = {}
         for (const f of res.fields as Field[]) if (f.editable('update')) values[f.name] = formValue(f, row[f.name])
+        await withRelations(ctx, res, [row], 'update')
+        const labels: Record<string, string> = {}
+        for (const f of res.fields as Field[])
+          if (f.type === 'belongsTo' && row[`${f.name}__label`]) labels[f.name] = String(row[`${f.name}__label`])
         return view(FormPage, {
+          labels,
           ...(await chrome(ctx, options)),
           resource: { slug: res.slug, label: res.label, singular: res.singular },
           title: `Edit ${titleOf(res, row, key)}`,
@@ -325,6 +398,15 @@ export function admin(r: RouteRegistrar, prefix: string, options: AdminOptions):
       r.put(`/${res.slug}/:id`, updateHandler(res)).name(`${res.slug}.update`)
 
       r.post(`/${res.slug}/actions/:action`, (ctx) => runAction(ctx, res)).name(`${res.slug}.action`)
+
+      // what a belongsTo combobox elsewhere offers: [{ value, label }] matching ?q=
+      r.get(`/${res.slug}/options`, async (ctx) => {
+        await authorize(ctx, res, 'viewAny')
+        const repo = repoOf(ctx, res)
+        const key = repo.table.primaryKey
+        const found = await tableQuery(repo, ctx.request, { search: searchColumns(res), perPage: 20 })
+        return (found.rows as Row[]).map((row) => ({ value: String(row[key]), label: titleOf(res, row, key) }))
+      }).name(`${res.slug}.options`)
 
       r.delete(`/${res.slug}/:id`, async (ctx) => {
         const row = await find(ctx, res)
@@ -443,4 +525,35 @@ async function audit(ctx: HttpContext, actionName: string, type: string, ids: st
   const log = ctx.app.resolve(security.Audit)
   if (!log.store) return
   for (const id of ids) await log.record(actionName, { subject: { type, id }, data })
+}
+
+/** A record's `hasMany` relations: the first related records (linked), the total, and the filtered list when there is one. */
+async function hasManyOf(ctx: HttpContext, res: Resource, row: Row, key: string) {
+  const out: { label: string; total: number; items: { title: string; href: string }[]; href?: string }[] = []
+  for (const f of res.fields as Field[]) {
+    if (f.type !== 'hasMany') continue
+    const related = relatedOf(f)
+    if (!(await allowed(ctx, related, 'viewAny'))) continue
+    const fk = f.extra.foreignKey as string
+    const repo = repoOf(ctx, related)
+    const rkey = repo.table.primaryKey
+    const where = { [fk]: row[key] } as never
+    const [items, total] = await Promise.all([
+      repo.query().where(where).limit(10).all() as Promise<Row[]>,
+      repo.count(where),
+    ])
+    const filtered = (related.filters ?? []).some((x: Filter) => x.key === fk)
+    out.push({
+      label: f.title,
+      total,
+      items: items.map((r) => ({
+        title: titleOf(related, r, rkey),
+        href: route(`admin.${related.slug}.show`, { id: r[rkey] }),
+      })),
+      href: filtered
+        ? `${route(`admin.${related.slug}.index`)}?${fk}=${encodeURIComponent(String(row[key]))}`
+        : undefined,
+    })
+  }
+  return out
 }

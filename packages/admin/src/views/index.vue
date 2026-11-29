@@ -39,7 +39,8 @@ const columns = computed<TableColumn<Row>[]>(() =>
     label: f.label,
     sortable: f.sortable,
     align: f.type === 'number' || f.type === 'money' ? 'end' : undefined,
-    format: (value: unknown) => displayValue(f, value),
+    format: (value: unknown, row: Row) =>
+      f.type === 'belongsTo' ? String(row[`${f.name}__label`] ?? displayValue(f, value)) : displayValue(f, value),
   })),
 )
 const idField = computed(() => props.fields.find((f) => f.type === 'id')?.name)
@@ -54,15 +55,6 @@ const at = (action: string, id?: string, name?: string) =>
         <Button :href="at('create')">New {{ resource.singular.toLowerCase() }}</Button>
       </template>
 
-<style>
-@layer cslug.components {
-  .cs-admin__views { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 0.75rem; }
-  .cs-admin__filter { width: auto; }
-  .cs-admin__range { display: inline-flex; align-items: center; gap: 0.375rem; }
-  .cs-admin__range .cs-input { width: auto; }
-  .cs-admin__range-label { font-size: 0.8125rem; color: var(--cs-muted-fg); }
-}
-</style>
     </PageHeader>
     <nav v-if="views.length" class="cs-admin__views" aria-label="Saved views">
       <Button :href="at('index')" size="sm" :variant="views.some((v) => v.active) ? 'ghost' : 'secondary'">All</Button>
@@ -78,6 +70,9 @@ const at = (action: string, id?: string, name?: string) =>
             <span aria-hidden="true">–</span>
             <input class="cs-input" type="date" :name="`${f.key}_to`" :value="f.to" :aria-label="`${f.label} to`" />
           </label>
+          <span v-else-if="f.kind === 'belongsTo'">
+            <input v-if="f.value" type="hidden" :name="f.key" :value="f.value" />
+          </span>
           <label v-else>
             <span class="cs-sr-only">{{ f.label }}</span>
             <select class="cs-select cs-admin__filter" :name="f.key">
@@ -109,3 +104,13 @@ const at = (action: string, id?: string, name?: string) =>
     </DataTable>
   </AdminLayout>
 </template>
+
+<style>
+@layer cslug.components {
+  .cs-admin__views { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 0.75rem; }
+  .cs-admin__filter { width: auto; }
+  .cs-admin__range { display: inline-flex; align-items: center; gap: 0.375rem; }
+  .cs-admin__range .cs-input { width: auto; }
+  .cs-admin__range-label { font-size: 0.8125rem; color: var(--cs-muted-fg); }
+}
+</style>

@@ -1,13 +1,17 @@
 <script setup lang="ts">
-/** One record's fields: label and value, side by side (stacked on small screens). Values may be slots: `#value-<key>`. */
-defineProps<{ items: { key?: string; label: string; value?: unknown }[] }>()
+/** One record's fields: label and value (a link with `href`), side by side (stacked on small screens); `#value-<key>` slots. */
+defineProps<{ items: { key?: string; label: string; value?: unknown; href?: string }[] }>()
 </script>
 
 <template>
   <dl class="cs-dl">
     <div v-for="(item, i) in items" :key="item.key ?? i" class="cs-dl__row">
       <dt>{{ item.label }}</dt>
-      <dd><slot :name="`value-${item.key ?? i}`" :item="item">{{ item.value ?? '—' }}</slot></dd>
+      <dd>
+        <slot :name="`value-${item.key ?? i}`" :item="item">
+          <a v-if="item.href" :href="item.href">{{ item.value ?? '—' }}</a><template v-else>{{ item.value ?? '—' }}</template>
+        </slot>
+      </dd>
     </div>
   </dl>
 </template>
