@@ -4,9 +4,11 @@ import { effectScope, nextTick } from 'vue'
 import { connect, readSse, StreamError, streamPost } from '../src/client'
 import { type Served, serve, until } from './support'
 
-// the composables connect only in a browser: give them a window before loading them
+// the composables connect only in a browser (checked when the module loads): a window just while loading them,
+// removed at once so other test files in this process (@cslug/vue's server rendering) do not see one
 Object.assign(globalThis, { window: globalThis })
 const { useChannel, useChat } = await import('../src/vue')
+Reflect.deleteProperty(globalThis, 'window')
 
 const opened: Served[] = []
 const cleanups: (() => unknown)[] = []
