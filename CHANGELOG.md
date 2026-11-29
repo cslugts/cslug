@@ -4,6 +4,11 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+## 0.21.0 (2026-11-29)
+
+Pages from files: `r.pages(dir, options?)` turns Vue page files into routes, on any domain or prefix, with an optional
+`load()` export; explicit routes win.
+
 ### Features
 - **http, vue:** pages from files (decision D19). `r.pages('docs', { domain, prefix, as, middleware })` in a routes
   file turns the page files under `resources/views/docs` into GET routes: `index.vue`, `guides/[slug].vue` →
