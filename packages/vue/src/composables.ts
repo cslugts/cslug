@@ -27,6 +27,16 @@ export type RequestInfo = {
   shared: Record<string, unknown>
 }
 
+/**
+ * Ask for a Vue package's browser script on this page (its `cslug.runtime`, built by `cslug build`): `<Assets>`
+ * adds it once, and only to pages that rendered a component calling this. For packages whose components work in
+ * server views with a little JavaScript (a dialog, a menu). Does nothing in the browser.
+ */
+export function useRuntime(packageName: string): void {
+  const state = renderState()
+  if (state && !state.static) state.runtimes.add(packageName)
+}
+
 /** A value shared with every page (`sharePageData(key, …)`), in a server component; islands have the same. */
 export function sharedData<T = unknown>(key: string): T | undefined {
   return renderState()?.shared[key] as T | undefined

@@ -7,6 +7,7 @@ import { createRequire } from 'node:module'
 import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { compileScript, compileStyle, compileTemplate, MagicString, parse } from 'vue/compiler-sfc'
+import { packageComponentId } from './packages'
 
 export type CompiledSfc = { code: string; css: string; id: string }
 export type CompileOptions = {
@@ -103,9 +104,16 @@ export function rewriteIslands(source: string, filename: string): string {
   return out.toString()
 }
 
-/** The id of a component: its path under `resources/` without `.vue` (`components/day-card`). */
+/**
+ * The id of a component: its path under `resources/` without `.vue` (`components/day-card`); for a component of
+ * another package, `pkg:<package>/<path>` (`pkg:@cslug/vue-components/src/dialog`).
+ */
 export function componentId(filename: string, root: string): string {
   const resources = join(root, 'resources')
+  if (!filename.startsWith(`${resources}/`)) {
+    const id = packageComponentId(filename, root)
+    if (id) return id
+  }
   const base = filename.startsWith(resources) ? resources : root
   return relative(base, filename)
     .replace(/\\/g, '/')

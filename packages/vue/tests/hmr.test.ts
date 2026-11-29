@@ -6,13 +6,15 @@ import { FIXTURE, vueApp } from './support'
 
 const chrome = Bun.which('google-chrome') ?? Bun.which('chromium')
 
-/** A copy of the fixture the test may edit, with @cslug/vue linked like an app installs it. */
+/** A copy of the fixture the test may edit, with @cslug/vue (and @acme/ui) linked like an app installs them. */
 function fixtureCopy(): string {
   const dir = mkdtempSync(join(import.meta.dir, '.hmr-'))
   cpSync(join(FIXTURE, 'resources'), join(dir, 'resources'), { recursive: true })
   cpSync(join(FIXTURE, 'package.json'), join(dir, 'package.json'))
   mkdirSync(join(dir, 'node_modules/@cslug'), { recursive: true })
   symlinkSync(join(import.meta.dir, '..'), join(dir, 'node_modules/@cslug/vue'), 'dir')
+  mkdirSync(join(dir, 'node_modules/@acme'), { recursive: true })
+  symlinkSync(join(import.meta.dir, 'fixture-packages/acme-ui'), join(dir, 'node_modules/@acme/ui'), 'dir')
   return dir
 }
 

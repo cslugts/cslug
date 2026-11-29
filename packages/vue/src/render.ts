@@ -19,6 +19,8 @@ export type RenderState = {
   islands: Set<string>
   /** Translation namespaces the page's islands declared (`defineOptions({ lang })`). */
   lang: Set<string>
+  /** Packages whose browser script the page needs (`useRuntime()`). */
+  runtimes: Set<string>
   /** Render islands as plain HTML (renderStandalone, mail). */
   static?: boolean
   dev: boolean
@@ -105,6 +107,8 @@ export const Assets = defineComponent({
 export type AssetManifest = {
   entries: Record<string, { js?: string; css?: string[] }>
   islands: Record<string, string>
+  /** The browser scripts of Vue packages (`cslug.runtime` in their package.json), by package name. */
+  runtimes?: Record<string, string>
 }
 
 let manifestCache: { path: string; mtime: number; value: AssetManifest } | undefined
@@ -147,6 +151,14 @@ function assetsHtml(entry: string, state: RenderState, root: string): string {
         `<!-- cslug: this page has islands but public/build/manifest.json has no "${entry}" entry: run cslug dev or cslug build -->`,
       )
     }
+  }
+  for (const name of state.runtimes) {
+    const src = manifest?.runtimes?.[name]
+    if (src) out.push(`<script type="module" src="${escapeAttr(src)}"${nonce}></script>`)
+    else if (state.dev)
+      out.push(
+        `<!-- cslug: ${name} needs its runtime script but the manifest has none: run cslug dev or cslug build -->`,
+      )
   }
   out.push(devClient(state))
   return out.join('')
@@ -216,6 +228,7 @@ export async function renderPage(
     http,
     modules: new Set(),
     islands: new Set(),
+    runtimes: new Set(),
     lang: new Set(),
     static: options.static,
     dev: app.config('app.env') !== 'production',

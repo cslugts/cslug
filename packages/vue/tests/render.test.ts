@@ -80,6 +80,32 @@ describe('server rendering (guide 08)', () => {
     expect(without).not.toContain('<script') // no islands → no JS
   })
 
+  test('components from a package: islands with pkg: ids, and the runtime script only where a component asked for it', async () => {
+    const h = await vueApp()
+    app = h.app
+    mkdirSync(`${FIXTURE}/public/build`, { recursive: true })
+    writeFileSync(
+      `${FIXTURE}/public/build/manifest.json`,
+      JSON.stringify({
+        entries: { client: { js: '/build/client-ab12.js', css: [] } },
+        islands: { 'pkg:@acme/ui/src/toggle': '/build/toggle-ef56.js' },
+        runtimes: { '@acme/ui': '/build/runtime-acme-0a1b.js' },
+      }),
+    )
+    const { html, state } = await renderPage(await load('views/package-page'))
+    expect(html).toMatch(/<div class="menu" data-acme-menu>(<!--\[-->)?<a href="\/a">A<\/a>/) // slot content, server side
+    expect(html).toContain('data-island="pkg:@acme/ui/src/toggle"')
+    expect(html).toMatch(/<button class="toggle" type="button" aria-pressed="true" data-v-[a-z0-9]+>on<\/button>/)
+    expect(html).toMatch(/\.toggle\[data-v-[a-z0-9]+\]\s*\{\s*border-radius: 999px/) // its scoped CSS
+    expect(html).toContain('<link rel="modulepreload" href="/build/toggle-ef56.js">')
+    expect(html.match(/runtime-acme-0a1b\.js/g)).toHaveLength(1)
+    expect([...state.runtimes]).toEqual(['@acme/ui'])
+    // a page without such a component gets no runtime script
+    expect((await renderPage(await load('views/itinerary'), { days })).html).not.toContain('runtime-acme')
+    // nor a self-contained file
+    expect(await renderStandalone(await load('views/package-page'))).not.toContain('<script')
+  })
+
   test('sharePageData: server components read it; islands get it in cslug-data; pages without islands carry no data', async () => {
     const h = await vueApp()
     app = h.app

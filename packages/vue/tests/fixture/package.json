@@ -5,5 +5,8 @@
   "imports": {
     "#views/*": "./resources/views/*",
     "#components/*": "./resources/components/*"
+  },
+  "dependencies": {
+    "@acme/ui": "*"
   }
 }

@@ -240,6 +240,26 @@ for widgets that only make sense in a browser, such as a map.
 - **Browser-side helpers come from `@cslug/vue`**: `useT`, `route`, `formatMoney`, `formatDate`, `useForm`,
   `defineStore`. They work on the server too, so the same component renders in both places.
 
+### Components from packages
+
+Components can come from an installed package, such as `@cslug/vue-components` (guide 32). They work like your
+own, island included:
+
+```vue
+<script setup lang="ts">
+import { LineChart } from '@cslug/vue-components'
+defineProps<{ signups: { day: string; count: number }[] }>()
+</script>
+
+<template>
+  <LineChart :data="signups" x="day" y="count" hydrate="visible" />
+</template>
+```
+
+A package lists the components it exports by name, the browser script its components need and its own views in
+the `cslug` field of its `package.json` (packages/vue/docs/api.md, "Components from packages"). Its islands have
+ids like `pkg:@cslug/vue-components/src/charts/line-chart`.
+
 **What the browser receives:**
 
 ```html
