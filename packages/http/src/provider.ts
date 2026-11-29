@@ -23,6 +23,8 @@ export type HttpConfig = {
    * Other clients authenticate with API tokens.
    */
   api?: { stateful?: boolean | string[] }
+  /** Paths of routes/web.ts that POST without a CSRF token (a provider's callback, such as Sign in with Apple). */
+  csrf?: { except?: (string | RegExp)[] }
   /** Extra middleware for the `web` (routes/web.ts) and `api` (routes/api.ts) groups. */
   groups?: { web?: Middleware[]; api?: Middleware[] }
   /** Global middleware added after the defaults. */
@@ -74,7 +76,7 @@ export class HttpProvider extends ServiceProvider {
         {
           middleware: [
             session(),
-            csrf(),
+            csrf(config.csrf),
             ...this.app.tagged<Middleware>(WEB_MIDDLEWARE),
             ...(config.groups?.web ?? []),
           ],

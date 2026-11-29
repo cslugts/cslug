@@ -71,6 +71,12 @@ export const ADDITIONS: Record<string, Addition> = {
     config: 'inspector',
     next: 'run `cslug dev` with APP_ENV=development and open /_inspector (it never runs in any other environment)',
   },
+  oauth: {
+    packages: ['@cslug/oauth'],
+    providers: { from: '@cslug/oauth', names: ['OAuthProvider'] },
+    config: 'oauth',
+    next: 'set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET (or another provider in config/oauth.ts), then add a redirect and a callback route (guide 28)',
+  },
   ai: {
     packages: ['@cslug/ai'],
     providers: { from: '@cslug/ai', names: ['AiProvider'] },

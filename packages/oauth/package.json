@@ -1,0 +1,39 @@
+{
+  "name": "@cslug/oauth",
+  "version": "0.15.0",
+  "description": "Social login: sign in with GitHub, Google, Apple, Microsoft and more (OAuth 2 and OpenID Connect).",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cslugts/cslug.git",
+    "directory": "packages/oauth"
+  },
+  "homepage": "https://github.com/cslugts/cslug/tree/main/packages/oauth",
+  "keywords": [
+    "cslug",
+    "bun",
+    "framework",
+    "oauth",
+    "oidc",
+    "social-login"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "docs",
+    "README.md"
+  ],
+  "engines": {
+    "bun": ">=1.3.14"
+  },
+  "peerDependencies": {
+    "@cslug/core": "workspace:*",
+    "@cslug/http": "workspace:*"
+  },
+  "devDependencies": {
+    "@cslug/testing": "workspace:*"
+  }
+}

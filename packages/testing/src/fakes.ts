@@ -7,6 +7,8 @@ import type {
   MailModule,
   NotificationFake,
   NotificationModule,
+  OAuthFake,
+  OAuthModule,
   QueueFake,
   QueueModule,
   StorageFake,
@@ -42,6 +44,7 @@ const lazy: Record<string, () => Promise<FakeInstaller>> = {
   notify: async () => (await importOptional<NotificationModule>('@cslug/notification')).installNotificationFake,
   ai: async () => (await importOptional<AiModule>('@cslug/ai')).installAiFake,
   workflows: async () => (await importOptional<WorkflowModule>('@cslug/workflow')).installWorkflowFake,
+  oauth: async () => (await importOptional<OAuthModule>('@cslug/oauth')).installOAuthFake,
 }
 
 /** The installer for `name`: registered, or loaded from its package. Undefined if neither. */
@@ -108,5 +111,6 @@ declare module './fakes' {
     notify: NotificationFake
     ai: AiFake
     workflows: WorkflowFake
+    oauth: OAuthFake
   }
 }

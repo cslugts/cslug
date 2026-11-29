@@ -61,7 +61,7 @@ try {
     ['api', 'api'],
     ['web', 'web'],
     ['full', 'full'],
-    ['web+add', 'web', 'queue,mail,storage,notification,webhook,ai,inspector'],
+    ['web+add', 'web', 'queue,mail,storage,notification,webhook,ai,inspector,oauth'],
   ]
   for (const [label, preset, add] of cases) {
     const app = join(work, `${label.replace('+', '-')}-app`)
