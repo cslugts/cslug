@@ -4,6 +4,11 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+## 0.16.0 (2026-11-29)
+
+`@cslug/oauth`: social login with GitHub, Google, Apple, Microsoft and five more providers, linked accounts and
+sign-in through `@cslug/auth`.
+
 ### Features
 - **oauth:** new package `@cslug/oauth`, social login (guide 28). `oauth.driver('github').redirect(ctx)` sends the
   user to the provider; `await oauth.driver('github').user(ctx)` in the callback returns who signed in (`id`,
