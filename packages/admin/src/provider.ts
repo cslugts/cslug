@@ -1,11 +1,11 @@
-/** Server side of @cslug/admin: `AdminProvider` (the `make:admin-resource` command). */
+/** Server side of @cslug/admin: `AdminProvider` (the `make:admin-resource` and `admin:publish` commands). */
 import { ServiceProvider } from '@cslug/core'
-import { MakeAdminResourceCommand } from './commands'
+import { AdminPublishCommand, MakeAdminResourceCommand } from './commands'
 
-export { MakeAdminResourceCommand, resourceSource } from './commands'
+export { AdminPublishCommand, MakeAdminResourceCommand, publishedView, resourceSource } from './commands'
 
 export class AdminProvider extends ServiceProvider {
   register() {
-    this.commands([MakeAdminResourceCommand])
+    this.commands([MakeAdminResourceCommand, AdminPublishCommand])
   }
 }

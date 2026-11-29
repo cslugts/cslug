@@ -21,13 +21,18 @@ export class MakeCrudCommand extends Command {
   static signature = 'make:crud'
   static description = 'Create a resource: table, migration, repository, validator, policy, controller, views, test'
   static boot = false
-  static args = { name: arg.string().describe('Singular, e.g. Claim or TripRequest'), force: flag.boolean() }
+  static args = {
+    name: arg.string().describe('Singular, e.g. Claim or TripRequest'),
+    force: flag.boolean(),
+    admin: flag.boolean().describe('Also an admin resource (app/admin/, needs @cslug/admin)'),
+  }
 
-  handle({ name, force }: Command.Args<typeof MakeCrudCommand>) {
+  handle({ name, force, admin }: Command.Args<typeof MakeCrudCommand>) {
     const root = this.app.rootDir
     const missing = ['@cslug/vue', '@cslug/auth', '@cslug/database'].filter(
       (p) => !existsSync(join(root, 'node_modules', p)),
     )
+    if (admin && !existsSync(join(root, 'node_modules/@cslug/admin'))) missing.push('@cslug/admin')
     if (missing.length) {
       this.error(`make:crud needs ${missing.join(', ')} (the --web preset): views, policies and the users table`)
       return 1
@@ -56,6 +61,7 @@ export class MakeCrudCommand extends Command {
       ['view.form.stub', `resources/views/${pluralKebab}/edit.vue`],
       ['test.stub', `tests/feature/${pluralKebab}.test.ts`],
     ]
+    if (admin) files.push(['admin-resource.stub', `app/admin/${n.kebab}-resource.ts`])
     let ok = true
     for (const [stub, target] of files) ok = this.generate(STUBS, stub, target, vars, force) && ok
     if (!ok) return 1
@@ -64,6 +70,7 @@ export class MakeCrudCommand extends Command {
     this.line(`  1. routes/web.ts, in a group with auth():  r.resource('${pluralKebab}', ${n.base}Controller)`)
     this.line('  2. cslug migrate')
     this.line(`  3. bun test tests/feature/${pluralKebab}.test.ts`)
+    if (admin) this.line(`  4. routes/web.ts: admin(r, '/admin', { resources: [${n.base}Resource] }) (guide 33)`)
     return 0
   }
 }

@@ -318,7 +318,7 @@ try {
     ['api', 'api'],
     ['web', 'web'],
     ['full', 'full'],
-    ['web+add', 'web', 'queue,mail,storage,notification,webhook,ai,inspector,oauth,billing,realtime,flags'],
+    ['web+add', 'web', 'queue,mail,storage,notification,webhook,ai,inspector,oauth,billing,realtime,flags,admin'],
   ]
   for (const [label, preset, add] of cases) {
     const app = join(work, `${label.replace('+', '-')}-app`)
@@ -338,7 +338,9 @@ try {
       if (!(await step(label, `cslug add ${add}`, [process.execPath, cli, 'add', add, '--no-install'], app))) continue
       const pkgPath = join(app, 'package.json')
       const json = await Bun.file(pkgPath).json()
-      for (const name of add.split(',')) json.dependencies[`@cslug/${name}`] = json.dependencies['@cslug/core']
+      // (admin brings its components, as `cslug add admin` does)
+      for (const name of add.split(',').flatMap((n) => (n === 'admin' ? [n, 'vue-components'] : [n])))
+        json.dependencies[`@cslug/${name}`] = json.dependencies['@cslug/core']
       await Bun.write(pkgPath, JSON.stringify(json, null, 2))
       await linkAll()
       // every generator, then the crud resource's route
@@ -351,7 +353,7 @@ try {
         ['make:component', 'day-card'],
         ['make:agent', 'Summarizer'],
         ['make:tool', 'LookupBooking'],
-        ['make:crud', 'Claim'],
+        ['make:crud', 'Claim', ...(add.split(',').includes('admin') ? ['--admin'] : [])],
       ]
       let generated = true
       for (const argv of generators)
@@ -366,6 +368,17 @@ try {
           "r.resource('claims', ClaimController)\n    r.post('/logout'",
         )}`,
       )
+      // the admin panel with the generated resource, behind sign-in
+      if (add.split(',').includes('admin'))
+        await Bun.write(
+          routes,
+          `import { admin } from '@cslug/admin'\nimport { ClaimResource } from '#app/admin/claim-resource'\n${(
+            await Bun.file(routes).text()
+          ).replace(
+            "r.resource('claims', ClaimController)",
+            "r.resource('claims', ClaimController)\n    admin(r, '/admin', { resources: [ClaimResource] })",
+          )}`,
+        )
       if (preset !== 'api' && add.split(',').includes('oauth')) await addSocialLogin(app)
       if (preset !== 'api' && add.split(',').includes('billing')) await addBilling(app)
       if (preset !== 'api' && add.split(',').includes('realtime')) await addRealtime(app)

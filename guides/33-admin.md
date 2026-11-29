@@ -10,8 +10,8 @@ the `v` rules for validation (guide 07), jobs for slow actions (guide 11). There
 > Status (decision D21): **available** — setup, resources, fields (all but `file`, `dependsOn` and custom fields),
 > relations (`belongsTo` with a searching combobox, `hasMany`), the list (search, filters, saved views, sort, pages),
 > detail, create and edit forms with live validation, actions (bulk and per record, queued, audited), deletion, a
-> global search, policies, `make:admin-resource`. **Coming** (docs/implementation-plan.md § M17): dashboards and
-> metrics, `admin:publish`, file and custom fields.
+> global search, policies, dashboards and metrics, `admin:publish`, `make:admin-resource`, `make:crud --admin`.
+> **Coming** (docs/implementation-plan.md § M17, after 0.25): file fields, `dependsOn`, custom fields.
 
 ## Setup
 
@@ -189,19 +189,29 @@ export const Overview = dashboard('Overview', [
 | `trend` | A line or bar chart per day, week or month |
 | `partition` | A donut of a column's values |
 | `table` | A few rows |
-| `metric.custom(label, async (ctx) => …, { as: 'value' \| 'trend' \| 'partition' })` | Your own query |
+| `metric.custom(label, async (ctx) => ({ kind: 'value', value: 42, trend: null }))` | Your own query: return a `value`, `trend`, `partition` or `table` result |
 
-Metrics render on the server as stat cards and SVG charts; a resource's `metrics` appear above its list.
+Options: `count: true`, `sum: col` or `avg: col`; `where: (t) => sql\`…\`` narrows the rows; `format: 'money'` with
+`currency`; `value` takes `range` (`'7d'`, `'12w'`, `'6m'`) on `column` (default `createdAt`) and `compare`; `trend`
+takes `by` (`day`, `week`, `month`), `days` and `chart: 'bar'`; `partition` takes `limit` (the rest is "Other") and
+`labels`. On a resource (`metrics: [...]`), leave out the repository: the resource's is used.
+
+Metrics render on the server as stat cards and SVG charts: no script. A resource's `metrics` appear above its list;
+the dashboards are in the sidebar, the first one at the panel's root.
 
 ## Look and feel
 
 The panel uses `@cslug/vue-components`: change its look with the theme tokens (guide 32). For more,
 
 ```bash
-cslug admin:publish            # copies the panel's views into resources/views/admin/ (yours from then on)
+cslug admin:publish            # copies the panel's pages into resources/views/admin/ (yours from then on)
 ```
 
-A field of your own is a component and a definition: `field.custom(col, { index: MyCell, form: MyInput })`, where
+The pages are `index`, `show`, `form`, `search` and `dashboard`. The panel uses your copy when there is one; the parts
+they import (the layout, the form, the metric cards) stay in the package (`@cslug/admin/components/…`), so they keep
+getting fixes. `--force` replaces copies you already have.
+
+Coming: a field of your own as a component and a definition: `field.custom(col, { index: MyCell, form: MyInput })`, where
 `MyInput` is a `.vue` component taking the value and the `Field` context (guide 32).
 
 ## Testing

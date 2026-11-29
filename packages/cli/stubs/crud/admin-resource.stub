@@ -1,0 +1,18 @@
+import { defineResource, field } from '@cslug/admin'
+import { {{ base }}Repository } from '#app/repositories/{{ kebab }}-repository'
+
+/**
+ * {{ title }} in the admin panel (guide 33). List it in admin(r, '/admin', { resources: [...] }) in routes/web.ts.
+ * Without a policy here, everyone the panel's middleware lets in may do everything: give it an admin policy
+ * (the generated {{ base }}Policy only lets owners see their own).
+ */
+export const {{ base }}Resource = defineResource({{ base }}Repository, {
+  title: ({{ camel }}) => {{ camel }}.title,
+  fields: [
+    field.id(),
+    field.text('title').searchable().sortable(),
+    field.textarea('body').nullable().hideFromIndex(),
+    field.text('userId').readonly().hideFromIndex(),
+    field.datetime('createdAt').readonly().onlyOnIndex(),
+  ],
+})

@@ -3,6 +3,9 @@
  * request handlers (D20): `authorize()` asks the resource's policy, `validate()` checks the fields' rules, and the
  * forms validate live through the same handlers.
  */
+
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import type { Auth } from '@cslug/auth'
 import type { Class } from '@cslug/core'
 import { ForbiddenError, inject, NotFoundError } from '@cslug/core'
@@ -11,20 +14,34 @@ import { type HttpContext, type Middleware, RequestHandler, type RouteRegistrar,
 import { type Schema, v } from '@cslug/validation'
 import { view } from '@cslug/vue'
 import { tableQuery } from '@cslug/vue-components/server'
+import type { Component } from 'vue'
 import type { Action } from './actions'
 import type { Field, FieldSpec } from './field'
 import type { Filter } from './filters'
+import type { Dashboard, Metric, MetricResult } from './metrics'
 import type { Resource } from './resource'
-import FormPage from './views/form.vue'
-import IndexPage from './views/index.vue'
-import SearchPage from './views/search.vue'
-import ShowPage from './views/show.vue'
+import DashboardView from './views/dashboard.vue'
+import FormView from './views/form.vue'
+import IndexView from './views/index.vue'
+import SearchView from './views/search.vue'
+import ShowView from './views/show.vue'
+
+const PAGES = { dashboard: DashboardView, form: FormView, index: IndexView, search: SearchView, show: ShowView }
+type PageName = keyof typeof PAGES
+
+/** The app's copy of a page (`cslug admin:publish`: resources/views/admin/<name>.vue) when it has one, else the package's. */
+async function page(ctx: HttpContext, name: PageName): Promise<Component> {
+  const copy = join(ctx.app.rootDir, 'resources/views/admin', `${name}.vue`)
+  return existsSync(copy) ? ((await import(copy)).default as Component) : PAGES[name]
+}
 
 export type AdminOptions = {
   /** The name in the sidebar (default `Admin`). */
   brand?: string
   // biome-ignore lint/suspicious/noExplicitAny: resources of any row type
   resources: Resource<any>[]
+  /** Dashboards of metrics (`dashboard(title, [metric…])`): in the sidebar, the first is the home page. */
+  dashboards?: Dashboard[]
   /** Run before every route of the panel: sign-in and a gate are yours to give (`auth()`, `can('admin.access')`). */
   middleware?: Middleware[]
 }
@@ -200,7 +217,11 @@ async function withRelations(
 type Chrome = { brand: string; nav: { label: string; href: string; icon?: string; group?: string }[] }
 
 async function chrome(ctx: HttpContext, options: AdminOptions): Promise<Chrome> {
-  const nav: Chrome['nav'] = []
+  const nav: Chrome['nav'] = (options.dashboards ?? []).map((d) => ({
+    label: d.title,
+    href: route('admin.dashboard', { dashboard: d.slug }),
+    icon: 'layout-dashboard',
+  }))
   for (const res of options.resources)
     if (await allowed(ctx, res, 'viewAny'))
       nav.push({ label: res.label, href: route(`admin.${res.slug}.index`), icon: res.icon, group: res.group })
@@ -240,11 +261,28 @@ export function admin(r: RouteRegistrar, prefix: string, options: AdminOptions):
   const resources = options.resources
   if (!resources.length) throw new Error('admin(): give it at least one resource')
   r.group({ prefix, middleware: options.middleware ?? [], as: 'admin' }, (r) => {
+    const dashboards = options.dashboards ?? []
+    const showDashboard = async (ctx: HttpContext, d: Dashboard) => {
+      const results = await Promise.all(d.metrics.map((m) => m.run(ctx)))
+      return view(await page(ctx, 'dashboard'), {
+        ...(await chrome(ctx, options)),
+        title: d.title,
+        values: results.filter((r) => r.kind === 'value'),
+        panels: results.filter((r) => r.kind !== 'value'),
+      })
+    }
     r.get('/', async (ctx) => {
+      if (dashboards[0]) return showDashboard(ctx, dashboards[0])
       for (const res of resources)
         if (await allowed(ctx, res, 'viewAny')) return redirect().route(`admin.${res.slug}.index`)
       throw new ForbiddenError()
     }).name('home')
+
+    r.get('/dashboards/:dashboard', async (ctx) => {
+      const d = dashboards.find((x) => x.slug === ctx.params.dashboard)
+      if (!d) throw new NotFoundError('dashboard', String(ctx.params.dashboard))
+      return showDashboard(ctx, d)
+    }).name('dashboard')
 
     r.get('/search', async (ctx) => {
       const q = (ctx.request.query('q') ?? '').trim().slice(0, 100)
@@ -274,7 +312,7 @@ export function admin(r: RouteRegistrar, prefix: string, options: AdminOptions):
             })),
           })
         }
-      return view(SearchPage, { ...(await chrome(ctx, options)), q, groups })
+      return view(await page(ctx, 'search'), { ...(await chrome(ctx, options)), q, groups })
     }).name('search')
 
     for (const res of resources as Resource[]) {
@@ -318,7 +356,7 @@ export function admin(r: RouteRegistrar, prefix: string, options: AdminOptions):
             __can: { view: canView, update: canUpdate, delete: canDelete },
           })
         }
-        return view(IndexPage, {
+        return view(await page(ctx, 'index'), {
           ...(await chrome(ctx, options)),
           resource: { slug: res.slug, label: res.label, singular: res.singular },
           fields: specs(res, 'index'),
@@ -331,6 +369,9 @@ export function admin(r: RouteRegistrar, prefix: string, options: AdminOptions):
             active: Object.entries(v.filters).every(([k, val]) => read(k) === val),
           })),
           actions: ((res.actions ?? []) as Action[]).map((a) => a.spec()),
+          metrics: (await Promise.all(
+            ((res.metrics ?? []) as Metric[]).map((m) => m.run(ctx, res.repository)),
+          )) as MetricResult[],
         })
       }).name(`${res.slug}.index`)
 
@@ -338,7 +379,7 @@ export function admin(r: RouteRegistrar, prefix: string, options: AdminOptions):
         await authorize(ctx, res, 'create')
         const values: Row = {}
         for (const f of res.fields as Field[]) if (f.editable('create')) values[f.name] = formValue(f, f.defaultValue)
-        return view(FormPage, {
+        return view(await page(ctx, 'form'), {
           ...(await chrome(ctx, options)),
           resource: { slug: res.slug, label: res.label, singular: res.singular },
           title: `New ${res.singular.toLowerCase()}`,
@@ -358,7 +399,7 @@ export function admin(r: RouteRegistrar, prefix: string, options: AdminOptions):
         await authorize(ctx, res, 'view', row)
         const key = primaryKey(ctx, res)
         await withRelations(ctx, res, [row], 'detail')
-        return view(ShowPage, {
+        return view(await page(ctx, 'show'), {
           relations: await hasManyOf(ctx, res, row, key),
           ...(await chrome(ctx, options)),
           resource: { slug: res.slug, label: res.label, singular: res.singular },
@@ -382,7 +423,7 @@ export function admin(r: RouteRegistrar, prefix: string, options: AdminOptions):
         const labels: Record<string, string> = {}
         for (const f of res.fields as Field[])
           if (f.type === 'belongsTo' && row[`${f.name}__label`]) labels[f.name] = String(row[`${f.name}__label`])
-        return view(FormPage, {
+        return view(await page(ctx, 'form'), {
           labels,
           ...(await chrome(ctx, options)),
           resource: { slug: res.slug, label: res.label, singular: res.singular },

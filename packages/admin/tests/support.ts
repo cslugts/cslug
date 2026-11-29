@@ -9,7 +9,9 @@ import { products, suppliers } from './fixture/app/tables/product-table'
 
 export const FIXTURE = `${import.meta.dir}/fixture`
 registerVueLoader(FIXTURE)
-const { action, admin, defineResource, field, filter } = await import('../src')
+const { action, admin, dashboard, defineResource, field, filter, metric } = await import('../src')
+
+export { dashboard, metric }
 
 /** Stands in for a queued job: records what `queue()` dispatched. */
 export const ExportProductsJob = {
@@ -96,6 +98,12 @@ export const Products = defineResource(ProductRepository, {
   ],
   views: [{ name: 'Inactive', filters: { active: 'false' } }],
   actions: actions(),
+  metrics: [
+    metric.value('Active products', {
+      count: true,
+      where: (t) => sql`${(t.c as Record<string, unknown>).active} = true`,
+    }),
+  ],
 })
 export const Suppliers = defineResource(SupplierRepository, {
   title: (s) => s.name,
@@ -130,7 +138,7 @@ const fakeAuth: MiddlewareFn = async (ctx, next) => {
 }
 
 /** The fixture app: a throwaway database with the products table, the panel at /admin. */
-export async function adminApp() {
+export async function adminApp(options: { dashboards?: Parameters<typeof admin>[2]['dashboards'] } = {}) {
   const url = process.env.DATABASE_URL as string
   const name = `cslug_admin_${process.pid}_${Math.random().toString(36).slice(2, 8)}`
   const pg = new SQL(Object.assign(new URL(url), { pathname: '/postgres' }).toString(), { max: 1 })
@@ -151,7 +159,7 @@ export async function adminApp() {
   await app.resolve(Database).exec(sql`create table admin_suppliers (id uuid primary key, name text not null)`)
   app.resolve(Router).load((r) => {
     r.group({ middleware: [session(), fakeAuth] }, (r) => {
-      admin(r, '/admin', { brand: 'Shop admin', resources: [Products, GuardedProducts, Suppliers] })
+      admin(r, '/admin', { brand: 'Shop admin', resources: [Products, GuardedProducts, Suppliers], ...options })
     })
   })
   const kernel = app.resolve(HttpKernel)

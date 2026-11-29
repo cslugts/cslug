@@ -3,6 +3,7 @@ import type { RepositoryApi, Row, Table } from '@cslug/database'
 import type { Action } from './actions'
 import type { Field } from './field'
 import type { Filter } from './filters'
+import type { Metric } from './metrics'
 
 // biome-ignore lint/suspicious/noExplicitAny: any repository class (its constructor takes injected dependencies)
 type RepositoryClass = abstract new (...args: any[]) => RepositoryApi<Table>
@@ -35,6 +36,8 @@ export type ResourceOptions<R> = {
   /** Actions on selected records and on one record (`action(…)`). */
   // biome-ignore lint/suspicious/noExplicitAny: actions are not tied to a row type either
   actions?: Action<any>[]
+  /** Metrics above the list (`metric.*`, without a repository: the resource's). */
+  metrics?: Metric[]
   /** List rows per page (default 25). */
   perPage?: number
   /** `'name'` or `'-createdAt'` (default: `-createdAt` when there is such a field). */
