@@ -4,6 +4,11 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+## 0.20.0 (2026-11-29)
+
+Live validation, cslug's Precognition: server checks per field, `authorize()` on validators, test helpers, and
+`createForm()`, a form client without a framework.
+
 ### Features
 - **validation, http:** live validation (decision D18, Laravel's Precognition). A Validator's `after()` now runs as
   soon as the asked fields pass (`after(data, fail, { only })`), so "email already taken" shows while the rest of the
