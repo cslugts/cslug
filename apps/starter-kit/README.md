@@ -2,6 +2,9 @@
 
 A small todo app that exercises most of cslug. It is what `bun create cslug` should generate, plus one feature.
 
+> [!WARNING]
+> cslug is in early development: do not use it in production before 1.0 (see the [root README](../../README.md)).
+
 > **Status: runs.** It installs 10 of the 15 packages (no ai, notification, storage or webhook), which shows the
 > granular setup. `bun run check:starter` at the repository root typechecks it (`vue-tsc`) and runs its tests,
 > including `tests/e2e/reminder.test.ts`: migrate, build, `cslug start`, register, add a todo, run the reminder

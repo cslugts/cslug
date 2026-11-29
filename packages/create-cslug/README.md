@@ -1,5 +1,10 @@
 # create-cslug
 
+> [!WARNING]
+> **cslug is in early development. Do not use it in production before 1.0.** Until then, any minor release
+> (0.x → 0.y) may break the API without a deprecation period or a migration path. Pin exact versions if you
+> experiment with it.
+
 Create a [cslug](https://github.com/cslugts/cslug) app:
 
 ```bash
