@@ -11,6 +11,9 @@ export {
   type SyncChange,
 } from './billing'
 export type { BillingDriver, BillingEvent, BillingFeature, RemoteCustomer, RemoteSubscription } from './driver'
+export { DEFAULT_OMISE_VERSION, OmiseClient, type OmiseObject, omiseForm } from './drivers/omise/client'
+export { fromOmiseSchedule, OmiseDriver } from './drivers/omise/driver'
+export { signOmisePayload, verifyOmiseSignature } from './drivers/omise/signature'
 export { DEFAULT_API_VERSION, StripeClient, type StripeObject, stripeForm } from './drivers/stripe/client'
 export { fromStripeSubscription, StripeDriver } from './drivers/stripe/driver'
 export { signStripePayload, verifyStripeSignature } from './drivers/stripe/signature'
@@ -23,9 +26,17 @@ export {
   SubscriptionCreated,
   SubscriptionUpdated,
 } from './events'
-export { BillingFake, type FakeSubscription, installBillingFake, stripeHeaders } from './fake'
+export { BillingFake, type FakeSubscription, installBillingFake, omiseHeaders, stripeHeaders } from './fake'
 export { subscribed } from './middleware'
 export { BillingProvider, BillingSyncCommand } from './provider'
 export { Subscription, type SubscriptionItem, type SubscriptionRow } from './subscription'
-export type { Billable, BillingConfig, CheckoutOptions, Customer, Invoice } from './types'
+export type {
+  Billable,
+  BillingConfig,
+  CheckoutOptions,
+  Customer,
+  Invoice,
+  OmisePlan,
+  SubscribeOptions,
+} from './types'
 export { BillingWebhooks } from './webhooks'

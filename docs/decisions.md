@@ -348,7 +348,10 @@ payment-provider SDKs": billing is in, but D12's reason (no third-party runtime 
 - ✅ Subscriptions are rows (`cslug_billing_*`), so `subscribed()` is a local query.
 - ✅ **Drivers** (amended 2026-11-29): `Billing` talks to the provider through a `BillingDriver`, one per app
   (`billing.driver`). Stripe is built in; a driver may lack hosted checkout, the portal or invoices, and then
-  `Billing` throws `billing.unsupported` (501). Customers record their provider. Omise (Southeast Asia) is next.
+  `Billing` throws `billing.unsupported` (501). Customers record their provider.
+- ✅ **Omise** (Southeast Asia, Japan): no hosted pages, so `billing.subscribe(user, { token, plan })` saves an
+  Omise.js card token, charges the first period and creates a charge schedule; plans live in config (Omise has
+  no prices); `cancel()` deletes the schedule. No portal, no invoices (`billing.unsupported`).
 - ❌ Not (yet): Paddle, Lemon Squeezy or Mollie drivers; server-side plan swaps, quantity changes or refunds
   (`billing.stripe` is there for calls of your own); invoices stored locally; the escrow `PaymentGateway`, which
   stays app code.

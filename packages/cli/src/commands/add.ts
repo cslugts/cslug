@@ -81,7 +81,7 @@ export const ADDITIONS: Record<string, Addition> = {
     packages: ['@cslug/billing', '@cslug/webhook'],
     providers: { from: '@cslug/billing', names: ['BillingProvider'] },
     config: 'billing',
-    next: 'cslug migrate (creates cslug_billing_* and the webhook inbox); set STRIPE_SECRET (sk_test_…) and STRIPE_WEBHOOK_SECRET, and run `stripe listen --forward-to localhost:3000/billing/webhook` while developing (guide 29)',
+    next: 'cslug migrate (creates cslug_billing_* and the webhook inbox); for Stripe set STRIPE_SECRET (sk_test_…) and STRIPE_WEBHOOK_SECRET, and run `stripe listen --forward-to localhost:3000/billing/webhook` while developing; for Omise set driver to omise, OMISE_SECRET_KEY, OMISE_WEBHOOK_SECRET and your plans in config/billing.ts (guide 29)',
   },
   realtime: {
     packages: ['@cslug/realtime'],

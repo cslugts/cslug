@@ -221,7 +221,7 @@ Missed events (the endpoint was down for days)? `cslug billing:sync` reads every
 ## Other payment providers
 
 `Billing` talks to the payment provider through a **driver**, one per app (`driver` in `config/billing.ts`).
-Stripe is built in. Providers differ: some have no hosted checkout or customer portal. Calling something the
+Stripe and Omise are built in. Providers differ: some have no hosted checkout or customer portal. Calling something the
 configured driver cannot do throws `BillingUnsupportedError` (`billing.unsupported`, a 501), so ask first when a
 page offers it:
 
@@ -231,13 +231,104 @@ import { Billing } from '@cslug/billing'
 const canManage = billing.supports('portal') // show the "Manage billing" button only then
 ```
 
-| | Stripe |
-|---|---|
-| `checkout()`, `checkoutSession()` (hosted checkout) | ✅ |
-| `portal()` (customer portal) | ✅ |
-| `invoices()` | ✅ |
-| One-off payments (`mode: 'payment'`) | ✅ |
-| `billing.stripe` (the raw client) | ✅ |
+| | Stripe | Omise |
+|---|---|---|
+| `checkout()`, `checkoutSession()` (hosted checkout) | ✅ | ❌: `subscribe()` with an Omise.js token |
+| `portal()` (customer portal) | ✅ | ❌: build the page; `cancel()` |
+| `subscribe(user, { token, plan })` (on the server) | ❌: use `checkout()` | ✅ |
+| `cancel(user, name?)` | ❌: the portal | ✅ at once (no "at the period end") |
+| `invoices()` | ✅ | ❌: Omise has no invoices |
+| Trials | ✅ | ✅ (`trialDays`) |
+| One-off payments | ✅ `mode: 'payment'` | ❌: `billing.omise.post('/charges', …)` |
+| Plan swaps, quantities, proration | in the portal | ❌ |
+| The raw client | `billing.stripe` | `billing.omise` |
+
+### Omise
+
+[Omise](https://www.omise.co) takes payments in Thailand, Singapore, Malaysia and Japan. It has no hosted
+checkout: the card form is yours, with Omise.js turning the card into a token in the browser (the card number never
+reaches your server). A subscription is an Omise **charge schedule** on the customer's saved card.
+
+```ts
+// config/billing.ts
+import { defineConfig } from '@cslug/core'
+
+export default defineConfig({
+  driver: 'omise',
+  omise: {
+    secret: process.env.OMISE_SECRET_KEY,            // skey_test_… while developing
+    webhookSecret: process.env.OMISE_WEBHOOK_SECRET, // Dashboard → Webhooks; a list while rotating
+    // Omise has no prices: your plans, by the key stored as the subscription's priceId
+    plans: {
+      pro: { amount: 99_000n, currency: 'THB', period: 'month', description: 'Pro' }, // ฿990.00 a month
+      team: { amount: 2_900n, currency: 'SGD', period: 'month', every: 1 },
+    },
+  },
+})
+```
+
+```ts
+// app/controllers/omise-billing-controller.ts
+import { inject } from '@cslug/core'
+import { type HttpContext, redirect } from '@cslug/http'
+import { Billing } from '@cslug/billing'
+
+@inject(Billing)
+export class OmiseBillingController {
+  constructor(private readonly billing: Billing) {}
+
+  /** POST /billing/subscribe/:plan, with the token Omise.js made */
+  async subscribe({ auth, params, request }: HttpContext) {
+    const token = String(await request.input('omiseToken'))
+    await this.billing.subscribe(auth.user(), { token, plan: params.plan as string, trialDays: 14 })
+    return redirect().route('dashboard')
+  }
+
+  /** POST /billing/cancel */
+  async cancel({ auth }: HttpContext) {
+    await this.billing.cancel(auth.user())
+    return redirect().route('dashboard')
+  }
+}
+```
+
+The form loads Omise.js with your **public** key (`pkey_…`) and posts the token
+([Omise.js docs](https://docs.omise.co/omise-js)):
+
+```vue
+<form ref="form" method="post" :action="route('billing.subscribe', { plan: 'pro' })">
+  <input type="hidden" name="_token" :value="csrfToken" />
+  <input type="hidden" name="omiseToken" />
+  <button type="button" @click="pay">Start my 14-day trial</button>
+</form>
+<!-- <script src="https://cdn.omise.co/omise.js"></script>, then in the island:
+  OmiseCard.configure({ publicKey: 'pkey_test_…' })
+  OmiseCard.open({ amount: 99000, currency: 'THB', defaultPaymentMethod: 'credit_card',
+    onCreateTokenSuccess: (token) => { form.omiseToken.value = token; form.submit() } }) -->
+```
+
+What `subscribe()` does: it saves the card on the Omise customer, charges the first period **now** (a declined card
+throws `BillingError`, status 400, code from Omise such as `billing.insufficient_fund`, and nothing is scheduled),
+then creates a schedule for the next charges. With `trialDays`, nothing is charged until the trial ends. Good to
+know:
+
+- Monthly schedules run on day 1–28: a subscription started on the 31st renews on the 28th.
+- A schedule needs an end date: the package sets ten years ahead.
+- Scheduled charges do not use 3-D Secure, so cards that require it for every payment cannot subscribe.
+- A failed renewal emits `PaymentFailed`; Omise retries once a day, and after three days suspends the schedule:
+  the subscription becomes `unpaid` (not active). The customer subscribes again with a new card.
+- Omise schedules carry no metadata, so the subscription's name and plan are kept at the end of the charge
+  description (`Pro [cslug:default:pro]`). Leave that tag alone if you edit a schedule in the dashboard.
+
+Webhooks: in the Omise dashboard (**Webhooks**), set the endpoint to `https://your-app/billing/webhook` and copy the
+secret into `OMISE_WEBHOOK_SECRET`. Omise needs HTTPS with a valid certificate, so use a tunnel while developing.
+Each event's `Omise-Signature` is checked, then the event is **read from Omise again** before it is applied.
+`schedule.*` events sync the subscription, `charge.create` / `charge.complete` of a subscription emit `InvoicePaid` or
+`PaymentFailed`, and `customer.destroy` ends the customer's subscriptions. Omise does not promise to retry a failed
+delivery: run `cslug billing:sync` on a schedule (guide 12) to catch up.
+
+In tests, `omiseHeaders(event)` signs an event with the first `omise.webhookSecret`, and with `fakes: ['billing']`
+`billing.subscribe(user, { plan })` and `cancel()` write the rows directly.
 
 A provider of your own implements `BillingDriver` (packages/billing/docs) and goes in `driver`:
 
@@ -310,7 +401,7 @@ await t.post('/billing/webhook').headers(stripeHeaders(event)).json(event).asser
 
 ```ts
 import { Billing, BillingProvider, BillingFake, BillingError, BillingUnsupportedError, Subscription, subscribed,
-  stripeHeaders, type BillingDriver,
+  stripeHeaders, omiseHeaders, type BillingDriver, type OmisePlan, type SubscribeOptions,
   SubscriptionCreated, SubscriptionUpdated, SubscriptionCanceled, PaymentSucceeded, InvoicePaid, PaymentFailed,
   type Billable, type BillingConfig, type CheckoutOptions, type Invoice } from '@cslug/billing'
 ```
@@ -318,12 +409,12 @@ import { Billing, BillingProvider, BillingFake, BillingError, BillingUnsupported
 | | |
 |---|---|
 | `BillingProvider` | `Billing`, the webhook route, the migrations, `billing:sync` |
-| `Billing` | `checkout(user, options)`, `checkoutSession()`, `portal(user, { returnUrl })`, `subscription(user, name?)`, `subscriptions(user)`, `subscribed(user, name?, { price? })`, `invoices(user)`, `customer(user)`, `sync(user)`, `supports(feature)`, `driver`, `stripe` (Stripe only) |
+| `Billing` | `checkout(user, options)`, `checkoutSession()`, `portal(user, { returnUrl })`, `subscription(user, name?)`, `subscriptions(user)`, `subscribed(user, name?, { price? })`, `invoices(user)`, `customer(user)`, `sync(user)`, `subscribe(user, { token, plan, subscription?, trialDays? })`, `cancel(user, name?)`, `supports(feature)`, `driver`, `stripe` / `omise` (that driver only) |
 | `Subscription` | `active()`, `onTrial()`, `onGracePeriod()`, `canceled()`, `pastDue()`, `incomplete()`, `ended()`, `hasPrice()`, `hasProduct()`, `toJSON()` |
 | `subscribed(name?, { price?, redirect? })` | Middleware, after `auth()` |
 | Events | `SubscriptionCreated`, `SubscriptionUpdated`, `SubscriptionCanceled`, `PaymentSucceeded`, `InvoicePaid`, `PaymentFailed` |
 | `BillingFake` | `fakes: ['billing']`: `subscribe()`, `setInvoices()`, `assertCheckout()`, `assertNoCheckout()`, `assertPortal()` |
-| `stripeHeaders(event)` | Signs a Stripe event for a test |
+| `stripeHeaders(event)`, `omiseHeaders(event)` | Sign a Stripe or Omise event for a test |
 | `BillingError` | The provider's errors: 400 (card, request) or 502 |
 | `BillingUnsupportedError` | `billing.unsupported` (501): the driver cannot do this |
 | `BillingDriver` | A payment provider: see packages/billing/docs |
