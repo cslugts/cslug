@@ -1,6 +1,6 @@
 {
   "name": "@cslug/oauth",
-  "version": "0.24.1",
+  "version": "0.24.2",
   "description": "Social login: sign in with GitHub, Google, Apple, Microsoft and more (OAuth 2 and OpenID Connect).",
   "license": "MIT",
   "type": "module",
