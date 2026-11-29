@@ -17,4 +17,6 @@ export default defineConfig({
     // apple: { clientId: process.env.APPLE_SERVICE_ID, teamId: process.env.APPLE_TEAM_ID, keyId: process.env.APPLE_KEY_ID, privateKey: process.env.APPLE_PRIVATE_KEY, redirect: '/auth/apple/callback' },
   },
   stateTtl: '10m', // how long a sign-in may take between the redirect and the callback
+  linkByEmail: 'verified', // SocialLogin: link to the user with the same email, only when the provider verified it
+  storeTokens: true, // keep the provider's tokens, encrypted, in cslug_social_accounts
 })

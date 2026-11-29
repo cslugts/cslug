@@ -46,6 +46,60 @@ const install = (app: string, name: string, source: string) =>
     filter: (from) => !/\/(node_modules|tests)(\/|$)/.test(from.slice(source.length)),
   })
 
+/**
+ * Guide 28's social login, as written there: its SocialController, the nullable password, the routes, and a test
+ * that signs in with the oauth fake (so the guide's code type-checks and runs in a fresh app).
+ */
+async function addSocialLogin(app: string) {
+  const guide = await Bun.file(join(root, 'guides/28-social-login.md')).text()
+  const files = new Map<string, string>()
+  for (const [, path, body] of guide.matchAll(/```(?:ts|sql)\n(?:\/\/|--) ([\w./-]+\.(?:ts|sql))\n([\s\S]*?)```/g))
+    if (path && body !== undefined) files.set(path, body)
+  for (const path of [
+    'app/controllers/auth/social-controller.ts',
+    'app/tables/user-table.ts',
+    'database/migrations/20261201_120000_password_optional.sql',
+  ]) {
+    const body = files.get(path)
+    if (body === undefined) throw new Error(`guides/28-social-login.md has no ${path} block`)
+    await Bun.write(join(app, path), body)
+  }
+  const routes = join(app, 'routes/web.ts')
+  const source = await Bun.file(routes).text()
+  await Bun.write(
+    routes,
+    `import { SocialController } from '#app/controllers/auth/social-controller'\n${source.replace(
+      "  r.get('/', [HomeController, 'index']).name('home')",
+      `  r.get('/', [HomeController, 'index']).name('home')
+  r.get('/auth/:provider', [SocialController, 'redirect']).name('social.redirect')
+  r.get('/auth/:provider/callback', [SocialController, 'callback']).name('social.callback')`,
+    )}`,
+  )
+  await Bun.write(
+    join(app, 'tests/feature/social-login.test.ts'),
+    `import { expect, test } from 'bun:test'
+import { resolve } from '@cslug/core'
+import { SocialAccounts } from '@cslug/oauth'
+import { testApp } from '@cslug/testing'
+import { UserRepository } from '#app/repositories/user-repository'
+
+const app = testApp({ fakes: ['oauth'] })
+
+test('a GitHub sign-in creates the account, links it and signs in; the next one finds it', async () => {
+  app.oauth.as('github', { id: '42', email: 'ada@example.test', name: 'Ada' })
+  await app.get('/auth/github/callback').assertRedirect('/')
+  await app.get('/dashboard').assertOk()
+  const user = await resolve(UserRepository).findByOrFail({ email: 'ada@example.test' })
+  expect(user.passwordHash).toBeNull()
+  expect((await resolve(SocialAccounts).forUser(String(user.id))).map((a) => a.provider)).toEqual(['github'])
+  await app.post('/logout').form({})
+  await app.get('/auth/github/callback').assertRedirect('/')
+  expect(await resolve(UserRepository).count()).toBe(1)
+})
+`,
+  )
+}
+
 const step = async (name: string, label: string, cmd: string[], cwd: string, env: Record<string, string> = {}) => {
   console.log(`create-cslug ${name}: ${label}`)
   const proc = Bun.spawn(cmd, { cwd, env: { ...process.env, ...env }, stdout: 'inherit', stderr: 'inherit' })
@@ -109,6 +163,7 @@ try {
           "r.resource('claims', ClaimController)\n    r.post('/logout'",
         )}`,
       )
+      if (preset !== 'api' && add.split(',').includes('oauth')) await addSocialLogin(app)
     }
     const web = preset !== 'api'
     const typecheck = web

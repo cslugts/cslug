@@ -11,6 +11,11 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
   GitLab, Discord, Facebook, LinkedIn, X; others with `defineProvider()`. PKCE, a single-use encrypted state cookie,
   OpenID Connect ID tokens verified against the provider's keys, Apple's `form_post` and client-secret JWT.
   `userFromToken()` and `userFromIdToken()` for mobile sign-ins. `fakes: ['oauth']` in tests. `cslug add oauth`.
+- **oauth:** `SocialLogin.login(ctx, person, { create })` signs the person in through `@cslug/auth`: a linked
+  account, else the user with the same email when the provider verified it, else `create()`; a signed-in user gets
+  the account linked instead. Two-factor authentication applies. `SocialAccounts` (`cslug_social_accounts`, tokens
+  encrypted): `forUser`, `link`, `unlink`, `token`. Events `SocialAccountLinked`, `SocialAccountUnlinked`,
+  `SocialLoginSucceeded`, recorded in the audit log by `@cslug/security`.
 - **http:** `csrf.except` in `config/http.ts`: `routes/web.ts` paths that another site POSTs to (Sign in with
   Apple's callback).
 

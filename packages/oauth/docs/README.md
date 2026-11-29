@@ -24,6 +24,23 @@ Errors the user can cause are `OAuthError`s (`HttpError`): 400 (`oauth.denied`, 
 `oauth.id_token`, an `invalid_grant` code) or 502 (the provider is down or answers an error). A missing
 `clientId`, `APP_URL` or a `returnTo` that is not a local path are configuration errors (500).
 
+## Accounts and login
+
+`SocialLogin.login(ctx, person, { create, linkByEmail })`, with @cslug/auth and @cslug/database:
+
+1. someone is signed in → the account is linked to them (`linked`);
+2. `cslug_social_accounts` has `(provider, providerId)` → that user (a row whose user was deleted is dropped);
+3. `linkByEmail: 'verified'` (default, `oauth.linkByEmail`), `emailVerified` and a user with that email (lower-cased,
+   `auth.fields.email`) → linked to that user;
+4. `create(person)` → the new user, linked; without `create`, 403 `oauth.no_account`.
+
+Steps 2 to 4 run in one transaction. The login is `auth.beginLogin(user)` (two-factor applies), and
+`SocialLoginSucceeded` is emitted when the user is signed in. `SocialAccounts.link()` refreshes the email and the
+tokens of an existing link (keeping the refresh token when none is sent) and refuses a provider account linked to
+another user (`oauth.account_taken`) or a second account of one provider (`oauth.provider_linked`, the table is
+unique on `(user_id, provider)` too). Tokens are encrypted with `Encrypter` (`APP_KEY`); `storeTokens: false` keeps
+none. `@cslug/security` records the three events in the audit log.
+
 ## Verified emails
 
 `emailVerified` is true only when the provider says so:

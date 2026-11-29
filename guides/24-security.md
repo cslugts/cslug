@@ -153,7 +153,9 @@ the context, the subject's type and id, and `data` (secret-looking keys redacted
 current transaction, so a rolled-back change leaves no entry. With `@cslug/auth`, its events are recorded on their
 own, named after the event: `auth.login_succeeded`, `auth.login_failed` (reason and email), `auth.logged_out`,
 `auth.two_factor_enabled`, `auth.two_factor_disabled`, `auth.recovery_codes_regenerated`, `auth.token_created` and
-`auth.token_revoked` (the token as subject), and `security.account_locked`. `audit: { auth: false }` turns that off.
+`auth.token_revoked` (the token as subject), and `security.account_locked`; with `@cslug/oauth`, also
+`oauth.account_linked`, `oauth.account_unlinked` and `oauth.login_succeeded` (guide 28). `audit: { auth: false }`
+turns that off.
 
 `audit.for({ type: 'booking', id })` and `audit.byUser(id)` read it back, newest first. `cslug audit:prune` deletes
 entries older than `audit.keep`; schedule it:

@@ -89,7 +89,7 @@ export const graph: Record<string, PackageSpec> = {
     description:
       'Content-Security-Policy nonces, IP filter and per-IP limit, security.txt, account lockout, breached passwords, audit log.',
     requires: ['core', 'http'],
-    optional: ['database', 'auth'],
+    optional: ['database', 'auth', 'oauth'],
   },
   workflow: {
     description:
@@ -107,6 +107,7 @@ export const graph: Record<string, PackageSpec> = {
     description:
       'Social login: sign in with GitHub, Google, Apple, Microsoft and more (OAuth 2 with PKCE, OpenID Connect).',
     requires: ['core', 'http'],
+    optional: ['database', 'auth'],
   },
   ai: {
     description: 'Agents, tools, structured output, conversations and MCP.',
