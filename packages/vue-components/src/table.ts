@@ -38,7 +38,10 @@ export function formatCell<R>(column: TableColumn<R>, row: R): string {
     case 'datetime':
       return formatDate(value as Date | string, { dateStyle: 'medium', timeStyle: 'short' } as never)
     case 'money':
-      return formatMoney(value as never, column.currency)
+      // a Money (or { amount, currency }), or minor units with the column's currency
+      return typeof value === 'object'
+        ? formatMoney((value as { amount: bigint }).amount, (value as { currency: string }).currency)
+        : formatMoney(value as never, column.currency)
     case 'number':
       return typeof value === 'number' || typeof value === 'bigint'
         ? new Intl.NumberFormat().format(value)

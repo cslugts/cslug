@@ -10,6 +10,7 @@ import {
   DataTable,
   Dialog,
   DropdownMenu,
+  LineChart,
   MenuItem,
   MenuSeparator,
   NavItem,
@@ -74,6 +75,7 @@ const table = {
       <DataTable :table="table" :columns="[{ key: 'name' }]" selectable url="/overlays">
         <template #bulk="{ form }"><button :form="form" type="submit">Archive</button></template>
       </DataTable>
+      <LineChart :data="[{ d: 'a', v: 1 }, { d: 'b', v: 3 }, { d: 'c', v: 2 }]" x="d" y="v" class="the-chart" hydrate="load" />
       <pre id="results"></pre>
     </body>
   </html>

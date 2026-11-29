@@ -214,6 +214,18 @@ describe('DataTable markup', () => {
     expect(empty.html).toContain('<span class="cs-table__count">0–0 of 0</span>')
   })
 
+  test('formatCell: money as a Money or as minor units with the column currency', async () => {
+    const Page = defineComponent({
+      setup: () => () =>
+        h('p', [
+          ui.formatCell({ key: 'm', format: 'money' }, { m: { amount: 1250n, currency: 'EUR' } }),
+          ' / ',
+          ui.formatCell({ key: 'n', format: 'money', currency: 'USD' }, { n: 990 }),
+        ]),
+    })
+    expect((await render(Page)).html).toBe('<p>€12.50 / $9.90</p>')
+  })
+
   test('DescriptionList', async () => {
     const { html } = await render(ui.DescriptionList, {
       items: [{ label: 'Email', value: 'a@b.c' }, { label: 'Phone' }],
