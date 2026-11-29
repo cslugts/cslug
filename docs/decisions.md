@@ -292,7 +292,8 @@ policies and gates. No JWT, no OAuth server.
 
 ## D12. Not in v1
 
-ORM relations with lazy loading · databases other than Postgres · GraphQL · websockets · admin panel generator ·
+ORM relations with lazy loading · databases other than Postgres · GraphQL · websockets (in since 2026-11-29: D16) ·
+admin panel generator ·
 plugin marketplace · payment-provider SDKs (the escrow partner is app code behind an abstract `PaymentGateway`;
 Stripe billing is in since 2026-11-29, without an SDK: see D15) · SPA mode. (Vue state-preserving HMR was here until
 2026-11-28: see D5.)
@@ -348,6 +349,23 @@ payment-provider SDKs": billing is in, but D12's reason (no third-party runtime 
 - ❌ Not (yet): Paddle, Lemon Squeezy or Mollie drivers; server-side plan swaps, quantity changes or refunds
   (`billing.stripe` is there for calls of your own); invoices stored locally; the escrow `PaymentGateway`, which
   stays app code.
+
+---
+
+## D16. Realtime: WebSockets and server-sent events ✅
+
+Decided 2026-11-29, reversing D12's "no websockets". AI chatbots stream replies; apps push updates from jobs.
+
+- ✅ **Two paths.** A chat reply streams as SSE on the request that sent the message (`sse()` in `@cslug/http`).
+  Everything else goes through **channels** (`@cslug/realtime`), over SSE or a WebSocket.
+- ✅ **WebSockets in the kernel**: a route returns `websocket(handlers)`, after its middleware ran, so `auth()` and
+  `throttle()` apply. Bun's own server, no `ws` dependency.
+- ✅ **Fan-out through core's `PubSub`**: Redis pub/sub with `@cslug/redis` (a worker's job reaches browsers on any
+  web process; no sticky sessions), memory otherwise. History for resuming: a capped Redis stream per channel.
+- ✅ **Channels are declared** (`routes/channels.ts`, public or private with an authorizer); an undefined channel
+  cannot be joined.
+- ❌ Not (yet): presence channels (who is online), a Pusher-compatible protocol, delivery guarantees beyond the
+  history window.
 
 ---
 

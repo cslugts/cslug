@@ -15,6 +15,7 @@ export type ObservationKind =
   | 'ai'
   | 'http_client'
   | 'view'
+  | 'realtime'
 
 /** One reported fact: its kind, when (epoch ms), the unit of work it belongs to, and the package's data (raw). */
 export type Observation = {

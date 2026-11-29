@@ -5,6 +5,13 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 ## Unreleased
 
 ### Features
+- **realtime:** new package `@cslug/realtime` (decision D16): channels for browsers over server-sent events
+  (`/realtime/sse?channels=a,b`) or a WebSocket (`/realtime/ws`). Channels are declared in `routes/channels.ts`
+  (`defineChannels`: `public`, `private` with an authorizer that gets the signed-in user); `Realtime.channel(name)
+  .send(event, data)` or `.stream(asyncIterable)` from any process (core's `PubSub`, Redis across processes);
+  recent messages kept per channel (a Redis stream, or memory) so a reconnecting client resumes from
+  `Last-Event-ID`; whispers (client events) on private channels; per-connection limits; `ClientSubscribed` /
+  `ClientUnsubscribed`; a `realtime` kind in `/_inspector`; `fakes: ['realtime']`.
 - **http:** WebSockets. `return websocket({ open, message, close }, { data })` upgrades a request after the route's
   middleware (`auth()`, `throttle()`); handlers run in a context of their own; `http.websocket` sets the idle
   timeout and the maximum payload; `stop()` closes sockets (1001). Under `testApp()` such a route answers 426.

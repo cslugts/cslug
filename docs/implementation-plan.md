@@ -226,7 +226,8 @@ rebuilds on change, swaps stylesheets and reloads pages over SSE (`/__cslug/live
   restarting the process (`bun --watch`).
 - **Switch:** on by default under `cslug dev`, `cslug dev --no-hmr` keeps plain live reload (`CSLUG_HMR=0` for the
   children). Never enabled by `cslug start` or when `app.env` is `production`.
-- **No WebSockets:** updates only flow server → browser, so SSE is enough; no new package.
+- **No WebSockets:** updates only flow server → browser, so SSE is enough; no new package. (Apps have WebSockets
+  since `@cslug/realtime`, D16; HMR stays on SSE.)
 - **Docs:** guide 08 (asset pipeline), `packages/vue/docs`, `packages/cli/docs`; guides 01 and 21 say the web
   process runs with `bun --hot` but the supervisor uses `--watch`: bring them in line.
 - **Done when:** editing an island's template in a running `cslug dev` updates it in headless Chrome without losing
