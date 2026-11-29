@@ -19,6 +19,7 @@ const KINDS = [
   ['http_client', 'HTTP client'],
   ['view', 'Views'],
   ['ai', 'AI'],
+  ['realtime', 'Realtime'],
 ]
 const LABEL = Object.fromEntries(KINDS)
 

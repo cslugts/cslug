@@ -114,6 +114,12 @@ export const graph: Record<string, PackageSpec> = {
     requires: ['core', 'http', 'database', 'webhook'],
     optional: ['auth'],
   },
+  realtime: {
+    description:
+      'Realtime channels over WebSockets and server-sent events: authorization, publishing from any process, resuming.',
+    requires: ['core', 'http'],
+    optional: ['redis'],
+  },
   ai: {
     description: 'Agents, tools, structured output, conversations and MCP.',
     requires: ['core', 'validation'],
@@ -143,6 +149,7 @@ export const graph: Record<string, PackageSpec> = {
       'workflow',
       'oauth',
       'billing',
+      'realtime',
       'cli',
     ],
   },

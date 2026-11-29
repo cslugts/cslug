@@ -44,7 +44,8 @@
     "@cslug/cli": "workspace:*",
     "@cslug/workflow": "workspace:*",
     "@cslug/oauth": "workspace:*",
-    "@cslug/billing": "workspace:*"
+    "@cslug/billing": "workspace:*",
+    "@cslug/realtime": "workspace:*"
   },
   "peerDependenciesMeta": {
     "@cslug/validation": {
@@ -93,6 +94,9 @@
       "optional": true
     },
     "@cslug/billing": {
+      "optional": true
+    },
+    "@cslug/realtime": {
       "optional": true
     }
   }

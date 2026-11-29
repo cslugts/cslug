@@ -69,5 +69,11 @@ export function describeEntry(
       }
     case 'view':
       return { summary: str(data.component), tags }
+    case 'realtime':
+      tagIf(data.denied === true, 'denied')
+      return {
+        summary: oneLine(`${str(data.operation)} ${str(data.channel)}${data.event ? ` ${str(data.event)}` : ''}`),
+        tags,
+      }
   }
 }

@@ -36,7 +36,7 @@
     },
     "packages/ai": {
       "name": "@cslug/ai",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "devDependencies": {
         "@cslug/database": "workspace:*",
         "@cslug/http": "workspace:*",
@@ -60,7 +60,7 @@
     },
     "packages/auth": {
       "name": "@cslug/auth",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "devDependencies": {
         "@cslug/testing": "workspace:*",
         "@cslug/validation": "workspace:*",
@@ -73,7 +73,7 @@
     },
     "packages/billing": {
       "name": "@cslug/billing",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "devDependencies": {
         "@cslug/testing": "workspace:*",
         "@cslug/validation": "workspace:*",
@@ -91,7 +91,7 @@
     },
     "packages/cli": {
       "name": "@cslug/cli",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "bin": {
         "cslug": "src/bin.ts",
       },
@@ -110,28 +110,28 @@
     },
     "packages/core": {
       "name": "@cslug/core",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "peerDependencies": {
         "@cslug/validation": "workspace:*",
       },
     },
     "packages/create-cslug": {
       "name": "create-cslug",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "bin": {
         "create-cslug": "src/bin.ts",
       },
     },
     "packages/database": {
       "name": "@cslug/database",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "peerDependencies": {
         "@cslug/core": "workspace:*",
       },
     },
     "packages/http": {
       "name": "@cslug/http",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "peerDependencies": {
         "@cslug/core": "workspace:*",
         "@cslug/validation": "workspace:*",
@@ -139,7 +139,7 @@
     },
     "packages/inspector": {
       "name": "@cslug/inspector",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "devDependencies": {
         "@cslug/testing": "workspace:*",
         "@cslug/vue": "workspace:*",
@@ -155,7 +155,7 @@
     },
     "packages/mail": {
       "name": "@cslug/mail",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "devDependencies": {
         "@cslug/http": "workspace:*",
         "@cslug/queue": "workspace:*",
@@ -176,7 +176,7 @@
     },
     "packages/notification": {
       "name": "@cslug/notification",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "devDependencies": {
         "@cslug/database": "workspace:*",
         "@cslug/mail": "workspace:*",
@@ -198,7 +198,7 @@
     },
     "packages/oauth": {
       "name": "@cslug/oauth",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "devDependencies": {
         "@cslug/security": "workspace:*",
         "@cslug/testing": "workspace:*",
@@ -217,7 +217,7 @@
     },
     "packages/queue": {
       "name": "@cslug/queue",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "devDependencies": {
         "@cslug/database": "workspace:*",
         "@cslug/http": "workspace:*",
@@ -233,16 +233,32 @@
         "@cslug/database",
       ],
     },
+    "packages/realtime": {
+      "name": "@cslug/realtime",
+      "version": "0.17.0",
+      "devDependencies": {
+        "@cslug/testing": "workspace:*",
+        "@cslug/validation": "workspace:*",
+      },
+      "peerDependencies": {
+        "@cslug/core": "workspace:*",
+        "@cslug/http": "workspace:*",
+        "@cslug/redis": "workspace:*",
+      },
+      "optionalPeers": [
+        "@cslug/redis",
+      ],
+    },
     "packages/redis": {
       "name": "@cslug/redis",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "peerDependencies": {
         "@cslug/core": "workspace:*",
       },
     },
     "packages/search": {
       "name": "@cslug/search",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "devDependencies": {
         "@cslug/testing": "workspace:*",
       },
@@ -253,7 +269,7 @@
     },
     "packages/security": {
       "name": "@cslug/security",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "devDependencies": {
         "@cslug/auth": "workspace:*",
         "@cslug/database": "workspace:*",
@@ -275,7 +291,7 @@
     },
     "packages/storage": {
       "name": "@cslug/storage",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "devDependencies": {
         "@cslug/http": "workspace:*",
         "@cslug/testing": "workspace:*",
@@ -290,7 +306,7 @@
     },
     "packages/telemetry": {
       "name": "@cslug/telemetry",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "devDependencies": {
         "@cslug/http": "workspace:*",
       },
@@ -304,7 +320,7 @@
     },
     "packages/testing": {
       "name": "@cslug/testing",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "peerDependencies": {
         "@cslug/ai": "workspace:*",
         "@cslug/auth": "workspace:*",
@@ -317,6 +333,7 @@
         "@cslug/notification": "workspace:*",
         "@cslug/oauth": "workspace:*",
         "@cslug/queue": "workspace:*",
+        "@cslug/realtime": "workspace:*",
         "@cslug/redis": "workspace:*",
         "@cslug/storage": "workspace:*",
         "@cslug/validation": "workspace:*",
@@ -335,6 +352,7 @@
         "@cslug/notification",
         "@cslug/oauth",
         "@cslug/queue",
+        "@cslug/realtime",
         "@cslug/redis",
         "@cslug/storage",
         "@cslug/validation",
@@ -345,11 +363,11 @@
     },
     "packages/validation": {
       "name": "@cslug/validation",
-      "version": "0.16.0",
+      "version": "0.17.0",
     },
     "packages/vue": {
       "name": "@cslug/vue",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "peerDependencies": {
         "@cslug/core": "workspace:*",
         "@cslug/http": "workspace:*",
@@ -367,7 +385,7 @@
     },
     "packages/webhook": {
       "name": "@cslug/webhook",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "devDependencies": {
         "@cslug/queue": "workspace:*",
         "@cslug/redis": "workspace:*",
@@ -382,7 +400,7 @@
     },
     "packages/workflow": {
       "name": "@cslug/workflow",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "devDependencies": {
         "@cslug/redis": "workspace:*",
         "@cslug/security": "workspace:*",
@@ -465,6 +483,8 @@
     "@cslug/oauth": ["@cslug/oauth@workspace:packages/oauth"],
 
     "@cslug/queue": ["@cslug/queue@workspace:packages/queue"],
+
+    "@cslug/realtime": ["@cslug/realtime@workspace:packages/realtime"],
 
     "@cslug/redis": ["@cslug/redis@workspace:packages/redis"],
 

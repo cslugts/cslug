@@ -13,6 +13,8 @@ import type {
   OAuthModule,
   QueueFake,
   QueueModule,
+  RealtimeFake,
+  RealtimeModule,
   StorageFake,
   StorageModule,
   WorkflowFake,
@@ -48,6 +50,7 @@ const lazy: Record<string, () => Promise<FakeInstaller>> = {
   workflows: async () => (await importOptional<WorkflowModule>('@cslug/workflow')).installWorkflowFake,
   oauth: async () => (await importOptional<OAuthModule>('@cslug/oauth')).installOAuthFake,
   billing: async () => (await importOptional<BillingModule>('@cslug/billing')).installBillingFake,
+  realtime: async () => (await importOptional<RealtimeModule>('@cslug/realtime')).installRealtimeFake,
 }
 
 /** The installer for `name`: registered, or loaded from its package. Undefined if neither. */
@@ -116,5 +119,6 @@ declare module './fakes' {
     workflows: WorkflowFake
     oauth: OAuthFake
     billing: BillingFake
+    realtime: RealtimeFake
   }
 }
