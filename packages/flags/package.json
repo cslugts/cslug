@@ -1,6 +1,6 @@
 {
   "name": "@cslug/flags",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "description": "Feature flags: on/off, sticky percentage rollouts, A/B variants and rich values, per user or team.",
   "license": "MIT",
   "type": "module",
