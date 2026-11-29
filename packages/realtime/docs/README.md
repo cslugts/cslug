@@ -79,3 +79,23 @@ publishes and whispers are reported to `Instrumentation` as `realtime` (`/_inspe
 
 `fakes: ['realtime']` → `RealtimeFake`: nothing is published; `messages`, `sent(channel, event?)`, `text(channel,
 event = 'token')` (streamed tokens joined), `assertSent(channel, event?, match?)`, `assertNothingSent(channel?)`.
+
+## Browser
+
+**`@cslug/realtime/client`** (no framework, no server imports):
+- `readSse(body, signal?)`: `{ event, id?, data }` from a `text/event-stream` body (`data` parsed as JSON when it is).
+- `streamPost(url, body, { signal?, headers?, fetch? })`: POST JSON (with `<meta name="csrf-token">` as
+  `X-CSRF-Token`) and read the answer as events; `StreamError` (status, message) for an error response.
+- `connect({ url = '/realtime', transport = 'sse' | 'ws', backoff, origin, fetch, WebSocket })` → `RealtimeClient`:
+  `channel(name)` → `ClientChannel` (`on(event | '*', fn)`, `whisper()`, `leave()`, `onState()`, `state`, `reason`);
+  `onStatus()`, `status`, `close()`. One connection for all channels: SSE reopens with the new set (debounced),
+  WebSocket subscribes on the open socket. On a drop or an ended stream it reconnects (doubling backoff with jitter)
+  and resumes from the last message id.
+
+**`@cslug/realtime/vue`** (vue is an optional peer; safe in server rendering, connects in the browser only, cleans up
+with the component's scope):
+- `useChat({ url, initial?, body?, fetch? })` → `messages` (`{ id, role, content }`), `input`, `status` (`idle`,
+  `streaming`, `error`), `error`, `send(text?)`, `stop()`. Reads `message` / `token` events as text, `done` ends,
+  `error` sets `error`. Works with `@cslug/ai`'s `sse()` and `@cslug/http`'s.
+- `useChannel(name, connectOptions?)` → `on`, `whisper`, `last`, `status`, `denied`. `sharedClient(options)` is the
+  page's client for these options.

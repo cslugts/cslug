@@ -454,7 +454,7 @@ export default defineRoutes((r) => {
 ```
 
 Both are one process's connections. To push from anywhere (a job, another web process) to channels that browsers
-subscribe to, with authorization and resuming, use `@cslug/realtime`. Under `testApp()` a WebSocket route answers
+subscribe to, with authorization and resuming, use `@cslug/realtime` (guide 30). Under `testApp()` a WebSocket route answers
 426 (there is no server); test it with `listen({ port: 0 })`.
 
 ## Listing routes

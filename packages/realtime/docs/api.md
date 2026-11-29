@@ -21,3 +21,17 @@ import { RealtimeProvider, Realtime, ChannelPublisher, Channels, defineChannels,
 | `RealtimeMessage` | `{ id, channel, event, data, from?, whisper? }` |
 | `ClientSubscribed`, `ClientUnsubscribed` | `{ channel, userId, connectionId, transport: 'sse' \| 'ws' }` |
 | `RealtimeFake` | `messages`, `sent()`, `text()`, `assertSent()`, `assertNothingSent()` |
+
+```ts
+import { connect, streamPost, readSse, RealtimeClient, ClientChannel, StreamError, type StreamEvent,
+  type ChannelMessage, type ConnectOptions, type Status } from '@cslug/realtime/client'
+import { useChat, useChannel, sharedClient, type ChatMessage, type UseChatOptions } from '@cslug/realtime/vue'
+```
+
+| | |
+|---|---|
+| `connect(options)` | `RealtimeClient`: `channel(name)`, `leave(name)`, `whisper(channel, event, data)`, `onStatus(fn)`, `status`, `close()` |
+| `ClientChannel` | `on(event, fn)` → off, `whisper(event, data)`, `leave()`, `onState(fn)`, `state`, `reason` |
+| `streamPost(url, body, options)`, `readSse(body, signal?)` | Async iterables of `StreamEvent` |
+| `useChat(options)` | `{ messages, input, status, error, send, stop }` |
+| `useChannel(name, options?)` | `{ on, whisper, last, status, denied }` |
