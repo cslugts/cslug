@@ -8,7 +8,16 @@ import './types'
 export { buildAssets } from './build'
 export { BuildCommand, TypecheckCommand } from './commands'
 export { type CompiledSfc, type CompileOptions, compileSfc, componentId, rewriteIslands } from './compiler'
-export { formatDate, formatDuration, formatMoney, type RequestInfo, route, useRequest, useT } from './composables'
+export {
+  formatDate,
+  formatDuration,
+  formatMoney,
+  type RequestInfo,
+  route,
+  sharedData,
+  useRequest,
+  useT,
+} from './composables'
 export { errorPages } from './error-pages'
 export { MakeComponentCommand, MakeViewCommand } from './generators'
 export { registerVueLoader } from './loader'
@@ -24,6 +33,7 @@ export {
   readManifest,
   renderPage,
   renderStandalone,
+  sharePageData,
   ViewResponse,
   view,
 } from './render'

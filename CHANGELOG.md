@@ -12,6 +12,11 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
   `deactivate`, `set`, `activateForEveryone`, `forget`, `purge`; sticky `percentage()` and `variant()`; global
   switches; the `flag()` middleware (404, 403 or a redirect); `FlagResolved`, `FlagUpdated`, `FlagsPurged`; a `flag`
   kind in `/_inspector`; `fakes: ['flags']`.
+- **flags:** in views and islands: `config/flags.ts` `share` lists the flags resolved for the user on every page;
+  `useFlag()`, `useFlagActive()` and `<Flag>` from `@cslug/flags/vue` (islands name a flag and import only its
+  type). `cslug add flags` (config, `app/flags.ts`); guide 31.
+- **vue:** `sharePageData(key, (ctx) => value)`: data for every page from a package or the app, read with
+  `sharedData(key)` in server components and islands (`useRequest().shared`, `pageData().shared`).
 
 ## 0.18.0 (2026-11-29)
 

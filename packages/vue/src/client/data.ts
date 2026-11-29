@@ -11,6 +11,8 @@ export type PageData = {
   appUrl?: string
   /** Island id → chunk URL. */
   islands: Record<string, string>
+  /** What `sharePageData()` providers gave for this page. */
+  shared?: Record<string, unknown>
 }
 
 let cached: PageData | undefined
@@ -22,4 +24,9 @@ export function pageData(): PageData {
     ? (JSON.parse(el.textContent) as PageData)
     : { locale: 'en', chain: ['en'], messages: {}, routes: {}, islands: {} }
   return cached
+}
+
+/** A value shared with every page (`sharePageData(key, …)` on the server), in an island. */
+export function sharedData<T = unknown>(key: string): T | undefined {
+  return pageData().shared?.[key] as T | undefined
 }

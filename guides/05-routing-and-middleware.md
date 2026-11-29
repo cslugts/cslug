@@ -335,6 +335,8 @@ Attach middleware to a group (`middleware: [...]`), to one route (`.middleware(a
 | `signed()` | per route | 403 unless the URL is a valid, unexpired signed URL |
 | `auth(guard?)`, `guest()`, `can(ability)`, `ability('todos:write')` | per group | From `@cslug/auth` (guide 15) |
 | `verifySignature(source)` | per route | Webhooks, from `@cslug/webhook` (guide 17) |
+| `flag(NewCheckout)` | per route | 404 unless the feature flag is on for the user, from `@cslug/flags` (guide 31) |
+| `subscribed()` | per group | An active subscription, from `@cslug/billing` (guide 29) |
 | `csp()`, `ipFilter()`, `ipLimit()` | global or per group | From `@cslug/security` (guide 24) |
 
 Every request gets an id (`X-Request-Id` when the client sends a valid one, else a UUIDv7) returned in the

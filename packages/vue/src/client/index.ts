@@ -19,7 +19,7 @@ export {
 } from '../shared/form'
 export { csrfHeaders, type HttpResult, http, type Progress, type RequestOptions } from '../shared/http'
 export { defineStore } from '../shared/store'
-export { type PageData, pageData } from './data'
+export { type PageData, pageData, sharedData } from './data'
 
 /** Translations for islands: the namespaces they declared with `defineOptions({ lang: [...] })`. */
 export function useT() {

@@ -22,6 +22,29 @@ export type RenderState = {
   /** Render islands as plain HTML (renderStandalone, mail). */
   static?: boolean
   dev: boolean
+  /** What `sharePageData()` providers gave for this page. */
+  shared: Record<string, unknown>
+}
+
+type Sharer = (ctx: HttpContext | undefined) => unknown
+const sharers = new Map<string, Sharer>()
+
+/**
+ * Data for every page, computed once per render: `sharePageData('flags', (ctx) => …)`. Server components read it
+ * with `sharedData('flags')` (or `useRequest().shared`); islands get it in the page's `cslug-data`. Keep it small and
+ * never put secrets in it: islands send it to the browser.
+ */
+export function sharePageData(key: string, fn: Sharer): () => void {
+  sharers.set(key, fn)
+  return () => {
+    if (sharers.get(key) === fn) sharers.delete(key)
+  }
+}
+
+async function sharedFor(ctx: HttpContext | undefined): Promise<Record<string, unknown>> {
+  const out: Record<string, unknown> = {}
+  for (const [key, fn] of sharers) out[key] = await fn(ctx)
+  return out
 }
 
 export const renderState = (): RenderState | undefined => useSSRContext<RenderState>()
@@ -172,6 +195,7 @@ function pageData(state: RenderState, manifest: AssetManifest): PageData {
     routes,
     appUrl: app.config<string | undefined>('app.url'),
     islands,
+    ...(Object.keys(state.shared).length ? { shared: state.shared } : {}),
   }
 }
 
@@ -187,13 +211,15 @@ export async function renderPage(
 ): Promise<{ html: string; state: RenderState }> {
   const app = currentApp()
   const root = options.root ?? app.rootDir
+  const http = options.http ?? (currentContext()?.http as HttpContext | undefined)
   const state: RenderState = {
-    http: options.http ?? (currentContext()?.http as HttpContext | undefined),
+    http,
     modules: new Set(),
     islands: new Set(),
     lang: new Set(),
     static: options.static,
     dev: app.config('app.env') !== 'production',
+    shared: sharers.size ? await sharedFor(http) : {},
   }
   const vue = createSSRApp(page, props)
   vue.component('CslugIsland', CslugIsland)

@@ -19,7 +19,8 @@
     "ab-testing"
   ],
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./vue": "./src/vue.ts"
   },
   "files": [
     "src",
@@ -33,7 +34,9 @@
   "peerDependencies": {
     "@cslug/core": "workspace:*",
     "@cslug/database": "workspace:*",
-    "@cslug/http": "workspace:*"
+    "@cslug/http": "workspace:*",
+    "@cslug/vue": "workspace:*",
+    "vue": "^3.5.0"
   },
   "peerDependenciesMeta": {
     "@cslug/database": {
@@ -41,10 +44,18 @@
     },
     "@cslug/http": {
       "optional": true
+    },
+    "@cslug/vue": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
     }
   },
   "devDependencies": {
     "@cslug/testing": "workspace:*",
-    "@cslug/validation": "workspace:*"
+    "@cslug/validation": "workspace:*",
+    "vue": "^3.5.0",
+    "@cslug/vue": "workspace:*"
   }
 }

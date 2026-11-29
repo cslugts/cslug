@@ -124,7 +124,8 @@ export const graph: Record<string, PackageSpec> = {
   flags: {
     description: 'Feature flags: on/off, sticky percentage rollouts, A/B variants and rich values, per user or team.',
     requires: ['core'],
-    optional: ['database', 'http'],
+    optional: ['database', 'http', 'vue'],
+    externalPeers: { vue: { range: '^3.5.0', optional: true } },
   },
   ai: {
     description: 'Agents, tools, structured output, conversations and MCP.',

@@ -23,6 +23,13 @@ export type RequestInfo = {
   alternates: { locale: string; url: string }[]
   /** The CSP nonce for your own inline `<script>` / `<style>` (`csp()` from @cslug/security), or ''. */
   nonce: string
+  /** What `sharePageData()` providers gave for this page. */
+  shared: Record<string, unknown>
+}
+
+/** A value shared with every page (`sharePageData(key, …)`), in a server component; islands have the same. */
+export function sharedData<T = unknown>(key: string): T | undefined {
+  return renderState()?.shared[key] as T | undefined
 }
 
 /** The current request, read-only, on the server. Inside a hydrated island it throws: pass props instead. */
@@ -39,6 +46,7 @@ export function useRequest(): RequestInfo {
       url: '',
       alternates: [],
       nonce: '',
+      shared: renderState()?.shared ?? {},
     }
   }
   const hasSession = ctx.session.available
@@ -56,6 +64,7 @@ export function useRequest(): RequestInfo {
     url: url.toString(),
     alternates: alternates(ctx, url),
     nonce: ctx.nonce ?? '',
+    shared: renderState()?.shared ?? {},
   }
 }
 
