@@ -4,6 +4,13 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+### Features
+- **http:** request handlers (decision D20). `r.post('/login', LoginHandler)` with `class LoginHandler extends
+  RequestHandler<Input>`: the kernel runs `authorize(ctx)` (throw 401/403/419, or return `false` for a 403), then
+  `validate(ctx)` (returns the input; 422), then `handle(ctx, input)`. Live validation works on handler routes
+  without `.validates()` (authorize and validate for the asked fields, never handle); `request.validate()` checks
+  only the asked fields during live validation. `cslug make:handler`.
+
 ## 0.21.0 (2026-11-29)
 
 Pages from files: `r.pages(dir, options?)` turns Vue page files into routes, on any domain or prefix, with an optional

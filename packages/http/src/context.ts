@@ -192,7 +192,9 @@ export class HttpRequest {
     let input: unknown = fromQuery ? this.queryAll() : await this.body()
     const schema = instance instanceof Validator ? instance.schema : instance
     if ((fromQuery || this.isForm) && isCslugSchema(schema)) input = coerceForm(schema, input)
-    return (await validate(instance, input, options.only ? { only: options.only } : {})) as Validated<T>
+    // live validation of some fields (X-Cslug-Validate): those fields only, unless the caller says otherwise
+    const only = options.only ?? (Array.isArray(this.liveValidation?.fields) ? this.liveValidation.fields : undefined)
+    return (await validate(instance, input, only ? { only } : {})) as Validated<T>
   }
 }
 

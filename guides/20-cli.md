@@ -36,6 +36,7 @@ a command declares them.
 | `make:middleware RequireVerifiedOperator` | `app/middleware/require-verified-operator-middleware.ts` |
 | `make:exception PaymentDeclined` | `app/exceptions/payment-declined-handler.ts`: an error handler (guide 06) |
 | `make:validator StoreClaim` | `app/validators/store-claim-validator.ts` |
+| `make:handler UpdateProfile` | `app/handlers/update-profile-handler.ts`: a request handler (`authorize`, `validate`, `handle`, guide 05) |
 | `make:table Claim` | `app/tables/claim-table.ts` (the `claims` table with `id` and timestamps) |
 | `make:repository Claim` | `app/repositories/claim-repository.ts` |
 | `make:migration [name] [--from-tables]` | `database/migrations/<timestamp>_<name>.sql`: empty, or the SQL for what `app/tables/` changed (guide 09) |
