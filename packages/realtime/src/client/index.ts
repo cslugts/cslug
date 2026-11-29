@@ -201,7 +201,39 @@ export class RealtimeClient {
   private socket?: WebSocket
   private reopen?: ReturnType<typeof setTimeout>
 
-  constructor(private readonly options: ConnectOptions = {}) {}
+  /** The page is in the back/forward cache: no connection until it comes back. */
+  private suspended = false
+
+  constructor(private readonly options: ConnectOptions = {}) {
+    // a page kept in the back/forward cache must not keep its stream: over HTTP/1.1 the browser allows six
+    // connections per host, and every kept page holds one until the site stops answering; resume when it is shown
+    if (typeof addEventListener === 'function') {
+      addEventListener('pagehide', this.onPageHide)
+      addEventListener('pageshow', this.onPageShow)
+    }
+  }
+
+  private readonly onPageHide = () => this.suspend()
+  private readonly onPageShow = (e: Event) => {
+    if ((e as PageTransitionEvent).persisted) this.resume()
+  }
+
+  /** Drop the connection while the page is hidden in the back/forward cache (`pagehide`). */
+  suspend(): void {
+    this.suspended = true
+    clearTimeout(this.reopen)
+    this.abort?.abort()
+    const socket = this.socket
+    this.socket = undefined
+    socket?.close()
+  }
+
+  /** Reconnect after `suspend()`, resuming from the last message received. */
+  resume(): void {
+    if (!this.suspended) return
+    this.suspended = false
+    this.schedule()
+  }
 
   private get base(): string {
     const origin = this.options.origin ?? (typeof location !== 'undefined' ? location.origin : 'http://localhost')
@@ -239,6 +271,10 @@ export class RealtimeClient {
 
   close(): void {
     this.closed = true
+    if (typeof removeEventListener === 'function') {
+      removeEventListener('pagehide', this.onPageHide)
+      removeEventListener('pageshow', this.onPageShow)
+    }
     clearTimeout(this.reopen)
     this.abort?.abort()
     this.socket?.close()
@@ -253,13 +289,13 @@ export class RealtimeClient {
 
   /** Open (or reopen with the new channel set) soon: several `channel()` calls in a row make one request. */
   private schedule(delay = 10) {
-    if (this.closed) return
+    if (this.closed || this.suspended) return
     clearTimeout(this.reopen)
     this.reopen = setTimeout(() => void this.open(), delay)
   }
 
   private retry() {
-    if (this.closed) return
+    if (this.closed || this.suspended) return
     const min = this.options.backoff?.min ?? 500
     const max = this.options.backoff?.max ?? 15_000
     const delay = Math.min(max, min * 2 ** this.attempt++) * (0.75 + Math.random() * 0.5)
@@ -278,7 +314,7 @@ export class RealtimeClient {
   }
 
   private async open() {
-    if (this.closed) return
+    if (this.closed || this.suspended) return
     this.abort?.abort()
     this.socket?.close()
     if (!this.channels.size) return

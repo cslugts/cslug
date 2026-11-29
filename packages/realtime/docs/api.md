@@ -30,7 +30,7 @@ import { useChat, useChannel, sharedClient, type ChatMessage, type UseChatOption
 
 | | |
 |---|---|
-| `connect(options)` | `RealtimeClient`: `channel(name)`, `leave(name)`, `whisper(channel, event, data)`, `onStatus(fn)`, `status`, `close()` |
+| `connect(options)` | `RealtimeClient`: `channel(name)`, `leave(name)`, `whisper(channel, event, data)`, `onStatus(fn)`, `status`, `close()`, `suspend()` / `resume()` (done for you on `pagehide` / `pageshow` from the back/forward cache: the connection is dropped, then resumed from the last message id) |
 | `ClientChannel` | `on(event, fn)` → off, `whisper(event, data)`, `leave()`, `onState(fn)`, `state`, `reason` |
 | `streamPost(url, body, options)`, `readSse(body, signal?)` | Async iterables of `StreamEvent` |
 | `useChat(options)` | `{ messages, input, status, error, send, stop }` |
