@@ -15,6 +15,8 @@ export { default as Button } from './components/button.vue'
 export { default as Card } from './components/card.vue'
 export { default as Checkbox } from './components/checkbox.vue'
 export { default as ConfirmDialog } from './components/confirm-dialog.vue'
+export { default as DataTable } from './components/data-table.vue'
+export { default as DescriptionList } from './components/description-list.vue'
 export { default as Dialog } from './components/dialog.vue'
 export { default as Drawer } from './components/drawer.vue'
 export { default as DropdownMenu } from './components/dropdown-menu.vue'
@@ -74,4 +76,6 @@ export {
   toggleTheme,
   variants,
 } from './lib'
+export type { QuerySource, TableOptions, TableResult } from './server'
+export { type ColumnFormat, formatCell, humanize, listUrl, type TableColumn, valueAt } from './table'
 export { type ToastKind, type ToastOptions, toast } from './toast'

@@ -7,6 +7,7 @@ import {
   AppShell,
   Button,
   ConfirmDialog,
+  DataTable,
   Dialog,
   DropdownMenu,
   MenuItem,
@@ -18,6 +19,18 @@ import {
 } from '@cslug/vue-components'
 import OverlayIsland from '../components/overlay-island.vue'
 import RegisterIsland from '../components/register-island.vue'
+
+const table = {
+  rows: [
+    { id: 'a', name: 'Ada' },
+    { id: 'b', name: 'Grace' },
+  ],
+  meta: { page: 1, perPage: 10, total: 2, lastPage: 1 },
+  sort: null,
+  search: '',
+  filters: {},
+  options: { sortable: [], filters: {}, searchable: false },
+}
 </script>
 
 <template>
@@ -58,6 +71,9 @@ import RegisterIsland from '../components/register-island.vue'
         <template #nav><NavItem href="/overlays" icon="home">Home</NavItem></template>
         <p>page</p>
       </AppShell>
+      <DataTable :table="table" :columns="[{ key: 'name' }]" selectable url="/overlays">
+        <template #bulk="{ form }"><button :form="form" type="submit">Archive</button></template>
+      </DataTable>
       <pre id="results"></pre>
     </body>
   </html>

@@ -15,12 +15,11 @@ const names = (list: string) =>
     .map((n) => n.trim())
     .filter(Boolean)
 
-/** A component's source as it is copied: its helpers (lib, dom, toast, field) come from the package. */
+/** A component's source as it is copied: its helpers (lib, dom, toast, field, table, server) come from the package. */
 export function copySource(file: string): string {
-  return readFileSync(join(COMPONENTS, file), 'utf8').replace(
-    /from '\.\.\/(lib|dom|toast|field)'/g,
-    `from '${PACKAGE}'`,
-  )
+  return readFileSync(join(COMPONENTS, file), 'utf8')
+    .replace(/from '\.\.\/(lib|dom|toast|field|table)'/g, `from '${PACKAGE}'`)
+    .replace(/from '\.\.\/server'/g, `from '${PACKAGE}/server'`)
 }
 
 /**

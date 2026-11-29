@@ -32,6 +32,9 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
   `NavGroup`, `PageHeader`, `Section`, `EmptyState`, `AuthLayout`, and the primitives `Grid` (columns per breakpoint),
   `Stack`, `Cluster`, `Split`, `Container`. A `Form` with a `useForm()` form carries the CSRF token too, so an
   island's form posts like a plain one before it hydrates.
+- **vue-components:** `DataTable` and `tableQuery()` (`@cslug/vue-components/server`, with `@cslug/database`): a list
+  driven by the URL (search, filters, sorting, pages; no JavaScript needed), formatted cells, cell and row-action
+  slots, selectable rows with a select-all and a bulk-action form; `DescriptionList`.
 - **starter-kit:** built with the components: the app shell for signed-in users, `AuthLayout` and `Form`/`Field` for
   the auth pages, `PageHeader`, `EmptyState` and a `Form` island for the todos.
 

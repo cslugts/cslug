@@ -19,7 +19,8 @@ export async function testApp(root = FIXTURE) {
 export async function render(
   component: Component,
   props: Record<string, unknown> = {},
-  slots: Record<string, string | (() => unknown)> = {},
+  // biome-ignore lint/suspicious/noExplicitAny: slots receive their own props
+  slots: Record<string, string | ((props: any) => unknown)> = {},
 ) {
   const page = defineComponent({
     setup: () => () =>
