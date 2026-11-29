@@ -4,6 +4,10 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+## 0.24.1 (2026-11-29)
+
+Fix: components copied with `cslug ui:add` no longer break the app.
+
 ### Fixes
 - **vue-components:** components copied with `cslug ui:add` (`button`, `field`, `form`, `radio-group`) imported
   `FORM`, `FIELD` and `provideForm`, which the package did not export, so a copied button broke the app. They are
