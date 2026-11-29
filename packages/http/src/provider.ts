@@ -1,11 +1,11 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { Logger, ServiceProvider } from '@cslug/core'
+import { Logger, ServiceProvider, token } from '@cslug/core'
 import { httpCommands, routeRows } from './commands'
 import { ExceptionHandler, isErrorHandlerClass } from './errors'
 import { HttpKernel } from './kernel'
 import { bodyLimit, cors, csrf, securityHeaders, session, statefulApi } from './middleware'
-import { type GroupOptions, type Middleware, type RouteRegistrar, Router } from './router'
+import { type GroupOptions, type Middleware, type PageResolver, type RouteRegistrar, Router } from './router'
 
 export type HttpConfig = {
   port?: number
@@ -38,6 +38,8 @@ export type HttpConfig = {
 /** Tags for middleware that packages add to the `web` / `api` groups (`this.app.tag([token], WEB_MIDDLEWARE)`). */
 export const WEB_MIDDLEWARE = 'http.middleware.web'
 export const API_MIDDLEWARE = 'http.middleware.api'
+/** What turns `r.pages()` folders into routes: bound by @cslug/vue, given to the Router before routes compile. */
+export const PAGE_RESOLVER = token<PageResolver>('http.page_resolver')
 
 /**
  * Binds Router, ExceptionHandler and HttpKernel; at boot loads `routes/web.ts` (web group) and `routes/api.ts`
@@ -106,6 +108,7 @@ export class HttpProvider extends ServiceProvider {
         throw new Error(`${file} must \`export default defineRoutes((r) => { … })\``)
       router.load(mod.default, group)
     }
+    if (this.app.has(PAGE_RESOLVER)) router.pageResolver ??= this.app.resolve(PAGE_RESOLVER)
     kernel.compile()
   }
 

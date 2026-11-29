@@ -87,11 +87,13 @@ export class RoutesCommand extends Command {
   static description = 'List the routes'
   static args = {
     json: flag.boolean(),
+    all: flag.boolean().describe('Also the page files an explicit route shadows'),
     filter: arg.string().optional().describe('Only paths or names containing this'),
   }
 
-  handle({ json, filter }: Command.Args<typeof RoutesCommand>) {
-    const rows = routeRows(this.app.resolve(Router)).filter(
+  handle({ json, all, filter }: Command.Args<typeof RoutesCommand>) {
+    const router = this.app.resolve(Router)
+    const rows = [...routeRows(router), ...(all ? routeRows(router, router.shadowed, true) : [])].filter(
       (r) => !filter || r.path.includes(filter) || r.name.includes(filter),
     )
     if (json) this.line(JSON.stringify(rows))
@@ -100,12 +102,13 @@ export class RoutesCommand extends Command {
 }
 
 /** The routes as `cslug routes` and `cslug describe routes` show them. */
-export const routeRows = (router: Router) =>
-  router.routes.map((r) => ({
+export const routeRows = (router: Router, routes = router.routes, shadowed = false) =>
+  routes.map((r) => ({
     method: r.method,
     path: `${r.domain ? `//${r.domain}` : ''}${r.path}`,
     name: r.name ?? '',
-    action: actionName(r.action),
+    // a page file: where it is (and when an explicit route shadows it)
+    action: r.meta.page ? `page ${String(r.meta.page)}${shadowed ? ' (shadowed)' : ''}` : actionName(r.action),
     middleware: r.middleware.map((m) => (typeof m === 'function' ? m.name || 'fn' : String(m))),
   }))
 

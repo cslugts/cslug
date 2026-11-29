@@ -10,6 +10,7 @@ export {
   MakeControllerCommand,
   MakeExceptionCommand,
   RoutesCommand,
+  routeRows,
   ServeCommand,
   tlsFiles,
 } from './commands'
@@ -28,7 +29,7 @@ export {
   type Problem,
 } from './errors'
 export { HttpKernel, type TlsFiles, toResponse } from './kernel'
-export { API_MIDDLEWARE, type HttpConfig, HttpProvider, WEB_MIDDLEWARE } from './provider'
+export { API_MIDDLEWARE, type HttpConfig, HttpProvider, PAGE_RESOLVER, WEB_MIDDLEWARE } from './provider'
 export {
   accepted,
   created,
@@ -50,6 +51,9 @@ export {
   type MiddlewareClass,
   type MiddlewareFn,
   type Next,
+  type PageResolver,
+  type PageSet,
+  type PagesOptions,
   RouteBuilder,
   type RouteDef,
   RouteRegistrar,

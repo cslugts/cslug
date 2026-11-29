@@ -86,6 +86,7 @@ r.get('/bookings/:booking', …)                         // params.booking, URL-
 r.get('/bookings/:booking/stages/:stage', …)           // several
 r.get('/ref/:ref', …).where('ref', /^ALB-[A-Z0-9]{6}$/) // constrained: no match → the next route, or 404
 r.get('/docs/*', …)                                    // a wildcard: params.wildcard is the rest of the path
+r.get('/files/*path', …)                               // a named catch-all: params.path (route('…', { path: 'a/b' }))
 ```
 
 Static segments beat parameters, and parameters beat wildcards, whatever the order of declaration. A trailing
@@ -128,6 +129,87 @@ r.resource('operators.documents', OperatorDocumentController) // /operators/:ope
 | `destroy` | `DELETE /operators/:operator` | `operators.destroy` |
 
 `cslug make:controller Operator --resource` writes a controller with those methods.
+
+## Pages from files
+
+For pages that are mostly content (docs, marketing, a help center), let the files be the routes:
+
+```ts
+// routes/web.ts
+import { defineRoutes } from '@cslug/http'
+import { auth } from '@cslug/auth'
+import { PricingController } from '#app/controllers/pricing-controller'
+
+export default defineRoutes((r) => {
+  r.pages('marketing')                                         // resources/views/marketing → /
+  r.pages('docs', { domain: 'docs.example.com', as: 'docs' })  // a whole site on its own domain
+  r.group({ prefix: '/help', middleware: [auth()], as: 'help' }, (r) => {
+    r.pages('help')                                            // /help/…, for signed-in users
+  })
+  r.get('/pricing', [PricingController, 'show'])               // wins over marketing/pricing.vue
+})
+```
+
+`r.pages(dir, options?)` turns every page file under `resources/views/<dir>` into a GET route. Domain, prefix,
+middleware and the name prefix (`as`) come from the enclosing group or from `options`, like any route; pages in
+`routes/web.ts` get the web group's session, CSRF and auth.
+
+| File under `resources/views/docs/` | Route | Name (with `as: 'docs'`) |
+|---|---|---|
+| `index.vue` | `/` | `docs.index` |
+| `about.vue` (or `about/index.vue`) | `/about` | `docs.about` (`docs.about.index`) |
+| `guides/[slug].vue` | `/guides/:slug` | `docs.guides.slug` |
+| `[team]/settings.vue` | `/:team/settings` | `docs.team.settings` |
+| `files/[...path].vue` | `/files/*path` (the rest of the URL) | `docs.files.path` |
+| `(marketing)/pricing.vue` | `/pricing`: a `(folder)` groups files without adding to the URL | `docs.pricing` |
+| `_card.vue`, `_partials/…` | not routes: components next to the pages | |
+
+`route('docs.guides.slug', { slug: 'intro' })` builds their URLs, on the server and in islands. `names: false`
+leaves them unnamed.
+
+### Data: `load()`
+
+A page receives its route parameters as props. For anything else, export `load()` from a plain `<script>` block
+next to `<script setup>`:
+
+```vue
+<!-- resources/views/docs/guides/[slug].vue -->
+<script lang="ts">
+import { NotFoundError } from '@cslug/core'
+import type { PageContext } from '@cslug/vue'
+import { GuideRepository } from '#app/repositories/guide-repository'
+
+export async function load({ params, resolve }: PageContext) {
+  const guide = await resolve(GuideRepository).findBy({ slug: params.slug })
+  if (!guide) throw new NotFoundError('guide') // the 404 page
+  return { guide }
+}
+</script>
+
+<script setup lang="ts">
+defineProps<{ slug: string; guide: { title: string; body: string } }>()
+</script>
+
+<template>
+  <article><h1>{{ guide.title }}</h1>{{ guide.body }}</article>
+</template>
+```
+
+`load(ctx)` gets the request's context (`params`, `request`, `auth`, `resolve`…) and runs on the server only. It
+returns props, a response (`return redirect().to('/guides')`), or nothing. The page gets the params and what
+`load()` returned, **filtered to the props it declares**, so nothing ends up as an HTML attribute. Page files are
+imported on their first request.
+
+### When a page and a route meet
+
+- **An explicit route for the same method, domain and path wins**, wherever it is declared (before or after
+  `r.pages()`): the page is not registered. `cslug routes --all` lists such pages as shadowed.
+- **Otherwise the usual specificity applies**: a static segment beats a parameter, so the page `guides/index.vue`
+  (`/guides`) still answers next to an explicit `/guides/:id`; at the same specificity (`/guides/:id` and
+  `guides/[slug].vue`), the explicit route goes first.
+- Two page folders that produce the same route fail at boot, as two explicit routes would.
+
+Pages answer GET and HEAD. Forms post to explicit routes (and their controllers).
 
 ## Domain routing
 
@@ -220,6 +302,7 @@ without editing `/etc/hosts`.
   forwards the original `Host`.
 - The same path may exist on several domains (`GET /` on `example.com` and on `partners.example.com`).
 - `cslug routes` shows the domain in the path column (`//api.example.com/v1/quotes`).
+- Page files (`r.pages()`) follow the same rules; at the same specificity an explicit route goes first.
 
 ### URLs to other domains
 
@@ -468,15 +551,18 @@ GET     /:locale/circuits/:slug               public.circuits.show   CircuitCont
 POST    /bookings/:booking/accept             bookings.accept        BookingController.accept         session, csrf, auth
 POST    /webhooks/payments                    webhooks.payments      PaymentWebhookController.handle  verifySignature
 GET     //api.example.com/v1/quotes           api.quotes.index       QuoteController.index            auth, throttle
+GET     //docs.example.com/guides/:slug       docs.guides.slug       page views/docs/guides/[slug].vue session, csrf
 ```
 
 `cslug routes booking` keeps the routes whose path or name contains `booking`; `--json` prints them as data, and
-`cslug describe routes` is the same list for scripts and AI agents.
+`cslug describe routes` is the same list for scripts and AI agents. `--all` also lists the page files an explicit
+route shadows.
 
 ## Reference
 
 ```ts
-import { defineRoutes, route, urlFor, verifySignedUrl, Router, sse, sseEvent, websocket, type RouteRegistrar, type Middleware, type Next } from '@cslug/http'
+import { defineRoutes, route, urlFor, verifySignedUrl, Router, sse, sseEvent, websocket, type RouteRegistrar, type Middleware, type Next, type PagesOptions } from '@cslug/http'
+import type { PageContext } from '@cslug/vue'
 import { securityHeaders, bodyLimit, session, csrf, cors, statefulApi, throttle, locale, timeout, signed } from '@cslug/http/middleware'
 import { auth, guest, can, ability } from '@cslug/auth'                    // guide 15
 import { verifySignature } from '@cslug/webhook'                          // guide 17
@@ -488,6 +574,7 @@ import { HEALTH_CHECKS, healthCheck } from '@cslug/core'
 |---|---|
 | `defineRoutes((r) => …)` | The default export of a routes file |
 | `r.get/post/put/patch/delete/options(path, action)`, `r.group(options, fn)`, `r.resource(name, Controller)` | Routes; `.name()`, `.middleware()`, `.where()`, `.validates()` on each |
+| `r.pages(dir, { domain?, prefix?, middleware?, as?, names? })` | A GET route per page file under `resources/views/<dir>` (needs `@cslug/vue`); `load(ctx: PageContext)` export for data |
 | `route(name, params?, { absolute?, query?, signed?, expiresIn? })` | A URL from a route name (also in `@cslug/vue` for views and islands) |
 | `urlFor(router, appUrl, key, name, params?, options?)`, `verifySignedUrl(url, key)` | The same without an app context |
 | `Middleware`, `Next` | Types for your own middleware |

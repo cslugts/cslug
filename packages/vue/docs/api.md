@@ -31,3 +31,17 @@
 Errors: slot content on an island (other than `#fallback`), an unknown `hydrate` value, a bound `:hydrate`,
 `<style lang>` other than css/scss, and SCSS without the `sass` package are compile errors naming the file.
 Props that would not survive JSON (functions, class instances, cycles) are logged in development.
+
+## Pages from files
+
+`r.pages(dir)` in a routes file (guide 05). `VueProvider` sets `Router.pageResolver` to `pageRoutes(root, set)`:
+`scanPages(dir)` reads `resources/views/<dir>` (`index.vue`, `[param]`, `[...catchAll]` → `*catchAll`, `(group)` folders
+left out of the URL, `_` names skipped) and each page becomes a GET route whose action imports the file on first
+request, runs its optional `load(ctx: PageContext)` export (props, a `Response`/`Responsable` returned as it is, or
+nothing), and renders it with the route params and `load()`'s data, filtered to the props the page declares.
+
+| | |
+|---|---|
+| `PageContext`, `PageLoader` | The type of `load(ctx)` |
+| `scanPages(dir)` | `{ file, path, name }[]` |
+| `pageRoutes(root, set)` | The `RouteDef`s of a page set |
