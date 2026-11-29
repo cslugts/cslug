@@ -88,7 +88,7 @@ export const ADDITIONS: Record<string, Addition> = {
     providers: { from: '@cslug/realtime', names: ['RealtimeProvider'] },
     config: 'realtime',
     files: { 'routes/channels.ts': 'channels.stub' },
-    next: "define channels in routes/channels.ts; every preset lists RedisProvider, so jobs on the worker reach the browsers; in islands: import { useChannel, useChat } from '@cslug/realtime/vue' (guide 30)",
+    next: 'define channels in routes/channels.ts; every preset lists RedisProvider, so jobs on the worker reach the browsers; in islands, useChat() and useChannel() come from @cslug/realtime/vue (guide 30)',
   },
   ai: {
     packages: ['@cslug/ai'],
