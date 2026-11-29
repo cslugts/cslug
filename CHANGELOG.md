@@ -4,6 +4,11 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+## 0.17.0 (2026-11-29)
+
+`@cslug/billing`: subscriptions and payments with Stripe (Checkout, the customer portal, webhooks kept in sync),
+without the Stripe SDK.
+
 ### Features
 - **billing:** new package `@cslug/billing`, subscriptions and payments with Stripe (decision D15). Stripe Checkout
   and the customer portal are the payment pages (`billing.checkout(user, { prices, trialDays })`,

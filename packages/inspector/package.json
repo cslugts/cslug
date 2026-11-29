@@ -1,6 +1,6 @@
 {
   "name": "@cslug/inspector",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "description": "A development-only dashboard for cslug apps: requests, exceptions, queries, logs, jobs, mail and more, with everything one request caused.",
   "license": "MIT",
   "type": "module",
