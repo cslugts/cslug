@@ -1,0 +1,38 @@
+# @cslug/admin
+
+`cslug add admin` installs it with `@cslug/vue-components`, lists `AdminProvider` (from `@cslug/admin/provider`: the
+`make:admin-resource` command) and imports the components' theme in `resources/client.ts`.
+
+## How a request goes
+
+`admin(r, prefix, options)` registers, inside a group with the panel's `middleware` and the name prefix `admin`,
+for each resource (`slug` from the repository's name, `UserRepository` → `users`):
+
+| Route | Name | Ability |
+|---|---|---|
+| `GET /` | `admin.home` | redirects to the first resource the user may list |
+| `GET /<slug>` | `admin.<slug>.index` | `viewAny` (and `view`, `update`, `delete` per row for its actions) |
+| `GET /<slug>/create` | `admin.<slug>.create` | `create` |
+| `POST /<slug>` | `admin.<slug>.store` | `create` (a request handler) |
+| `GET /<slug>/:id` | `admin.<slug>.show` | `view` |
+| `GET /<slug>/:id/edit` | `admin.<slug>.edit` | `update` |
+| `PUT /<slug>/:id` | `admin.<slug>.update` | `update` (a request handler) |
+| `DELETE /<slug>/:id` | `admin.<slug>.destroy` | `delete` |
+
+**Authorization** (`allowed()`): no policy → allowed; else the policy's method through `ctx.auth.can()`, which runs
+`before()` first; a policy without the method refuses unless `before()` decided; guests are refused.
+
+**Store and update are request handlers** (D20): `authorize()` asks the policy, `validate()` builds the form's
+schema (`formSchema()`: each editable field's `inputSchema()`, plus a `refineAsync` per `unique()` field that ignores
+the record being edited), and `handle()` writes through the repository (`toRow()`: money as bigint, JSON parsed,
+cleared nullable fields as `null`). Live validation needs nothing more: a validate-only request reaches the same
+handler.
+
+**The list** runs `tableQuery()` (`@cslug/vue-components/server`) with the searchable and sortable fields, the
+resource's `defaultSort` (else `-createdAt` when the table has it) and `perPage`. Display values go through each
+field's `format()`, else `displayValue()` (money in its currency, dates in the locale, select labels, Yes/No).
+
+**The forms** are the island `ResourceForm` (`src/components/resource-form.vue`, declared in package.json's
+`cslug.components`; the package's views are in `cslug.views`, so `cslug build` finds it). It uses `useForm` with
+`validate: 'server'`. Before it hydrates it posts like a plain form (CSRF and `_method`); after a failed plain post
+the page passes the old input and errors to it.

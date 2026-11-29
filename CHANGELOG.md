@@ -4,6 +4,15 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+### Features
+- **admin:** new package `@cslug/admin` (D21, guide 33), first part. `defineResource(Repository, { fields, policy,
+  title, search, … })` with `field.*` (id, text, textarea, email, url, number, money, boolean, select, date,
+  datetime, json, computed; labels, places, rules, `nullable`, `default`, `unique`, `readonly`, `format`), and
+  `admin(r, '/admin', { resources, brand, middleware })`: a sidebar of resources, a list (search, sort, pages,
+  per-row actions), a detail page, create and edit forms (an island that validates live through the store and
+  update request handlers; plain posts work before it hydrates), deletion, all authorized by the resource's policy.
+  `cslug add admin`, `cslug make:admin-resource <Name>` (a field per column of the table).
+
 ## 0.24.2 (2026-11-29)
 
 Fix: under `cslug dev`, pages no longer hang after a few navigations.

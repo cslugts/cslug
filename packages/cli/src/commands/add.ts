@@ -103,6 +103,11 @@ export const ADDITIONS: Record<string, Addition> = {
     config: 'ai',
     next: 'with @cslug/database: cslug migrate (creates cslug_ai_conversations, cslug_ai_messages and cslug_ai_runs)',
   },
+  admin: {
+    packages: ['@cslug/admin', '@cslug/vue-components'],
+    providers: { from: '@cslug/admin/provider', names: ['AdminProvider'] },
+    next: "`cslug make:admin-resource User` (from app/tables/user-table.ts), then in routes/web.ts: admin(r, '/admin', { resources: [UserResource], middleware: [auth(), can('admin.access')] }) (guide 33)",
+  },
   'vue-components': {
     packages: ['@cslug/vue-components'],
     providers: { from: '@cslug/vue-components/provider', names: ['VueComponentsProvider'] },
@@ -166,7 +171,7 @@ export class AddCommand extends Command {
     }
     for (const [target, stub] of Object.entries(a.files ?? {})) this.generate(STUBS, stub, target, {})
     if (a.processes) this.edit('cslug.config.ts', /( *processes: \{\n(?:.*web.*\n)?)/, `$1${a.processes}`, 'worker:')
-    if (name === 'vue-components')
+    if (name === 'vue-components' || name === 'admin')
       this.edit(
         'resources/client.ts',
         /(import '.\/styles\/[^']+'\n)/,
