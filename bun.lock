@@ -239,14 +239,17 @@
       "devDependencies": {
         "@cslug/testing": "workspace:*",
         "@cslug/validation": "workspace:*",
+        "vue": "^3.5.0",
       },
       "peerDependencies": {
         "@cslug/core": "workspace:*",
         "@cslug/http": "workspace:*",
         "@cslug/redis": "workspace:*",
+        "vue": "^3.5.0",
       },
       "optionalPeers": [
         "@cslug/redis",
+        "vue",
       ],
     },
     "packages/redis": {

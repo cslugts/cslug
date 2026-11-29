@@ -83,6 +83,13 @@ export const ADDITIONS: Record<string, Addition> = {
     config: 'billing',
     next: 'cslug migrate (creates cslug_billing_* and the webhook inbox); set STRIPE_SECRET (sk_test_…) and STRIPE_WEBHOOK_SECRET, and run `stripe listen --forward-to localhost:3000/billing/webhook` while developing (guide 29)',
   },
+  realtime: {
+    packages: ['@cslug/realtime'],
+    providers: { from: '@cslug/realtime', names: ['RealtimeProvider'] },
+    config: 'realtime',
+    files: { 'routes/channels.ts': 'channels.stub' },
+    next: "define channels in routes/channels.ts; every preset lists RedisProvider, so jobs on the worker reach the browsers; in islands: import { useChannel, useChat } from '@cslug/realtime/vue' (guide 30)",
+  },
   ai: {
     packages: ['@cslug/ai'],
     providers: { from: '@cslug/ai', names: ['AiProvider'] },

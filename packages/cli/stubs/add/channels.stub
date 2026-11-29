@@ -1,0 +1,10 @@
+import { defineChannels } from '@cslug/realtime'
+
+/**
+ * Who may join which channel (guide 30). A channel no pattern matches cannot be joined. `:name` segments are
+ * params; a private channel's check gets the signed-in user.
+ */
+export default defineChannels((c) => {
+  // c.public('status')
+  c.private('users.:id', (user, { id }) => String(user.id) === id)
+})

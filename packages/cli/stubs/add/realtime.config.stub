@@ -1,0 +1,12 @@
+import { defineConfig } from '@cslug/core'
+
+/**
+ * Realtime channels (@cslug/realtime, guide 30): who may join is in routes/channels.ts. With @cslug/redis, messages
+ * reach every web process (a queued job can push to a browser) and the history is shared.
+ */
+export default defineConfig({
+  path: '/realtime', // /realtime/sse and /realtime/ws
+  history: { size: 200, ttl: '10m' }, // recent messages per channel, for clients that reconnect
+  maxConnectionTime: '1h', // an SSE stream ends and the browser reconnects (proxies, deploys)
+  limits: { channels: 50, whispersPerSecond: 10 },
+})

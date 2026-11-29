@@ -119,6 +119,7 @@ export const graph: Record<string, PackageSpec> = {
       'Realtime channels over WebSockets and server-sent events: authorization, publishing from any process, resuming.',
     requires: ['core', 'http'],
     optional: ['redis'],
+    externalPeers: { vue: { range: '^3.5.0', optional: true } },
   },
   ai: {
     description: 'Agents, tools, structured output, conversations and MCP.',

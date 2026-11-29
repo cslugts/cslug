@@ -19,7 +19,9 @@
     "sse"
   ],
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./client": "./src/client/index.ts",
+    "./vue": "./src/vue.ts"
   },
   "files": [
     "src",
@@ -32,15 +34,20 @@
   "peerDependencies": {
     "@cslug/core": "workspace:*",
     "@cslug/http": "workspace:*",
-    "@cslug/redis": "workspace:*"
+    "@cslug/redis": "workspace:*",
+    "vue": "^3.5.0"
   },
   "peerDependenciesMeta": {
     "@cslug/redis": {
+      "optional": true
+    },
+    "vue": {
       "optional": true
     }
   },
   "devDependencies": {
     "@cslug/testing": "workspace:*",
-    "@cslug/validation": "workspace:*"
+    "@cslug/validation": "workspace:*",
+    "vue": "^3.5.0"
   }
 }

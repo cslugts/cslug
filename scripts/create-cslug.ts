@@ -139,6 +139,38 @@ test('a user subscribes through checkout, then reaches the subscriber page and t
   )
 }
 
+/** Guide 30's chatbot, as written there: agent, controller, job, channels, the chat island and the tests. */
+async function addRealtime(app: string) {
+  const guide = await Bun.file(join(root, 'guides/30-realtime.md')).text()
+  const files = new Map<string, string>()
+  for (const [, path, body] of guide.matchAll(
+    /```(?:ts|vue)\n(?:\/\/|<!--) ([\w./-]+\.(?:ts|vue))(?: -->)?\n([\s\S]*?)```/g,
+  ))
+    if (path && body !== undefined) files.set(path, body)
+  for (const path of [
+    'app/agents/assistant-agent.ts',
+    'app/controllers/chat-controller.ts',
+    'app/jobs/ask-assistant-job.ts',
+    'routes/channels.ts',
+    'resources/components/chat-box.vue',
+    'tests/feature/chat.test.ts',
+  ]) {
+    const body = files.get(path)
+    if (body === undefined) throw new Error(`guides/30-realtime.md has no ${path} block`)
+    await Bun.write(join(app, path), body)
+  }
+  const routes = join(app, 'routes/web.ts')
+  const source = await Bun.file(routes).text()
+  await Bun.write(
+    routes,
+    `import { ChatController } from '#app/controllers/chat-controller'\n${source.replace(
+      "r.post('/logout'",
+      `r.post('/chat', [ChatController, 'reply']).middleware(throttle('20/min')).name('chat.reply')
+    r.post('/logout'`,
+    )}`,
+  )
+}
+
 const step = async (name: string, label: string, cmd: string[], cwd: string, env: Record<string, string> = {}) => {
   console.log(`create-cslug ${name}: ${label}`)
   const proc = Bun.spawn(cmd, { cwd, env: { ...process.env, ...env }, stdout: 'inherit', stderr: 'inherit' })
@@ -154,7 +186,7 @@ try {
     ['api', 'api'],
     ['web', 'web'],
     ['full', 'full'],
-    ['web+add', 'web', 'queue,mail,storage,notification,webhook,ai,inspector,oauth,billing'],
+    ['web+add', 'web', 'queue,mail,storage,notification,webhook,ai,inspector,oauth,billing,realtime'],
   ]
   for (const [label, preset, add] of cases) {
     const app = join(work, `${label.replace('+', '-')}-app`)
@@ -204,6 +236,7 @@ try {
       )
       if (preset !== 'api' && add.split(',').includes('oauth')) await addSocialLogin(app)
       if (preset !== 'api' && add.split(',').includes('billing')) await addBilling(app)
+      if (preset !== 'api' && add.split(',').includes('realtime')) await addRealtime(app)
     }
     const web = preset !== 'api'
     const typecheck = web

@@ -12,6 +12,11 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
   recent messages kept per channel (a Redis stream, or memory) so a reconnecting client resumes from
   `Last-Event-ID`; whispers (client events) on private channels; per-connection limits; `ClientSubscribed` /
   `ClientUnsubscribed`; a `realtime` kind in `/_inspector`; `fakes: ['realtime']`.
+- **realtime:** the browser side. `@cslug/realtime/vue`: `useChat({ url })` (posts a message, appends the reply as
+  it streams, `stop()` aborts it and the server stops) and `useChannel(name, { transport })` (`on`, `whisper`,
+  `last`, `status`, `denied`); `@cslug/realtime/client`: `connect()` (one connection per page, reconnects with
+  backoff and resumes from the last id), `streamPost()`, `readSse()`. `cslug add realtime` (config,
+  `routes/channels.ts`); guide 30.
 - **http:** WebSockets. `return websocket({ open, message, close }, { data })` upgrades a request after the route's
   middleware (`auth()`, `throttle()`); handlers run in a context of their own; `http.websocket` sets the idle
   timeout and the maximum payload; `stop()` closes sockets (1001). Under `testApp()` such a route answers 426.
