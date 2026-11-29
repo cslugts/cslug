@@ -1,0 +1,10 @@
+import { defineConfig } from '@cslug/core'
+
+/**
+ * Feature flags (@cslug/flags, guide 31). Flags are defined in app/flags.ts; resolved values are stored in
+ * cslug_flags (`cslug migrate`).
+ */
+export default defineConfig({
+  store: 'database', // or 'memory' (one process, lost on restart)
+  share: [], // flags sent to views and islands for the signed-in user: [NewCheckout] (import them from '#app/flags')
+})

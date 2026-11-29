@@ -28,7 +28,7 @@ installs `@cslug/ai`.
 | `@cslug/oauth` | Social login: `OAuth`, `oauth.driver(name).redirect(ctx)` / `.user(ctx)`, nine built-in providers (GitHub, Google, Apple, Microsoft, GitLab, Discord, Facebook, LinkedIn, X), `defineProvider()` for others, PKCE, OpenID Connect ID tokens verified, the `oauth` test fake; `SocialLogin` and `SocialAccounts` (linked accounts, login through auth) | core, http · optional: database, auth | `fetch`, Web Crypto |
 | `@cslug/billing` | Stripe billing: `Billing` (`checkout()`, `portal()` on Stripe's hosted pages, `subscription()`, `subscribed()`, `invoices()`, `sync()`), the Stripe webhook route (signature, exactly once), subscription and payment events, `billing:sync`, the `subscribed()` middleware, the `billing` test fake | core, http, database, webhook · optional: auth | `fetch`, `node:crypto` |
 | `@cslug/realtime` | Channels for browsers over server-sent events or WebSockets: `defineChannels()` (public, private with authorization), `Realtime.channel(name).send()` / `.stream()` from any process, history for resuming (`Last-Event-ID`), whispers, `/realtime/sse` and `/realtime/ws`, the `realtime` test fake; the browser client (`@cslug/realtime/client`) and Vue composables `useChat`, `useChannel` (`@cslug/realtime/vue`) | core, http · optional: redis, vue (external) | core's `PubSub`, Bun WebSockets |
-| `@cslug/flags` | Feature flags: `defineFlag()` (typed handles, rich values, global switches), `Flags` per request (`active`, `value`, `for`, `load`, `activate`, `activateForEveryone`, `forget`, `purge`), sticky `percentage()` / `variant()`, stored in `cslug_flags`, the `flag()` middleware, the `flags` test fake | core · optional: database, http | `node:crypto` |
+| `@cslug/flags` | Feature flags: `defineFlag()` (typed handles, rich values, global switches), `Flags` per request (`active`, `value`, `for`, `load`, `activate`, `activateForEveryone`, `forget`, `purge`), sticky `percentage()` / `variant()`, stored in `cslug_flags`, the `flag()` middleware, the `flags` test fake; `useFlag`, `<Flag>` (`@cslug/flags/vue`) for the flags in `share` | core · optional: database, http, vue | `node:crypto` |
 | `@cslug/search` | Full-text search over tables (`searchable()`: weighted, per-row language, accent-insensitive; `search()`: ranked, highlights, typos), `searchIndex()` for other documents, `search:reindex`, semantic and hybrid search (pgvector) through an `Embedder` contract | core, database · optional (planned): queue | PostgreSQL full text, `unaccent`, `pg_trgm`, `pgvector` (opt in) |
 | `@cslug/cli` | The `cslug` binary, `Command`, generators, `repl`, `describe`, `mcp:dev`, `dev`, `start` supervisor | core · optional: database (`mcp:dev` query) | `Bun.spawn` |
 | `@cslug/testing` | `testApp()`, HTTP/HTML assertions, DB isolation, fakes, time travel | peers: every package it fakes | `bun test` |
@@ -56,7 +56,7 @@ No package has a runtime dependency outside `@cslug/*`. The only third-party pac
   @cslug/search ─► database, ··► queue (planned)        @cslug/telemetry ··► http        @cslug/security ─► http ··► database, auth, oauth
   @cslug/workflow ─► database, queue ··► security        @cslug/ai ··► database, search (planned)
   @cslug/inspector ─► http ··► vue        @cslug/oauth ─► http ··► database, auth
-  @cslug/billing ─► http, database, webhook ··► auth        @cslug/realtime ─► http ··► redis        @cslug/flags ··► database, http
+  @cslug/billing ─► http, database, webhook ··► auth        @cslug/realtime ─► http ··► redis        @cslug/flags ··► database, http, vue
   ─► required     ··► optional peer
 ```
 
@@ -101,7 +101,7 @@ version, so nothing can drift.
 | `--api` (JSON API) | validation, core, http, database, redis, cli · dev: testing |
 | `--web` (default: pages + islands) | api + vue, auth · peer: `vue` |
 | `--full` | web + queue, mail, storage |
-| add later | `cslug add queue`, `mail`, `storage`, `notification`, `webhook`, `search`, `telemetry`, `security`, `workflow`, `inspector`, `oauth`, `billing`, `realtime`, `ai`, `tailwind` (several: `cslug add queue,mail`): installs the package, adds its provider and config |
+| add later | `cslug add queue`, `mail`, `storage`, `notification`, `webhook`, `search`, `telemetry`, `security`, `workflow`, `inspector`, `oauth`, `billing`, `realtime`, `flags`, `ai`, `tailwind` (several: `cslug add queue,mail`): installs the package, adds its provider and config |
 
 The pilot app uses `--full` + notification + webhook. AI is added after the MVP.
 

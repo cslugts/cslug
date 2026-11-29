@@ -433,6 +433,21 @@ api: { stateful: true },          // or a list of origins: ['https://app.example
 Requests from the app's own pages (their `Origin`, else `Referer`, else `Sec-Fetch-Site: same-origin`) then get the
 session and CSRF on API routes, so `useForm` and `http` work there unchanged; other clients still use API tokens.
 
+## Data for every page
+
+A package or the app can add data to every page: `sharePageData(key, (ctx) => value)`, at boot. Server components
+read it with `sharedData(key)` (or `useRequest().shared`); islands get it in the page's data, with the same
+`sharedData(key)`. It is computed once per render and sent to the browser when the page has islands, so keep it
+small and never put secrets in it. `@cslug/flags` uses it for `useFlag()` (guide 31).
+
+```ts
+import { currentApp } from '@cslug/core'
+import { sharePageData, sharedData } from '@cslug/vue'
+
+sharePageData('support', () => ({ chatOpen: currentApp().config('support.chat') === true }))
+const support = sharedData<{ chatOpen: boolean }>('support') // in a component
+```
+
 ## Shared state between islands
 
 ```ts

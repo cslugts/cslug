@@ -198,5 +198,5 @@ import { test, expect, describe, beforeEach } from 'bun:test'
 ```
 
 `@cslug/testing` is a dev dependency of every preset. Fakes come from their packages and are named in
-`testApp({ fakes })`: `events`, `queue`, `mail`, `notify`, `storage`, `ai`, `workflows`, `oauth` (guide 28), `billing` (guide 29), `realtime` (guide 30). Generator:
+`testApp({ fakes })`: `events`, `queue`, `mail`, `notify`, `storage`, `ai`, `workflows`, `oauth` (guide 28), `billing` (guide 29), `realtime` (guide 30), `flags` (guide 31). Generator:
 `cslug make:test Claims` → `tests/claims.test.ts`.

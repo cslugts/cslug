@@ -38,3 +38,4 @@ Every snippet is meant to compile against the final framework; if one can't, the
 | 28 | [Social login](./28-social-login.md) | Sign in with GitHub, Google, Apple, Microsoft and more: OAuth 2 and OpenID Connect |
 | 29 | [Billing](./29-billing.md) | Subscriptions and payments with Stripe: Checkout, the customer portal, webhooks |
 | 30 | [Realtime](./30-realtime.md) | Streamed chat replies, channels over server-sent events or WebSockets, pushes from jobs |
+| 31 | [Feature flags](./31-feature-flags.md) | Gradual rollouts, A/B variants, per-user values, kill switches |

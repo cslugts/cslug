@@ -5,7 +5,7 @@ import { Translator } from '@cslug/core'
 import { redirect } from '@cslug/http'
 import { session } from '@cslug/http/middleware'
 import { v } from '@cslug/validation'
-import { renderPage, renderStandalone, serialize, view } from '../src'
+import { renderPage, renderStandalone, serialize, sharePageData, view } from '../src'
 import { liveScript } from '../src/live-client'
 import { FIXTURE, load, vueApp } from './support'
 
@@ -78,6 +78,32 @@ describe('server rendering (guide 08)', () => {
     const without = (await renderPage(await load('views/itinerary'), { days: [] })).html
     expect(without).toContain('/build/client-cd34.css') // CSS always
     expect(without).not.toContain('<script') // no islands → no JS
+  })
+
+  test('sharePageData: server components read it; islands get it in cslug-data; pages without islands carry no data', async () => {
+    const h = await vueApp()
+    app = h.app
+    const stop = sharePageData('account', async (ctx) => ({ plan: 'pro', request: ctx !== undefined }))
+    try {
+      expect((await renderPage(await load('views/shared'))).html).toContain('<p class="shared">pro (account)</p>')
+      mkdirSync(`${FIXTURE}/public/build`, { recursive: true })
+      writeFileSync(
+        `${FIXTURE}/public/build/manifest.json`,
+        JSON.stringify({
+          entries: { client: { js: '/build/c.js' } },
+          islands: { 'components/day-card': '/build/d.js' },
+        }),
+      )
+      const withIslands = (await renderPage(await load('views/itinerary'), { days })).html
+      const data = JSON.parse(
+        /<script type="application\/json" id="cslug-data">(.*?)<\/script>/.exec(withIslands)?.[1] ?? '{}',
+      )
+      expect(data.shared).toEqual({ account: { plan: 'pro', request: false } })
+      expect((await renderPage(await load('views/itinerary'), { days: [] })).html).not.toContain('cslug-data')
+    } finally {
+      stop()
+    }
+    expect((await renderPage(await load('views/shared'))).html).toContain('<p class="shared"> ()</p>')
   })
 
   test('with a CSP nonce (ctx.nonce, from csp() in @cslug/security), <Assets> puts it on its scripts and styles', async () => {

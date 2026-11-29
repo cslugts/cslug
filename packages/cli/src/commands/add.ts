@@ -90,6 +90,13 @@ export const ADDITIONS: Record<string, Addition> = {
     files: { 'routes/channels.ts': 'channels.stub' },
     next: 'define channels in routes/channels.ts; every preset lists RedisProvider, so jobs on the worker reach the browsers; in islands, useChat() and useChannel() come from @cslug/realtime/vue (guide 30)',
   },
+  flags: {
+    packages: ['@cslug/flags'],
+    providers: { from: '@cslug/flags', names: ['FlagsProvider'] },
+    config: 'flags',
+    files: { 'app/flags.ts': 'flags.stub' },
+    next: 'cslug migrate (creates cslug_flags); define flags in app/flags.ts; in views and islands, useFlag() comes from @cslug/flags/vue for the flags listed in config/flags.ts share (guide 31)',
+  },
   ai: {
     packages: ['@cslug/ai'],
     providers: { from: '@cslug/ai', names: ['AiProvider'] },

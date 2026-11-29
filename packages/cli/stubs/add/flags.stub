@@ -1,0 +1,7 @@
+import { defineFlag, percentage } from '@cslug/flags'
+
+/**
+ * The app's feature flags (guide 31). A resolver's answer is stored per user, so they keep it; `percentage()` and
+ * `variant()` are sticky. Check one with `await ctx.resolve(Flags).active(NewCheckout)` or the flag() middleware.
+ */
+export const NewCheckout = defineFlag('new-checkout', (user) => percentage(user, 10))

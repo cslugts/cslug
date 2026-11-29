@@ -89,7 +89,7 @@ cslug add queue,mail        # bun add @cslug/queue @cslug/mail (at the CLI's ver
 ```
 
 Names: `queue`, `mail`, `storage`, `notification`, `webhook`, `search`, `telemetry`, `security`, `workflow`,
-`inspector`, `oauth`, `billing`, `realtime`, `ai`, `tailwind`. Running it twice changes nothing. A file it cannot edit is reported with what to add by hand; `--no-install`
+`inspector`, `oauth`, `billing`, `realtime`, `flags`, `ai`, `tailwind`. Running it twice changes nothing. A file it cannot edit is reported with what to add by hand; `--no-install`
 only edits files.
 
 ## Writing a command

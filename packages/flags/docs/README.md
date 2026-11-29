@@ -63,3 +63,13 @@ for the signed-in user (or equals `value`); otherwise a 404, a 403 with `status:
 
 `fakes: ['flags']` → `FlagsFake`: values in memory (nothing written to the database). `set(flag, value)` for
 everyone, `set(flag, value, scope)` for one scope; `reset()`. Other flags resolve with their resolvers.
+
+## Views and islands
+
+`share` in `config/flags.ts` lists the flags resolved for the signed-in user on every page (through
+`sharePageData('flags', …)` of `@cslug/vue`, registered at boot, removed at shutdown). Only those reach views and
+the browser. `@cslug/flags/vue` (no server code: islands can import it):
+- `useFlag(flag | name)` → the value, or `undefined` when not shared; in an island, `useFlag<typeof Flag>('name')`
+  with `import type`, so the flag definitions (and `node:crypto`) stay on the server;
+- `useFlagActive(flag)` → boolean;
+- `<Flag :flag value?>` → the default slot when on (or equal to `value`), else `#else`.
