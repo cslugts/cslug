@@ -85,7 +85,18 @@ export {
   selectTab,
   togglePopover,
 } from './dom'
-export { type FieldContext, type FormContext, type FormLike, useControl } from './field'
+export {
+  FIELD,
+  type FieldContext,
+  FORM,
+  type FormContext,
+  type FormLike,
+  getPath,
+  provideForm,
+  serverInput,
+  setPath,
+  useControl,
+} from './field'
 export { Cluster, Container, columns, Grid, Split, Stack, space } from './layout'
 export {
   applyStoredTheme,

@@ -4,6 +4,12 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+### Fixes
+- **vue-components:** components copied with `cslug ui:add` (`button`, `field`, `form`, `radio-group`) imported
+  `FORM`, `FIELD` and `provideForm`, which the package did not export, so a copied button broke the app. They are
+  exported now (with `getPath`, `setPath`, `serverInput`), and a test checks every copy's imports against the
+  package's exports.
+
 ## 0.24.0 (2026-11-29)
 
 UI components: the new `@cslug/vue-components` (D21, guide 32) — themes, base components, overlays, forms with live
