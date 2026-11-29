@@ -97,8 +97,8 @@ export class Billing {
     if (existing) return existing
     const id = billableId(billable)
     const fields = this.config.billable ?? {}
-    const email = billable[fields.email ?? 'email']
-    const name = billable[fields.name ?? 'name']
+    const email = (billable as Record<string, unknown>)[fields.email ?? 'email']
+    const name = (billable as Record<string, unknown>)[fields.name ?? 'name']
     // the same key for concurrent first checkouts: Stripe answers both with one customer
     const created = await this.stripe.post(
       '/v1/customers',

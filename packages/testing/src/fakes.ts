@@ -3,6 +3,8 @@ import { type AnyEventClass, type Application, EventBus, type EventClass, Logger
 import type {
   AiFake,
   AiModule,
+  BillingFake,
+  BillingModule,
   MailFake,
   MailModule,
   NotificationFake,
@@ -45,6 +47,7 @@ const lazy: Record<string, () => Promise<FakeInstaller>> = {
   ai: async () => (await importOptional<AiModule>('@cslug/ai')).installAiFake,
   workflows: async () => (await importOptional<WorkflowModule>('@cslug/workflow')).installWorkflowFake,
   oauth: async () => (await importOptional<OAuthModule>('@cslug/oauth')).installOAuthFake,
+  billing: async () => (await importOptional<BillingModule>('@cslug/billing')).installBillingFake,
 }
 
 /** The installer for `name`: registered, or loaded from its package. Undefined if neither. */
@@ -112,5 +115,6 @@ declare module './fakes' {
     ai: AiFake
     workflows: WorkflowFake
     oauth: OAuthFake
+    billing: BillingFake
   }
 }

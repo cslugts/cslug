@@ -43,7 +43,8 @@
     "@cslug/ai": "workspace:*",
     "@cslug/cli": "workspace:*",
     "@cslug/workflow": "workspace:*",
-    "@cslug/oauth": "workspace:*"
+    "@cslug/oauth": "workspace:*",
+    "@cslug/billing": "workspace:*"
   },
   "peerDependenciesMeta": {
     "@cslug/validation": {
@@ -89,6 +90,9 @@
       "optional": true
     },
     "@cslug/oauth": {
+      "optional": true
+    },
+    "@cslug/billing": {
       "optional": true
     }
   }

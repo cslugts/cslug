@@ -12,12 +12,14 @@ export type BillingConfig = {
   }
   /** Where Stripe posts its events (default `/billing/webhook`); false: no route. */
   webhookPath?: string | false
+  /** Where `subscribed()` sends someone without a subscription (default `/billing`). */
+  redirect?: string
   /** Which fields of a billable hold its email and name (default `email`, `name`). */
   billable?: { email?: string; name?: string }
 }
 
-/** Anything that pays: a user, a team. Only `id` is required. */
-export type Billable = { id: unknown; [key: string]: unknown }
+/** Anything that pays: a user, a team. Only `id` is required; `email` and `name` are read when present. */
+export type Billable = { id: unknown }
 
 /** An invoice, read from Stripe. */
 export type Invoice = {

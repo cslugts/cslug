@@ -34,10 +34,16 @@
     "@cslug/core": "workspace:*",
     "@cslug/http": "workspace:*",
     "@cslug/database": "workspace:*",
-    "@cslug/webhook": "workspace:*"
+    "@cslug/webhook": "workspace:*",
+    "@cslug/auth": "workspace:*"
   },
   "devDependencies": {
     "@cslug/testing": "workspace:*",
     "@cslug/validation": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@cslug/auth": {
+      "optional": true
+    }
   }
 }

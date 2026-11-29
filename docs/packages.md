@@ -26,7 +26,7 @@ installs `@cslug/ai`.
 | `@cslug/workflow` | Durable execution (journaled steps, durable sleeps, waits for events and signals), workflows, sagas with compensations, `workflow:*` commands, `WorkflowFake` | core, database, queue · optional: security (audit) | PostgreSQL, Redis Streams |
 | `@cslug/inspector` | Development-only dashboard: records requests, exceptions, queries, logs, events, jobs, schedules, mail, notifications, cache, outgoing HTTP, views and AI runs (from core's `Instrumentation`), redacted, in a SQLite file shared by `cslug dev`'s processes | core, http · optional: vue (views) | `bun:sqlite` |
 | `@cslug/oauth` | Social login: `OAuth`, `oauth.driver(name).redirect(ctx)` / `.user(ctx)`, nine built-in providers (GitHub, Google, Apple, Microsoft, GitLab, Discord, Facebook, LinkedIn, X), `defineProvider()` for others, PKCE, OpenID Connect ID tokens verified, the `oauth` test fake; `SocialLogin` and `SocialAccounts` (linked accounts, login through auth) | core, http · optional: database, auth | `fetch`, Web Crypto |
-| `@cslug/billing` | Stripe billing: `Billing` (`checkout()`, `portal()` on Stripe's hosted pages, `subscription()`, `subscribed()`, `invoices()`, `sync()`), the Stripe webhook route (signature, exactly once), subscription and payment events, `billing:sync` | core, http, database, webhook | `fetch`, `node:crypto` |
+| `@cslug/billing` | Stripe billing: `Billing` (`checkout()`, `portal()` on Stripe's hosted pages, `subscription()`, `subscribed()`, `invoices()`, `sync()`), the Stripe webhook route (signature, exactly once), subscription and payment events, `billing:sync`, the `subscribed()` middleware, the `billing` test fake | core, http, database, webhook · optional: auth | `fetch`, `node:crypto` |
 | `@cslug/search` | Full-text search over tables (`searchable()`: weighted, per-row language, accent-insensitive; `search()`: ranked, highlights, typos), `searchIndex()` for other documents, `search:reindex`, semantic and hybrid search (pgvector) through an `Embedder` contract | core, database · optional (planned): queue | PostgreSQL full text, `unaccent`, `pg_trgm`, `pgvector` (opt in) |
 | `@cslug/cli` | The `cslug` binary, `Command`, generators, `repl`, `describe`, `mcp:dev`, `dev`, `start` supervisor | core · optional: database (`mcp:dev` query) | `Bun.spawn` |
 | `@cslug/testing` | `testApp()`, HTTP/HTML assertions, DB isolation, fakes, time travel | peers: every package it fakes | `bun test` |
@@ -54,7 +54,7 @@ No package has a runtime dependency outside `@cslug/*`. The only third-party pac
   @cslug/search ─► database, ··► queue (planned)        @cslug/telemetry ··► http        @cslug/security ─► http ··► database, auth, oauth
   @cslug/workflow ─► database, queue ··► security        @cslug/ai ··► database, search (planned)
   @cslug/inspector ─► http ··► vue        @cslug/oauth ─► http ··► database, auth
-  @cslug/billing ─► http, database, webhook
+  @cslug/billing ─► http, database, webhook ··► auth
   ─► required     ··► optional peer
 ```
 
@@ -99,7 +99,7 @@ version, so nothing can drift.
 | `--api` (JSON API) | validation, core, http, database, redis, cli · dev: testing |
 | `--web` (default: pages + islands) | api + vue, auth · peer: `vue` |
 | `--full` | web + queue, mail, storage |
-| add later | `cslug add queue`, `mail`, `storage`, `notification`, `webhook`, `search`, `telemetry`, `security`, `workflow`, `inspector`, `oauth`, `ai`, `tailwind` (several: `cslug add queue,mail`): installs the package, adds its provider and config |
+| add later | `cslug add queue`, `mail`, `storage`, `notification`, `webhook`, `search`, `telemetry`, `security`, `workflow`, `inspector`, `oauth`, `billing`, `ai`, `tailwind` (several: `cslug add queue,mail`): installs the package, adds its provider and config |
 
 The pilot app uses `--full` + notification + webhook. AI is added after the MVP.
 

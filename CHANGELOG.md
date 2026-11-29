@@ -13,6 +13,9 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
   `onTrial()`, `onGracePeriod()`, `pastDue()`, `ended()`, `hasPrice()`; `subscribed(user)`; `invoices(user)` as
   `Money`; events `SubscriptionCreated`, `SubscriptionUpdated`, `SubscriptionCanceled`, `PaymentSucceeded`,
   `InvoicePaid`, `PaymentFailed`; `cslug billing:sync`. Written on `fetch`, no Stripe SDK.
+- **billing:** `subscribed(name?, { price?, redirect? })` middleware (a redirect, or 402 for JSON);
+  `fakes: ['billing']` (`subscribe()`, checkout subscribes at once, `assertCheckout()`, `assertPortal()`,
+  `setInvoices()`); `stripeHeaders(event)` to post signed events in tests; `cslug add billing`; guide 29.
 
 ## 0.16.0 (2026-11-29)
 

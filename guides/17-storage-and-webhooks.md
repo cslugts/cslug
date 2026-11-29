@@ -116,7 +116,8 @@ async uploaded({ params, request }: HttpContext) {
 
 ## Webhooks
 
-The escrow partner, WhatsApp and SMS providers call us. cslug gives three building blocks.
+The escrow partner, WhatsApp and SMS providers call us. cslug gives three building blocks. (Stripe's billing events
+need none of this: `@cslug/billing` has its own route, on the same inbox, guide 29.)
 
 ### 1. Signature verification
 
