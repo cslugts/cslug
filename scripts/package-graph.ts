@@ -109,6 +109,10 @@ export const graph: Record<string, PackageSpec> = {
     requires: ['core', 'http'],
     optional: ['database', 'auth'],
   },
+  billing: {
+    description: 'Subscriptions and payments with Stripe: Checkout, the customer portal, webhooks kept in sync.',
+    requires: ['core', 'http', 'database', 'webhook'],
+  },
   ai: {
     description: 'Agents, tools, structured output, conversations and MCP.',
     requires: ['core', 'validation'],

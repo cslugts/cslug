@@ -293,8 +293,9 @@ policies and gates. No JWT, no OAuth server.
 ## D12. Not in v1
 
 ORM relations with lazy loading · databases other than Postgres · GraphQL · websockets · admin panel generator ·
-plugin marketplace · payment-provider SDKs (the escrow partner is app code behind an abstract `PaymentGateway`) ·
-SPA mode. (Vue state-preserving HMR was here until 2026-11-28: see D5.)
+plugin marketplace · payment-provider SDKs (the escrow partner is app code behind an abstract `PaymentGateway`;
+Stripe billing is in since 2026-11-29, without an SDK: see D15) · SPA mode. (Vue state-preserving HMR was here until
+2026-11-28: see D5.)
 
 ---
 
@@ -329,6 +330,24 @@ signs people in with other providers, it does not issue tokens to third parties.
 - ✅ **`emailVerified` on every user**, true only when the provider says so: accounts are linked by email only
   when it is verified.
 - ❌ Not OAuth 1.0a, not SAML, no token refresh scheduling.
+
+---
+
+## D15. Billing: Stripe, hosted pages, no SDK ✅
+
+Decided 2026-11-29. Apps sell subscriptions; Cashier is what Laravel apps reach for. This narrows D12's "no
+payment-provider SDKs": billing is in, but D12's reason (no third-party runtime dependency) holds.
+
+- ✅ **`@cslug/billing`**, Stripe only at first, on `fetch`: form encoding, a pinned `Stripe-Version`, idempotency
+  keys. No `stripe` package.
+- ✅ **Hosted pages**: Stripe Checkout and the Billing Portal take payments and changes. The app never handles card
+  data (smallest PCI scope) and has no plan-swap or proration code of its own.
+- ✅ **Webhooks are the source of truth**, received exactly once through `@cslug/webhook`'s inbox. A subscription
+  event makes the package read the subscription from Stripe again, because events can arrive out of order.
+- ✅ Subscriptions are rows (`cslug_billing_*`), so `subscribed()` is a local query.
+- ❌ Not (yet): Paddle, Lemon Squeezy or Mollie drivers; server-side plan swaps, quantity changes or refunds
+  (`billing.stripe` is there for calls of your own); invoices stored locally; the escrow `PaymentGateway`, which
+  stays app code.
 
 ---
 

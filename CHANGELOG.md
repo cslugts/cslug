@@ -4,6 +4,16 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 
 ## Unreleased
 
+### Features
+- **billing:** new package `@cslug/billing`, subscriptions and payments with Stripe (decision D15). Stripe Checkout
+  and the customer portal are the payment pages (`billing.checkout(user, { prices, trialDays })`,
+  `billing.portal(user, { returnUrl })`); subscriptions are kept in `cslug_billing_*` tables from Stripe's webhooks
+  (a route at `/billing/webhook`, signatures with rotation, exactly once through the webhook inbox, each
+  subscription read again from Stripe so late events cannot win). `subscription(user)` with `active()`,
+  `onTrial()`, `onGracePeriod()`, `pastDue()`, `ended()`, `hasPrice()`; `subscribed(user)`; `invoices(user)` as
+  `Money`; events `SubscriptionCreated`, `SubscriptionUpdated`, `SubscriptionCanceled`, `PaymentSucceeded`,
+  `InvoicePaid`, `PaymentFailed`; `cslug billing:sync`. Written on `fetch`, no Stripe SDK.
+
 ## 0.16.0 (2026-11-29)
 
 `@cslug/oauth`: social login with GitHub, Google, Apple, Microsoft and five more providers, linked accounts and
