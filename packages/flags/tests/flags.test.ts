@@ -54,7 +54,8 @@ test('scope keys; percentage() and variant() are sticky per scope and spread as 
   const on = users.filter((u) => percentage(u, 10, 'salt')).length
   expect(on).toBeGreaterThan(850)
   expect(on).toBeLessThan(1150)
-  expect(users.every((u) => percentage(u, 10, 'salt') === percentage(u, 10, 'salt'))).toBe(true)
+  const once = users.map((u) => percentage(u, 10, 'salt'))
+  expect(users.map((u) => percentage(u, 10, 'salt'))).toEqual(once) // the same answer every time
   // raising the percentage keeps those already in
   expect(users.filter((u) => percentage(u, 10, 'salt')).every((u) => percentage(u, 20, 'salt'))).toBe(true)
   // another salt picks other users

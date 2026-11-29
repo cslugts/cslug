@@ -18,7 +18,8 @@ export type Flag<T extends FlagValue = FlagValue, S = never> = {
 }
 
 /** A flag, by its handle or its name. */
-export type FlagRef<T extends FlagValue = FlagValue> = Flag<T, never> | Flag<T, any> | string
+// a resolver's scope parameter is contravariant: Flag<T, User> is a Flag<T, never>
+export type FlagRef<T extends FlagValue = FlagValue> = Flag<T, never> | string
 
 /** A flag's value type as code uses it: numbers and booleans widened (a limit can be set to any number), string
  * unions kept (variants). */
@@ -32,6 +33,7 @@ export const registry = new Map<string, Flag<FlagValue, never>>()
  * the scope (the signed-in user by default, `null` for a guest) and its answer is stored, so the scope keeps it.
  * `{ scope: 'global' }`: one value for everyone (a kill switch).
  */
+// biome-ignore lint/suspicious/noExplicitAny: a resolver types its own scope (`(user: User | null) => …`)
 export function defineFlag<T extends FlagValue, S = any>(
   name: string,
   resolve: FlagResolver<T, S>,

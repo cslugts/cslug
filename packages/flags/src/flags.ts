@@ -4,7 +4,7 @@ import { FlagResolved, FlagsPurged, FlagUpdated } from './events'
 import { type FlagStore, storeKey } from './store'
 
 /** The value type of a flag handle (`boolean`, `'blue' | 'green'`…); `FlagValue` for a name. */
-export type ValueOf<R> = R extends Flag<infer T, any> ? T : FlagValue
+export type ValueOf<R> = R extends Flag<infer T, never> ? T : FlagValue
 
 /** The signed-in user of the current request (@cslug/auth's `ctx.auth`, read without depending on it). */
 function currentUser(): FlagScope {
