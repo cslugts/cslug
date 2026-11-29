@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { arg, Command, flag } from '@cslug/core'
 
@@ -113,6 +113,46 @@ export class MakeAdminResourceCommand extends Command {
     mkdirSync(dirname(target), { recursive: true })
     writeFileSync(target, resourceSource(name, table))
     this.success(`created ${relative(root, target)}`)
+    return 0
+  }
+}
+
+const VIEWS = join(import.meta.dir, 'views')
+const PACKAGE = '@cslug/admin'
+
+/** A view as `admin:publish` copies it: its imports point at the package. */
+export function publishedView(file: string): string {
+  return readFileSync(join(VIEWS, file), 'utf8')
+    .replace(/from '\.\.\/components\/([\w-]+\.vue)'/g, `from '${PACKAGE}/components/$1'`)
+    .replace(/from '\.\.\/(display|field|actions|filters|metrics)'/g, `from '${PACKAGE}'`)
+}
+
+/**
+ * `cslug admin:publish`: copies the panel's pages (list, record, form, search, dashboard) to resources/views/admin/,
+ * where they are yours; the panel uses a copy when there is one. Its parts (layout, form, metric cards) stay in the
+ * package. Existing copies are kept unless --force.
+ */
+export class AdminPublishCommand extends Command {
+  static signature = 'admin:publish'
+  static description = "Copy the admin panel's pages to resources/views/admin/ to change them"
+  static boot = false
+  static args = { force: flag.boolean().describe('Overwrite copies you already have') }
+
+  handle({ force }: Command.Args<typeof AdminPublishCommand>) {
+    const dir = join(this.app.rootDir, 'resources/views/admin')
+    mkdirSync(dir, { recursive: true })
+    for (const file of readdirSync(VIEWS)
+      .filter((f) => f.endsWith('.vue'))
+      .sort()) {
+      const target = join(dir, file)
+      const rel = relative(this.app.rootDir, target)
+      if (existsSync(target) && !force) {
+        this.warn(`${rel} exists (--force to replace it)`)
+        continue
+      }
+      writeFileSync(target, publishedView(file))
+      this.success(`created ${rel}`)
+    }
     return 0
   }
 }

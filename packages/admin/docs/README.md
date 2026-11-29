@@ -61,3 +61,16 @@ columns.
 resource's search columns, 20 rows), showing the current value's label; its value must exist (`refineAsync`).
 `hasMany` lists the first ten related records on the record page with the total; "All n" links to the related list
 with `?<foreignKey>=<id>` when that resource has `filter.belongsTo(foreignKey)`.
+
+## Dashboards and metrics
+
+A metric is a label and a `compute(ctx, repo, db)` returning plain data (`MetricResult`: `value`, `trend`,
+`partition`, `table`), so a dashboard is one `Promise.all` and a server-rendered view (`MetricCard`: `StatCard`,
+`LineChart`/`BarChart`, `DonutChart`, a table). The queries are aggregates with `sql` (tables and columns quoted,
+values bound); a `trend` fills empty buckets with 0. `value` with `compare` returns the change in percent from the
+previous period of the same length, or null when that period is 0.
+
+## Published pages
+
+`page(ctx, name)` imports `resources/views/admin/<name>.vue` when the app has one (`admin:publish` writes them with
+their `../components`, `../display`… imports rewritten to `@cslug/admin`), else the package's view.

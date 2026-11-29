@@ -5,6 +5,12 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
 ## Unreleased
 
 ### Features
+- **admin:** dashboards and metrics: `dashboard(title, [...])` (in the sidebar, the first at the panel's root),
+  `metric.value` (count, sum, avg; a period compared with the one before), `metric.trend` (line or bar per day, week
+  or month), `metric.partition` (donut), `metric.table`, `metric.custom`; a resource's `metrics` above its list.
+  `cslug admin:publish` copies the pages to `resources/views/admin/`, which the panel then uses.
+  `cslug make:crud <Name> --admin` also writes an admin resource.
+- **admin:** the list's slot rows are typed (an app's `vue-tsc` checked them as `unknown`).
 - **admin:** new package `@cslug/admin` (D21, guide 33), first part. `defineResource(Repository, { fields, policy,
   title, search, … })` with `field.*` (id, text, textarea, email, url, number, money, boolean, select, date,
   datetime, json, computed; labels, places, rules, `nullable`, `default`, `unique`, `readonly`, `format`), and
