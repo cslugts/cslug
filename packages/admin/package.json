@@ -1,6 +1,6 @@
 {
   "name": "@cslug/admin",
-  "version": "0.24.2",
+  "version": "0.25.0",
   "description": "Admin panels from your repositories: lists, detail pages, forms with live validation, policies.",
   "license": "MIT",
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "@cslug/telemetry",
-  "version": "0.24.2",
+  "version": "0.25.0",
   "description": "Traces, metrics and logs to any OpenTelemetry collector (OTLP/HTTP), and /metrics for Prometheus.",
   "license": "MIT",
   "type": "module",
