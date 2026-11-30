@@ -2,7 +2,9 @@
 
 All `@cslug/*` packages share one version (lockstep). Entries are grouped by package.
 
-## Unreleased
+## 0.25.0 (2026-11-30)
+
+New package `@cslug/admin`: an admin panel for your repositories, with filters, actions, relations and dashboards.
 
 ### Features
 - **admin:** dashboards and metrics: `dashboard(title, [...])` (in the sidebar, the first at the panel's root),
@@ -30,6 +32,11 @@ All `@cslug/*` packages share one version (lockstep). Entries are grouped by pac
   `DescriptionList` items take an `href`.
 - **vue-components:** `DataTable` takes a `#filters` slot (controls in its toolbar form) and `filterKeys` (cleared by
   "Reset"); its bulk form is empty and joined with `form="…"`, so a bulk action can open a dialog.
+
+### Fixes
+- **vue:** dev builds (`cslug dev`, `cslug build --dev`) version their asset URLs with a content hash
+  (`/build/resources/client.css?v=1k2j3h4g`), so a browser or CDN no longer serves a stale copy. Production builds
+  already hash their file names.
 
 ## 0.24.2 (2026-11-29)
 

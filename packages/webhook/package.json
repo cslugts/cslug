@@ -1,6 +1,6 @@
 {
   "name": "@cslug/webhook",
-  "version": "0.24.2",
+  "version": "0.25.0",
   "description": "Webhook signature verification and an exactly-once inbox.",
   "license": "MIT",
   "type": "module",
