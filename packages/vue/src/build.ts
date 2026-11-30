@@ -24,7 +24,7 @@ export type BuildOptions = {
   root: string
   /** Client entries by name (default `{ client: 'resources/client.ts' }`). */
   entries?: Record<string, string>
-  /** Development: readable output, no hashes, source maps, Vue warnings. */
+  /** Development: readable output, source maps, Vue warnings; stable file names, versioned by `?v=<hash>`. */
   dev?: boolean
   tailwind?: boolean
   /** Default `public/build`, served at `/build`. */
@@ -228,7 +228,10 @@ export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
     relative(outdir, file)
       .replace(/\\/g, '/')
       .replace(dev ? /\.(js|css)$/ : /-[a-z0-9]{8}\.(js|css)$/, '')
-  const url = (file: string) => publicPath + relative(outdir, file).replace(/\\/g, '/')
+  // dev names are stable (no hash): a `?v=` of the content keeps browsers and CDNs from serving a stale copy
+  const version = (file: string) =>
+    dev ? `?v=${(Bun.hash(readFileSync(file)) as bigint).toString(36).slice(0, 8)}` : ''
+  const url = (file: string) => publicPath + relative(outdir, file).replace(/\\/g, '/') + version(file)
   const byStem = new Map<string, { js?: string; css: string[] }>()
   for (const out of result.outputs) {
     if (out.kind !== 'entry-point' && !(out.kind === 'asset' && out.path.endsWith('.css'))) continue

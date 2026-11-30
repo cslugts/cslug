@@ -75,7 +75,10 @@ describe('the asset build (guide 08 § asset pipeline)', () => {
 
   test('dev: readable names, source maps', async () => {
     const { manifest } = await build({ dev: true })
-    expect(manifest.entries.client?.js).toBe('/build/resources/client.js')
+    expect(manifest.entries.client?.js).toMatch(/^\/build\/resources\/client\.js\?v=[a-z0-9]{1,8}$/)
+    expect(manifest.entries.client?.css).toEqual([
+      expect.stringMatching(/^\/build\/resources\/client\.css\?v=[a-z0-9]{1,8}$/),
+    ])
     expect(existsSync(join(OUT, 'resources/client.js.map'))).toBe(true)
   })
 
