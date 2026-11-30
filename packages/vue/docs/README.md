@@ -22,7 +22,9 @@ imports each island's chunk when its `hydrate` condition is met and mounts it. `
 with `@cslug/validation`'s formatter, the same one the server uses.
 
 **The build** (`cslug build`, or `@cslug/vue/build`) runs `Bun.build` with the client entries plus one entry
-per island component, writing hashed files and `manifest.json` to `public/build/`. Under `cslug dev`, the web
+per island component, writing hashed files and `manifest.json` to `public/build/`. A dev build (`cslug dev`, `cslug build --dev`) keeps
+readable names and versions its URLs instead (`/build/resources/client.css?v=1k2j3h4g`), so a browser or CDN never
+serves a stale copy. Under `cslug dev`, the web
 process builds at start, rebuilds on change and serves `/__cslug/live` (SSE) to an inline dev client
 (`live-client.ts`). The client closes that stream on `pagehide`: a page kept in the back/forward cache would otherwise hold
 one of the browser's six connections per host. A changed `.vue` file is recompiled in the server process (`reloadComponent()` patches the
