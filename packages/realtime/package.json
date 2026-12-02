@@ -1,6 +1,6 @@
 {
   "name": "@cslug/realtime",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "description": "Realtime channels over WebSockets and server-sent events: authorization, publishing from any process, resuming.",
   "license": "MIT",
   "type": "module",

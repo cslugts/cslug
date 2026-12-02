@@ -2,6 +2,20 @@
 
 All `@cslug/*` packages share one version (lockstep). Entries are grouped by package.
 
+## 0.26.0 (2026-12-02)
+
+A new app no longer needs PostgreSQL or Redis: `bun create cslug` makes pages only, and auth is `--auth`.
+
+### Breaking changes
+- **create-cslug:** `--web` (the default) no longer includes auth. Its `bootstrap/providers.ts` has
+  `DatabaseProvider` and `RedisProvider` commented out (cache, locks, rate limits and sessions in memory), and the
+  next steps skip `docker compose up` and `cslug migrate`. Use `--web --auth` for what `--web` used to give: users,
+  register / log in / two-factor, the dashboard and their tests. `--full` includes auth. Existing apps are unaffected.
+
+### Features
+- **create-cslug:** `--auth` (with `--web`): the new `auth` template layer. `layers(preset, { auth, tailwind })` is
+  exported; `packageJson(name, layers, version)` takes the layers instead of a preset and a Tailwind flag.
+
 ## 0.25.0 (2026-11-30)
 
 New package `@cslug/admin`: an admin panel for your repositories, with filters, actions, relations and dashboards.
