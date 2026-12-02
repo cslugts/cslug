@@ -1,6 +1,6 @@
 {
   "name": "@cslug/vue-components",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "description": "Themed Vue components for cslug: server first, native dialogs and menus, forms with live validation, layouts, tables, charts.",
   "license": "MIT",
   "type": "module",
