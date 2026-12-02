@@ -34,7 +34,7 @@ installs `@cslug/ai`.
 | `@cslug/admin` | Admin panels (D21): `defineResource`, `field.*`, `admin(r, prefix, …)` (list, detail, forms with live validation, delete, policies), the panel's views, `make:admin-resource`; planned in M17: `filter.*`, `action()`, `metric.*`, `dashboard()`, `admin:publish` | core, validation, http, database, auth, vue, vue-components · **peer: `vue`** · planned optional: search, security, storage, queue | the packages it builds on |
 | `@cslug/cli` | The `cslug` binary, `Command`, generators, `repl`, `describe`, `mcp:dev`, `dev`, `start` supervisor | core · optional: database (`mcp:dev` query) | `Bun.spawn` |
 | `@cslug/testing` | `testApp()`, HTTP/HTML assertions, DB isolation, fakes, time travel | peers: every package it fakes | `bun test` |
-| `create-cslug` | `bun create cslug` scaffolder: presets `--api`, `--web`, `--full`, `--tailwind` (literal template files) | — | — |
+| `create-cslug` | `bun create cslug` scaffolder: presets `--api`, `--web`, `--full`, `--auth`, `--tailwind` (literal template files) | — | — |
 
 No package has a runtime dependency outside `@cslug/*`. The only third-party packages are `vue` (a peer of
 `@cslug/vue`) and the optional asset compilers.
@@ -103,8 +103,9 @@ version, so nothing can drift.
 | Preset | Packages |
 |---|---|
 | `--api` (JSON API) | validation, core, http, database, redis, cli · dev: testing |
-| `--web` (default: pages + islands) | api + vue, auth · peer: `vue` |
-| `--full` | web + queue, mail, storage |
+| `--web` (default: pages + islands) | api + vue · peer: `vue` (`DatabaseProvider` and `RedisProvider` commented out) |
+| `--web --auth` | web + auth |
+| `--full` | web + auth, queue, mail, storage |
 | add later | `cslug add queue`, `mail`, `storage`, `notification`, `webhook`, `search`, `telemetry`, `security`, `workflow`, `inspector`, `oauth`, `billing`, `realtime`, `flags`, `ai`, `tailwind` (several: `cslug add queue,mail`): installs the package, adds its provider and config |
 
 The pilot app uses `--full` + notification + webhook. AI is added after the MVP.

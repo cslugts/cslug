@@ -8,8 +8,9 @@ missing or empty), runs `bun install` and `git init`, and prints the next steps.
 | Preset | Packages | Adds |
 |---|---|---|
 | `--api` | core, validation, http, database, redis, cli · dev: testing | `routes/api.ts` with `/api/v1/hello`, config, a feature test |
-| `--web` (default) | api + vue, auth · `vue`, `sass`, `vue-tsc` | Home page, register / log in / log out, a dashboard behind `auth()`, the `users` table and factory, layout and styles, auth tests |
-| `--full` | web + queue, mail, storage | Worker and scheduler in `cslug.config.ts`, `routes/schedule.ts`, mail config and a queued `WelcomeMail` on a Vue template, storage config, Mailpit in docker-compose |
+| `--web` (default) | api + vue · `vue`, `sass`, `vue-tsc` | Home page, layout and styles, error pages, a feature test. `DatabaseProvider` and `RedisProvider` are commented out in `bootstrap/providers.ts`: pages run without PostgreSQL or Redis (cache, locks, rate limits and sessions in memory), and the next steps skip `docker compose` and `cslug migrate` |
+| `--auth` (with `--web`) | + auth | Register / log in / log out with two-factor, a dashboard behind `auth()`, the `users` table, factory and seeder, auth tests; Database and Redis providers on |
+| `--full` | web + auth, queue, mail, storage | Worker and scheduler in `cslug.config.ts`, `routes/schedule.ts`, mail config and a queued `WelcomeMail` on a Vue template, storage config, Mailpit in docker-compose |
 | `--tailwind` | `tailwindcss`, `bun-plugin-tailwind` | `resources/styles/tailwind.css`, imported by `resources/client.ts`; `assets.tailwind: true` |
 
 Every `@cslug/*` package is pinned to the scaffolder's own version: all packages of a release share one version.
@@ -30,10 +31,11 @@ with its own version. `--no-update-check` (or `CSLUG_NO_UPDATE_CHECK=1`) skips t
 
 ## Templates
 
-`templates/<layer>/` holds literal files: `api`, then `web`, then `full` (a later layer replaces a file of the same
-path), then `tailwind`. `{{name}}`, `{{title}}`, `{{db}}`, `{{tailwind}}`, `{{styles}}` and `{{testKey}}` are
+`templates/<layer>/` holds literal files: `api`, then `web`, then `auth`, then `full` (a later layer replaces a file of
+the same path), then `tailwind`; `layers(preset, { auth, tailwind })` lists them (`--auth` or `--tailwind` with
+`--api` throws). `{{name}}`, `{{title}}`, `{{db}}`, `{{tailwind}}`, `{{styles}}` and `{{testKey}}` are
 filled in; a leading `_` in a file name becomes a dot (npm does not publish `.gitignore`), and a `.tpl` suffix is
 dropped (so template tests do not run in the cslug repository).
 
-In the repository, `bun run check:create` scaffolds each preset, links it to the local packages, then typechecks
-it, builds its assets and runs its tests.
+In the repository, `bun run check:create` scaffolds each preset (and `--web --auth`), links it to the local
+packages, then typechecks it, builds its assets and runs its tests. 

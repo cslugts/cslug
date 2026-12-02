@@ -5,8 +5,8 @@ and gates).
 
 ## Setup
 
-The `--web` and `--full` presets install `@cslug/auth` and write the `users` table, `config/auth.ts`, the login,
-registration and two-factor controllers and views, and their tests. An `--api` app adds it with
+`bun create cslug --web --auth` and `--full` install `@cslug/auth` and write the `users` table, `config/auth.ts`, the
+login, registration and two-factor controllers and views, and their tests. Another app adds it with
 `bun add @cslug/auth`, `AuthProvider` in `bootstrap/providers.ts` (after `DatabaseProvider`), a `config/auth.ts`
 naming the users repository, and `cslug migrate`, which creates `cslug_access_tokens` and `cslug_two_factor`.
 Generator: `cslug make:policy Booking`.
@@ -138,7 +138,7 @@ export class TwoFactorController {
 - The secret is stored encrypted with `APP_KEY` in `cslug_two_factor`; recovery codes as hashes.
 - `twoFactor.enabled(user)`, `regenerateRecoveryCodes(user)`, `remainingRecoveryCodes(user)`, `disable(user)`.
   Requiring it for staff is a gate: `gate.define('staff.secure', (u) => …)` with `twoFactor.enabled(u)`.
-- Apps made with `bun create cslug --web` (or `--full`) already have the code step: `SessionController` sends a
+- Apps made with `bun create cslug --web --auth` (or `--full`) already have the code step: `SessionController` sends a
   waiting login to `/two-factor`, and `TwoFactorChallengeController` signs it in. Add enrolment (a settings page
   calling `enable` and `confirm`) when your users need it.
 - cslug gives the `otpauth://` URI, not a QR image: render it in the browser with a QR component, or show the

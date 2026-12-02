@@ -1,9 +1,9 @@
 /**
  * Check `bun create cslug` end to end: scaffold each preset into a temporary folder, install this repository's
  * packages into its node_modules as npm would (and link the starter kit's vue, sass and compilers), then
- * typecheck it, build its assets (web, full) and run its own tests on a fresh database. A last web app gets the
- * other packages with `cslug add`, which must leave it compiling and passing, then every generator (`make:crud`
- * included, with its route), whose output must compile, build and pass its own tests too.
+ * typecheck it, build its assets (web, full) and run its own tests on a fresh database. A last web app, with
+ * `--auth`, gets the other packages with `cslug add`, which must leave it compiling and passing, then every generator
+ * (`make:crud` included, with its route), whose output must compile, build and pass its own tests too.
  */
 import { cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -313,16 +313,16 @@ const step = async (name: string, label: string, cmd: string[], cwd: string, env
 }
 
 try {
-  // the presets, then a web app given the other packages with `cslug add`
-  const cases: [label: string, preset: Preset, add?: string][] = [
-    ['api', 'api'],
-    ['web', 'web'],
-    ['full', 'full'],
-    ['web+add', 'web', 'queue,mail,storage,notification,webhook,ai,inspector,oauth,billing,realtime,flags,admin'],
+  // the presets, then a web app with auth given the other packages with `cslug add`
+  const cases: [label: string, preset: Preset, auth: boolean, add?: string][] = [
+    ['api', 'api', false],
+    ['web', 'web', false],
+    ['full', 'full', false],
+    ['web+add', 'web', true, 'queue,mail,storage,notification,webhook,ai,inspector,oauth,billing,realtime,flags,admin'],
   ]
-  for (const [label, preset, add] of cases) {
+  for (const [label, preset, auth, add] of cases) {
     const app = join(work, `${label.replace('+', '-')}-app`)
-    await scaffold({ dir: app, preset })
+    await scaffold({ dir: app, preset, auth })
     const cli = join(app, 'node_modules/@cslug/cli/src/bin.ts') // the app's own, as `bunx cslug` runs it
     const linkAll = async () => {
       const pkg = (await Bun.file(join(app, 'package.json')).json()) as Record<string, Record<string, string>>

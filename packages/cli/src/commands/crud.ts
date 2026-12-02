@@ -14,8 +14,8 @@ const stamp = (now: Date) => {
 
 /**
  * `cslug make:crud Claim`: a resource owned by the signed-in user, from table to test: the table and its migration,
- * a repository, a validator, a policy, a resource controller, four views and a feature test. Needs the `--web`
- * preset's packages (@cslug/vue, @cslug/auth) and its `users` table.
+ * a repository, a validator, a policy, a resource controller, four views and a feature test. Needs the packages of
+ * `--web --auth` (@cslug/vue, @cslug/auth) and its `users` table.
  */
 export class MakeCrudCommand extends Command {
   static signature = 'make:crud'
@@ -34,7 +34,9 @@ export class MakeCrudCommand extends Command {
     )
     if (admin && !existsSync(join(root, 'node_modules/@cslug/admin'))) missing.push('@cslug/admin')
     if (missing.length) {
-      this.error(`make:crud needs ${missing.join(', ')} (the --web preset): views, policies and the users table`)
+      this.error(
+        `make:crud needs ${missing.join(', ')} (bun create cslug --web --auth): views, policies and the users table`,
+      )
       return 1
     }
     const n = names(name.replace(/\//g, ''))
