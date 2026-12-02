@@ -2,13 +2,14 @@
 
 ## Requirements
 
-Bun ≥ 1.3.14, and PostgreSQL 17 and Redis 7. The generated `docker-compose.yml` runs both (and Mailpit, which catches
-outgoing mail, with `--full`); a local install works too.
+Bun ≥ 1.3.14. An app with a database (`--auth`, `--api`, `--full`) also needs PostgreSQL 17 and Redis 7: the
+generated `docker-compose.yml` runs both (and Mailpit, which catches outgoing mail, with `--full`); a local install
+works too. A plain `--web` app (pages only) runs without them.
 
 ## Create an app
 
 ```bash
-bun create cslug my-app             # the default preset: --web
+bun create cslug my-app --auth       # pages (--web, the default), plus users and log in
 cd my-app
 docker compose up -d                 # postgres, redis (and mailpit with --full)
 bunx cslug migrate                   # .env was written with a fresh APP_KEY
@@ -18,9 +19,10 @@ bunx cslug dev                       # the web process with live reload and HMR;
 | Preset | Installs | Gives you |
 |---|---|---|
 | `--api` | core, validation, http, database, redis, cli · dev: testing | `routes/api.ts` with `/api/v1/hello`, config, a feature test |
-| `--web` (default) | `--api` + vue, auth · `vue`, `sass`, `vue-tsc` | A home page, register / log in / log out (two-factor ready), a dashboard behind `auth()`, the `users` table, factory and seeder, a layout and styles, auth tests |
-| `--full` | `--web` + queue, mail, storage | A worker and the scheduler, `routes/schedule.ts`, mail config and a queued `WelcomeMail` with a Vue template, storage config, Mailpit |
-| `--tailwind` (with any) | `tailwindcss`, `bun-plugin-tailwind` | Tailwind 4 through the asset build |
+| `--web` (default) | `--api` + vue · `vue`, `sass`, `vue-tsc` | A home page, a layout and styles, error pages, a feature test. `DatabaseProvider` and `RedisProvider` are commented out in `bootstrap/providers.ts`: uncomment them when the app needs a database or Redis |
+| `--auth` (with `--web`) | + auth | Register / log in / log out (two-factor ready), a dashboard behind `auth()`, the `users` table, factory and seeder, auth tests; the database and Redis providers on |
+| `--full` | `--web --auth` + queue, mail, storage | A worker and the scheduler, `routes/schedule.ts`, mail config and a queued `WelcomeMail` with a Vue template, storage config, Mailpit |
+| `--tailwind` (with `--web` or `--full`) | `tailwindcss`, `bun-plugin-tailwind` | Tailwind 4 through the asset build |
 
 Every `@cslug/*` package is pinned to one version: the packages of a release are released together, and a new app
 always gets the latest one. Bun may run a `create-cslug` it cached long ago, so the scaffolder first asks npm for
@@ -32,6 +34,8 @@ The app's scripts: `bun run dev`, `start`, `build`, `typecheck`, `test` and `lin
 runs any command; `cslug list` shows them all.
 
 ## The project
+
+An app made with `--auth`:
 
 ```
 my-app/
@@ -56,7 +60,7 @@ my-app/
 │   ├── styles/app.scss
 │   └── client.ts           # the browser entry: mounts the islands
 ├── routes/                 # web.ts (pages), api.ts (JSON), schedule.ts (--full)
-├── tests/feature/          # auth.test.ts
+├── tests/feature/          # web.test.ts, auth.test.ts
 ├── public/                 # static files; public/build/ holds the built assets
 ├── cslug.config.ts         # assets, and the processes `cslug start` runs
 ├── .env, .env.test         # APP_KEY, DATABASE_URL, REDIS_URL, …

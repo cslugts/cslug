@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from 'bun:test'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { names, packageJson, scaffold, VERSION } from '../src'
+import { layers, names, packageJson, scaffold, VERSION } from '../src'
 
 const work = mkdtempSync(join(tmpdir(), 'create-cslug-test-'))
 afterAll(() => rmSync(work, { recursive: true, force: true }))
@@ -18,8 +18,15 @@ test('names: package, title and database names from the folder', () => {
   expect(() => names('/tmp/42-app')).toThrow('not a usable app name')
 })
 
-test('packageJson: exact @cslug versions per preset, scripts and import aliases', () => {
-  const api = packageJson('a', 'api', false, '1.2.3')
+test('layers: --auth adds auth to --web (--full has it), then tailwind; neither goes with --api', () => {
+  expect(layers('web')).toEqual(['api', 'web'])
+  expect(layers('web', { auth: true, tailwind: true })).toEqual(['api', 'web', 'auth', 'tailwind'])
+  expect(layers('full', { auth: true })).toEqual(['api', 'web', 'auth', 'full'])
+  expect(() => layers('api', { auth: true })).toThrow('--auth needs pages')
+})
+
+test('packageJson: exact @cslug versions per layer, scripts and import aliases', () => {
+  const api = packageJson('a', layers('api'), '1.2.3')
   expect(Object.keys(api.dependencies)).toEqual([
     '@cslug/core',
     '@cslug/validation',
@@ -32,7 +39,12 @@ test('packageJson: exact @cslug versions per preset, scripts and import aliases'
   expect(api.scripts.typecheck).toBe('tsc --noEmit')
   expect(api.imports).not.toHaveProperty('#views/*')
 
-  const full = packageJson('a', 'full', true, '1.2.3')
+  const web = packageJson('a', layers('web'), '1.2.3')
+  expect(web.dependencies).toHaveProperty('@cslug/vue')
+  expect(web.dependencies).not.toHaveProperty('@cslug/auth')
+  expect(packageJson('a', layers('web', { auth: true }), '1.2.3').dependencies).toHaveProperty('@cslug/auth')
+
+  const full = packageJson('a', layers('full', { tailwind: true }), '1.2.3')
   expect(full.dependencies).toMatchObject({ '@cslug/vue': '1.2.3', '@cslug/storage': '1.2.3', vue: '^3.5.0' })
   expect(full.devDependencies).toMatchObject({ '@cslug/testing': '1.2.3', tailwindcss: '^4.0.0' })
   expect(full.scripts.typecheck).toBe('cslug typecheck')
@@ -68,7 +80,30 @@ describe.each(['api', 'web', 'full'] as const)('scaffold --%s', (preset) => {
     expect(files.includes('resources/views/home.vue')).toBe(preset !== 'api')
     expect(files.includes('config/mail.ts')).toBe(preset === 'full')
     expect(files.includes('routes/schedule.ts')).toBe(preset === 'full')
+    expect(files.includes('config/auth.ts')).toBe(preset === 'full')
+    expect(files.includes('tests/feature/web.test.ts')).toBe(preset !== 'api')
   })
+})
+
+test('--web: Database and Redis providers commented out; --auth turns them on with AuthProvider', async () => {
+  const web = join(work, 'web-app')
+  const providers = await read(web, 'bootstrap/providers.ts')
+  expect(providers).toContain('  // DatabaseProvider,')
+  expect(providers).toContain('  // RedisProvider,')
+  expect(providers).not.toContain('AuthProvider')
+  expect(await read(web, 'routes/web.ts')).not.toContain('login')
+
+  const dir = join(work, 'auth-app')
+  const files = await scaffold({ dir, preset: 'web', auth: true })
+  expect(files).toContain('config/auth.ts')
+  expect(files).toContain('tests/feature/auth.test.ts')
+  expect(files).toContain('database/migrations/00000000_000001_create_users.sql')
+  const withAuth = await read(dir, 'bootstrap/providers.ts')
+  expect(withAuth).toMatch(/^ {2}DatabaseProvider,$/m)
+  expect(withAuth).toMatch(/^ {2}RedisProvider,/m)
+  expect(withAuth).toMatch(/^ {2}AuthProvider,$/m)
+  expect(await read(dir, 'routes/web.ts')).toContain("name('login')")
+  expect((await Bun.file(join(dir, 'package.json')).json()).dependencies).toHaveProperty('@cslug/auth')
 })
 
 test('--tailwind: the stylesheet, its import, the plugin flag and the packages', async () => {

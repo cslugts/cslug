@@ -74,7 +74,7 @@ $ cslug make:crud TripRequest
   3. bun test tests/feature/trip-requests.test.ts
 ```
 
-`make:crud` needs the `--web` preset's packages and its `users` table. With `--admin` (and `cslug add admin`) it
+`make:crud` needs the packages of `--web --auth` and its `users` table. With `--admin` (and `cslug add admin`) it
 also writes `app/admin/<name>-resource.ts`, the resource for the admin panel (guide 33). The result is a starting point that works
 and is tested: rename the columns, add yours to the table, then `cslug make:migration --from-tables`.
 

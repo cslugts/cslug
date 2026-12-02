@@ -8,9 +8,10 @@
 Create a [cslug](https://github.com/cslugts/cslug) app:
 
 ```bash
-bun create cslug my-app            # pages, Vue islands and auth (--web, the default)
+bun create cslug my-app            # pages and Vue islands, no database or Redis needed (--web, the default)
+bun create cslug my-app --auth     # web + users, register / log in / two-factor, a dashboard
 bun create cslug my-api --api      # a JSON API: no views, no Vue
-bun create cslug my-app --full     # web + queue, scheduler, mail and storage
+bun create cslug my-app --full     # web + auth, queue, scheduler, mail and storage
 bun create cslug my-app --tailwind # add Tailwind CSS (with --web or --full)
 ```
 

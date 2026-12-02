@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * `bun create cslug <dir> [--api | --web | --full] [--tailwind] [--no-install] [--no-git]`
+ * `bun create cslug <dir> [--api | --web | --full] [--auth] [--tailwind] [--no-install] [--no-git]`
  */
 import { parseArgs } from 'node:util'
 import { type Preset, scaffold, VERSION } from './scaffold'
@@ -8,9 +8,10 @@ import { newerRelease } from './update'
 
 const USAGE = `Usage: bun create cslug <dir> [options]
 
-  --web          pages, Vue islands and auth (default)
+  --web          pages and Vue islands, no database or Redis needed (default)
   --api          a JSON API: no views, no Vue
-  --full         web + queue, scheduler, mail and storage
+  --full         web + auth, queue, scheduler, mail and storage
+  --auth         add users, register / log in / two-factor and a dashboard (with --web)
   --tailwind     add Tailwind CSS (with --web or --full)
   --no-install   do not run bun install
   --no-git       do not run git init
@@ -25,6 +26,7 @@ const { values, positionals } = parseArgs({
     api: { type: 'boolean' },
     web: { type: 'boolean' },
     full: { type: 'boolean' },
+    auth: { type: 'boolean' },
     tailwind: { type: 'boolean' },
     install: { type: 'boolean', default: true },
     git: { type: 'boolean', default: true },
@@ -57,8 +59,9 @@ if (values['update-check']) {
 }
 
 try {
-  const files = await scaffold({ dir, preset, tailwind: values.tailwind })
-  console.log(`✔ ${dir}: ${files.length} files (${preset}${values.tailwind ? ' + tailwind' : ''})`)
+  const files = await scaffold({ dir, preset, auth: values.auth, tailwind: values.tailwind })
+  const extras = [values.auth && preset === 'web' && 'auth', values.tailwind && 'tailwind'].filter(Boolean)
+  console.log(`✔ ${dir}: ${files.length} files (${[preset, ...extras].join(' + ')})`)
 } catch (error) {
   console.error(`✗ ${(error as Error).message}`)
   process.exit(1)
@@ -69,9 +72,17 @@ const run = async (cmd: string[]) =>
 if (values.install && !(await run(['bun', 'install']))) console.error('✗ bun install failed: run it in the app')
 if (values.git) await run(['git', 'init', '--quiet'])
 
-console.log(`
-Next:
-  cd ${dir}
-  docker compose up -d
-  ${values.install ? '' : 'bun install\n  '}bunx cslug migrate
-  bunx cslug dev`)
+// a --web app without --auth runs without PostgreSQL and Redis (bootstrap/providers.ts has them commented out)
+const services = preset !== 'web' || values.auth
+console.log(
+  [
+    '\nNext:',
+    `  cd ${dir}`,
+    services && '  docker compose up -d',
+    !values.install && '  bun install',
+    services && '  bunx cslug migrate',
+    '  bunx cslug dev',
+  ]
+    .filter(Boolean)
+    .join('\n'),
+)

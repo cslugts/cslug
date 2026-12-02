@@ -2,7 +2,7 @@
 import { Assets, route, useRequest, useT } from '@cslug/vue'
 
 defineProps<{ title: string }>()
-const { locale, user, csrfToken, flash } = useRequest()
+const { locale, flash } = useRequest()
 const { t } = useT()
 </script>
 
@@ -18,17 +18,6 @@ const { t } = useT()
     <body>
       <header class="site-header">
         <a class="brand" :href="route('home')">{{ t('app.name') }}</a>
-        <nav v-if="user">
-          <a :href="route('dashboard')">{{ user.name }}</a>
-          <form :action="route('logout')" method="post">
-            <input type="hidden" name="_token" :value="csrfToken" />
-            <button class="link">{{ t('auth.logout') }}</button>
-          </form>
-        </nav>
-        <nav v-else>
-          <a :href="route('login')">{{ t('auth.login') }}</a>
-          <a :href="route('register')">{{ t('auth.register') }}</a>
-        </nav>
       </header>
 
       <p v-for="(message, type) in flash" :key="type" class="flash" :data-type="type">{{ message }}</p>
