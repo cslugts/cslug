@@ -48,6 +48,23 @@ describe('Logger', () => {
     expect(JSON.stringify(entries())).not.toContain('hunter2')
   })
 
+  test("children (and theirs) keep the parent's level, redaction and fields", () => {
+    const { log, entries } = capture({ level: 'warn', redact: ['MANGOPAY_API_KEY'] })
+    const child = log.child({ requestId: 'r1' }).child({ area: 'admin' })
+    child.info('dropped')
+    child.warn('kept', { password: 'hunter2', MANGOPAY_API_KEY: 'sk_live', note: 'ok' })
+    expect(entries()).toEqual([
+      expect.objectContaining({
+        msg: 'kept',
+        requestId: 'r1',
+        area: 'admin',
+        password: '[redacted]',
+        MANGOPAY_API_KEY: '[redacted]',
+        note: 'ok',
+      }),
+    ])
+  })
+
   test('bigint, Date, Money, errors (with code and cause) and cycles serialise safely', () => {
     const { log, entries } = capture()
     const cyclic: Record<string, unknown> = { name: 'loop' }

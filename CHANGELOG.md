@@ -2,6 +2,20 @@
 
 All `@cslug/*` packages share one version (lockstep). Entries are grouped by package.
 
+## Unreleased
+
+### Performance
+- **http:** a request costs about 60% less CPU inside the kernel (`scripts/bench-http.ts`: 22.5 → 8.9 µs for a JSON
+  route, 29 → 13 µs for a controller route with a parameter, on one core). Responses are no longer copied:
+  `ctx.response`'s headers, cookies and status are merged into the handler's `Response`, and a new one is built only
+  for HEAD, a changed status or immutable headers. `json()` skips its bigint replacer unless the data has a bigint.
+  Static routes are found with a lookup instead of the route regexes. The URL is parsed once; the client IP (and
+  `X-Forwarded-For`) is looked up only when `ctx.request.ip()` is read: `HttpKernel.handle()` accepts `ip` as a
+  function. The kernel reads its config once and skips the request span when tracing is off. `isClass()` (class
+  middleware and controllers) is remembered per function. `bodyLimit()` parses its size once and
+  `securityHeaders()` reads `app.env` once. Behaviour is unchanged.
+- **core:** `Logger.child()` reuses its parent's targets and redaction list instead of working them out again.
+
 ## 0.26.0 (2026-12-02)
 
 A new app no longer needs PostgreSQL or Redis: `bun create cslug` makes pages only, and auth is `--auth`.

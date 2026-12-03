@@ -12,6 +12,7 @@ import {
   Metrics,
   NotFoundError,
   runInContext,
+  type Span,
   type Token,
   Tracer,
   ValidationError,
@@ -27,7 +28,18 @@ import { endStreams } from './sse'
 import { serveStatic } from './static'
 import { dispatchSocket, type SocketData, UPGRADE, UPGRADED } from './websocket'
 
-type Compiled = { route: RouteDef; path: RegExp; domain?: RegExp; score: number[]; tier: number }
+type Compiled = {
+  route: RouteDef
+  path: RegExp
+  domain?: RegExp
+  score: number[]
+  tier: number
+  /** `route.wheres` as entries (empty for most routes). */
+  wheres: [string, RegExp][]
+}
+
+/** A path with no parameter or wildcard, plain ASCII: `match()` finds it with a Map lookup instead of the regexes. */
+const isStaticPath = (path: string) => !/[:*]/.test(path) && /^[\x20-\x7e]*$/.test(path)
 
 const toRegExp = (pattern: string, separator: '/' | '.') =>
   new RegExp(
@@ -67,6 +79,18 @@ const decode = (v: string) => {
   }
 }
 
+/** The span handed to the request when tracing is off (`Tracer.span()` does the same). */
+const NOOP_SPAN: Span = {
+  name: '',
+  updateName() {},
+  traceId: '',
+  spanId: '',
+  traceparent: '',
+  setAttributes() {},
+  recordError() {},
+  end() {},
+}
+
 const REQUEST_ID = /^[A-Za-z0-9._:-]{1,128}$/
 
 /** `X-Cslug-Validate: email,name` → the fields; `*` or empty → `'*'` (all). */
@@ -85,6 +109,10 @@ const liveFields = (header: string): string[] | '*' => {
  */
 export class HttpKernel {
   private compiled: Compiled[] = []
+  /** Routes with a domain, which come first in `compiled` (`match()` checks them before the index). */
+  private domainRoutes = 0
+  /** Static routes without a domain or constraints, by `METHOD path` (lowercase: matching is case-insensitive). */
+  private staticRoutes = new Map<string, RouteDef>()
   /** Middleware run for every request (before routing). */
   readonly global: Middleware[] = []
   private server?: ReturnType<typeof Bun.serve>
@@ -111,44 +139,82 @@ export class HttpKernel {
         score: scoreOf(route),
         // at the same specificity, an explicit route goes before a page file
         tier: route.meta.page ? 0 : 1,
+        wheres: Object.entries(route.wheres),
       }))
       .sort((a, b) => compareScores(a.score, b.score) || b.tier - a.tier)
+    this.domainRoutes = this.compiled.filter((c) => c.domain).length
+    this.staticRoutes = new Map()
+    for (const { route, domain, wheres } of this.compiled) {
+      const path = route.path === '/' ? '' : route.path
+      if (domain || wheres.length || !isStaticPath(path)) continue
+      const key = `${route.method} ${path.toLowerCase()}`
+      // the first in sorted order wins, as in the scan
+      if (!this.staticRoutes.has(key)) this.staticRoutes.set(key, route)
+    }
     return this
   }
 
   /** Find the route for a method, host and path; `allowed` lists methods that exist for the path (for 405). */
   match(method: string, host: string, path: string) {
-    const allowed = new Set<string>()
     const normalized = path.length > 1 ? path.replace(/\/+$/, '') : path
-    for (const c of this.compiled) {
+    const target = normalized === '/' ? '' : normalized
+    // routes with a domain come first; when none of them answers, a static route is a Map lookup
+    if (this.staticRoutes.size && !this.matchFrom(0, this.domainRoutes, method, host, target).route) {
+      const key = target.toLowerCase()
+      const route =
+        this.staticRoutes.get(`${method} ${key}`) ??
+        (method === 'HEAD' ? this.staticRoutes.get(`GET ${key}`) : undefined)
+      if (route) return { route, params: {} as Record<string, string>, allowed: new Set([route.method]) }
+    }
+    return this.matchFrom(0, this.compiled.length, method, host, target)
+  }
+
+  /** Scan `compiled[from..to)` for the first route answering this method, host and path (already normalized). */
+  private matchFrom(from: number, to: number, method: string, host: string, target: string) {
+    const allowed = new Set<string>()
+    for (let i = from; i < to; i++) {
+      const c = this.compiled[i] as Compiled
       const d = c.domain ? c.domain.exec(host) : null
       if (c.domain && !d) continue
-      const m = c.path.exec(normalized === '/' ? '' : normalized)
+      const m = c.path.exec(target)
       if (!m) continue
       const params: Record<string, string> = {}
-      for (const [k, v] of Object.entries({ ...d?.groups, ...m.groups })) if (v !== undefined) params[k] = decode(v)
-      if (Object.entries(c.route.wheres).some(([k, re]) => params[k] === undefined || !re.test(params[k]))) continue
+      for (const groups of [d?.groups, m.groups])
+        if (groups) for (const k in groups) if (groups[k] !== undefined) params[k] = decode(groups[k] as string)
+      if (c.wheres.length && c.wheres.some(([k, re]) => params[k] === undefined || !re.test(params[k]))) continue
       allowed.add(c.route.method)
       if (c.route.method === method || (method === 'HEAD' && c.route.method === 'GET'))
         return { route: c.route, params, allowed }
     }
-    return { route: undefined, params: {}, allowed }
+    return { route: undefined, params: {} as Record<string, string>, allowed }
   }
 
   /** Handle one request (no network needed). */
-  async handle(request: Request, info: { ip?: string; server?: Bun.Server<SocketData> } = {}): Promise<Response> {
+  /**
+   * `info.ip` is the socket address, or a function that returns it (`listen()` passes one, so the address is looked up
+   * only when something reads `ctx.request.ip()`).
+   */
+  async handle(
+    request: Request,
+    info: { ip?: string | (() => string | undefined); server?: Bun.Server<SocketData> } = {},
+  ): Promise<Response> {
     const started = performance.now()
     const given = request.headers.get('x-request-id')
     const requestId = given && REQUEST_ID.test(given) ? given : Bun.randomUUIDv7()
     const scope = this.app.createScope()
     const url = new URL(request.url)
     const host = (request.headers.get('host') ?? url.host).replace(/:\d+$/, '').toLowerCase()
-    const ip = this.clientIp(request, info.ip)
-    const req = new HttpRequest(request, scope, ip)
+    const socketIp = info.ip
+    const req = new HttpRequest(
+      request,
+      scope,
+      () => this.clientIp(request, typeof socketIp === 'function' ? socketIp() : socketIp),
+      url,
+    )
     const live = request.headers.get('x-cslug-validate')
     if (live !== null) req.liveValidation = { fields: liveFields(live) }
     const response = new ResponseBuilder()
-    const defaultLocale = this.app.config<string | undefined>('i18n.default') ?? 'en'
+    const { defaultLocale } = this.settings()
     // packages add fields to HttpContext (`auth`, `user` from @cslug/auth) and set them in their middleware
     const ctx = {
       request: req,
@@ -184,73 +250,74 @@ export class HttpKernel {
       http: ctx,
     }
     try {
+      // a server span per request, continuing the caller's trace (W3C `traceparent`); no span when tracing is off
+      const serve = async (span: Span): Promise<Response> => {
+        traceId = span.traceId || undefined
+        const run = async (): Promise<Response> => {
+          // HTML forms can only send GET/POST: `<input name="_method" value="PUT">` spoofs the others
+          let method = request.method
+          if (method === 'POST' && req.isForm) {
+            const spoofed = (await req.body())._method
+            if (typeof spoofed === 'string' && ['PUT', 'PATCH', 'DELETE'].includes(spoofed.toUpperCase()))
+              method = spoofed.toUpperCase()
+          }
+          const { route, params, allowed } = this.match(method, host, url.pathname)
+          if (!route) {
+            if (this.publicDir && (request.method === 'GET' || request.method === 'HEAD')) {
+              const file = serveStatic(this.publicDir, url.pathname, request)
+              if (file) {
+                servedFile = true
+                return file
+              }
+            }
+            if (allowed.size) {
+              const allow = [...allowed, ...(allowed.has('GET') ? ['HEAD'] : [])].join(', ')
+              return json(
+                { title: 'Method Not Allowed', status: 405, code: 'http.method_not_allowed', requestId },
+                { status: 405, headers: { allow } },
+              )
+            }
+            throw new NotFoundError('route')
+          }
+          routeName = route.name
+          routePath = route.path
+          // the same URL answers a submit and a live validation: caches must keep them apart
+          if (route.validates || isHandlerClass(route.action)) ctx.response.header('vary', 'X-Cslug-Validate')
+          if (tracer.enabled) span.updateName(`${method} ${route.path}`)
+          Object.assign(ctx.params, params)
+          Object.assign(ctx, { routeName: route.name })
+          return this.pipeline(ctx, route.middleware, () => this.callAction(ctx, route))
+        }
+        let res: Response
+        try {
+          res = await this.pipeline(ctx, this.global, run)
+        } catch (error) {
+          res = await this.errors.handle(error, ctx)
+          if (res.status >= 500) span.recordError(error)
+        }
+        if (UPGRADED.has(res)) {
+          status = 101
+          return res
+        }
+        res = this.finalize(res, ctx, request.method)
+        status = res.status
+        // only text bodies are cloned: a cloned stream (SSE) could not be cancelled by the client
+        if (instrumentation.active && !servedFile) observed = observable(res) ? res.clone() : res
+        if (tracer.enabled) span.setAttributes({ 'http.response.status_code': status, 'http.route': routePath })
+        return res
+      }
       return await runInContext(store, () =>
-        // a server span per request, continuing the caller's trace (W3C `traceparent`)
-        tracer.span(
-          request.method,
-          {
-            kind: 'server',
-            parent: request.headers.get('traceparent') ?? undefined,
-            attributes: tracer.enabled
-              ? { 'http.request.method': request.method, 'url.path': url.pathname, 'server.address': host }
-              : undefined,
-          },
-          async (span) => {
-            traceId = span.traceId || undefined
-            const run = async (): Promise<Response> => {
-              // HTML forms can only send GET/POST: `<input name="_method" value="PUT">` spoofs the others
-              let method = request.method
-              if (method === 'POST' && req.isForm) {
-                const spoofed = (await req.body())._method
-                if (typeof spoofed === 'string' && ['PUT', 'PATCH', 'DELETE'].includes(spoofed.toUpperCase()))
-                  method = spoofed.toUpperCase()
-              }
-              const { route, params, allowed } = this.match(method, host, url.pathname)
-              if (!route) {
-                if (this.publicDir && (request.method === 'GET' || request.method === 'HEAD')) {
-                  const file = serveStatic(this.publicDir, url.pathname, request)
-                  if (file) {
-                    servedFile = true
-                    return file
-                  }
-                }
-                if (allowed.size) {
-                  const allow = [...allowed, ...(allowed.has('GET') ? ['HEAD'] : [])].join(', ')
-                  return json(
-                    { title: 'Method Not Allowed', status: 405, code: 'http.method_not_allowed', requestId },
-                    { status: 405, headers: { allow } },
-                  )
-                }
-                throw new NotFoundError('route')
-              }
-              routeName = route.name
-              routePath = route.path
-              // the same URL answers a submit and a live validation: caches must keep them apart
-              if (route.validates || isHandlerClass(route.action)) ctx.response.header('vary', 'X-Cslug-Validate')
-              span.updateName(`${method} ${route.path}`)
-              Object.assign(ctx.params, params)
-              Object.assign(ctx, { routeName: route.name })
-              return this.pipeline(ctx, route.middleware, () => this.callAction(ctx, route))
-            }
-            let res: Response
-            try {
-              res = await this.pipeline(ctx, this.global, run)
-            } catch (error) {
-              res = await this.errors.handle(error, ctx)
-              if (res.status >= 500) span.recordError(error)
-            }
-            if (UPGRADED.has(res)) {
-              status = 101
-              return res
-            }
-            res = this.finalize(res, ctx, request.method)
-            status = res.status
-            // only text bodies are cloned: a cloned stream (SSE) could not be cancelled by the client
-            if (instrumentation.active && !servedFile) observed = observable(res) ? res.clone() : res
-            span.setAttributes({ 'http.response.status_code': status, 'http.route': routePath })
-            return res
-          },
-        ),
+        tracer.enabled
+          ? tracer.span(
+              request.method,
+              {
+                kind: 'server',
+                parent: request.headers.get('traceparent') ?? undefined,
+                attributes: { 'http.request.method': request.method, 'url.path': url.pathname, 'server.address': host },
+              },
+              serve,
+            )
+          : serve(NOOP_SPAN),
       )
     } finally {
       await scope.dispose()
@@ -278,7 +345,7 @@ export class HttpKernel {
               routePath,
               status,
               ms: Math.round(ms * 10) / 10,
-              ip,
+              ip: req.ip(),
               headers: headerRecord(request.headers),
               query: req.queryAll(),
               payload: input,
@@ -289,41 +356,48 @@ export class HttpKernel {
           ),
         )
       }
-      this.log.info('request', {
-        method: request.method,
-        path: url.pathname,
-        status,
-        ms: Math.round(ms * 10) / 10,
-        route: routeName,
-        requestId,
-        ...(traceId ? { traceId } : {}),
-      })
+      if (this.log.isEnabled('info'))
+        this.log.info('request', {
+          method: request.method,
+          path: url.pathname,
+          status,
+          ms: Math.round(ms * 10) / 10,
+          route: routeName,
+          requestId,
+          ...(traceId ? { traceId } : {}),
+        })
     }
   }
 
+  /**
+   * Add `ctx.response`'s headers and status and the request id. The response's own headers are edited in place, and a
+   * new Response is built only when the status changes or for HEAD (or when the headers are immutable).
+   */
   private finalize(res: Response, ctx: HttpContext, method: string): Response {
-    const headers = new Headers(res.headers)
-    ctx.response.headers.forEach((v, k) => {
-      if (k === 'set-cookie') headers.append(k, v)
-      else if (k === 'vary' && headers.has(k)) {
-        const all = new Set([...(headers.get(k) as string).split(','), ...v.split(',')].map((x) => x.trim()))
-        headers.set(k, [...all].filter(Boolean).join(', '))
-      } else if (!headers.has(k)) headers.set(k, v)
-    })
-    headers.set('x-request-id', ctx.requestId)
     const status = ctx.response.status ?? res.status
+    if (status === res.status && method !== 'HEAD') {
+      try {
+        mergeHeaders(res.headers, ctx)
+        return res
+      } catch {
+        // immutable headers (a response passed through from fetch()): copy below
+      }
+    }
+    const headers = new Headers(res.headers)
+    mergeHeaders(headers, ctx)
     return new Response(method === 'HEAD' ? null : res.body, { status, statusText: res.statusText, headers })
   }
 
   private pipeline(ctx: HttpContext, middleware: Middleware[], last: Next): Promise<Response> {
-    const fns: MiddlewareFn[] = middleware.map((m) =>
-      isMiddlewareClass(m)
-        ? (c, next) => (ctx.scope.resolve(m) as { handle: MiddlewareFn }).handle(c, next)
-        : (m as MiddlewareFn),
-    )
     const dispatch = (i: number): Promise<Response> => {
-      const fn = fns[i]
-      return fn ? Promise.resolve(fn(ctx, () => dispatch(i + 1))) : last()
+      const m = middleware[i]
+      if (m === undefined) return last()
+      const next = () => dispatch(i + 1)
+      return Promise.resolve(
+        isClass(m)
+          ? (ctx.scope.resolve(m) as { handle: MiddlewareFn }).handle(ctx, next)
+          : (m as MiddlewareFn)(ctx, next),
+      )
     }
     return dispatch(0)
   }
@@ -387,8 +461,18 @@ export class HttpKernel {
     return new Response(null, { status: 204, headers: { 'x-cslug-validated': '1' } })
   }
 
+  /** Config the kernel reads on every request, read once (config is frozen once the app has started). */
+  private cached?: { defaultLocale: string; trustedProxies: string[] }
+  private settings() {
+    this.cached ??= {
+      defaultLocale: this.app.config<string | undefined>('i18n.default') ?? 'en',
+      trustedProxies: this.app.config<string[] | undefined>('http.trustedProxies') ?? [],
+    }
+    return this.cached
+  }
+
   private clientIp(request: Request, socketIp: string | undefined): string | undefined {
-    const trusted = this.app.config<string[] | undefined>('http.trustedProxies') ?? []
+    const trusted = this.settings().trustedProxies
     const loopback = socketIp === '127.0.0.1' || socketIp === '::1' || socketIp?.startsWith('::ffff:127.') === true
     const isTrusted =
       socketIp !== undefined && (trusted.includes(socketIp) || (trusted.includes('loopback') && loopback))
@@ -417,7 +501,7 @@ export class HttpKernel {
       fetch: async (req, server) => {
         this.inFlight++
         try {
-          const res = await this.handle(req, { ip: server.requestIP(req)?.address, server })
+          const res = await this.handle(req, { ip: () => server.requestIP(req)?.address, server })
           return UPGRADED.has(res) ? undefined : res
         } finally {
           this.inFlight--
@@ -486,6 +570,19 @@ export class HttpKernel {
   }
 }
 
+/** `ctx.response`'s headers into `headers` (cookies appended, Vary merged, others only when unset), then the id. */
+function mergeHeaders(headers: Headers, ctx: HttpContext): void {
+  if (ctx.response.hasHeaders)
+    ctx.response.headers.forEach((v, k) => {
+      if (k === 'set-cookie') headers.append(k, v)
+      else if (k === 'vary' && headers.has(k)) {
+        const all = new Set([...(headers.get(k) as string).split(','), ...v.split(',')].map((x) => x.trim()))
+        headers.set(k, [...all].filter(Boolean).join(', '))
+      } else if (!headers.has(k)) headers.set(k, v)
+    })
+  headers.set('x-request-id', ctx.requestId)
+}
+
 const OBSERVED_TYPES = /^(application\/(.+\+)?json|text\/(html|plain|xml|csv)|application\/(.+\+)?xml)/
 const OBSERVED_LIMIT = 64 * 1024
 
@@ -523,9 +620,17 @@ const tlsOptions = ({ cert, key }: TlsFiles) => {
   return { cert: Bun.file(cert), key: Bun.file(key) }
 }
 
-const isClass = (v: unknown): v is new (...a: never[]) => unknown =>
-  typeof v === 'function' && /^class[\s{]/.test(Function.prototype.toString.call(v))
-const isMiddlewareClass = (m: Middleware) => isClass(m)
+/** Whether a function is a class (decided from its source once per function, then remembered). */
+const classes = new WeakMap<object, boolean>()
+const isClass = (v: unknown): v is new (...a: never[]) => unknown => {
+  if (typeof v !== 'function') return false
+  let known = classes.get(v)
+  if (known === undefined) {
+    known = /^class[\s{]/.test(Function.prototype.toString.call(v))
+    classes.set(v, known)
+  }
+  return known
+}
 
 /** A handler's return value → Response. */
 export async function toResponse(result: unknown, ctx: HttpContext): Promise<Response> {
