@@ -9,11 +9,26 @@ export interface Responsable {
 export const isResponsable = (v: unknown): v is Responsable =>
   typeof v === 'object' && v !== null && typeof (v as Responsable).toResponse === 'function'
 
+const JSON_TYPE = 'application/json; charset=utf-8'
+const bigintSafe = (_k: string, v: unknown) => (typeof v === 'bigint' ? v.toString() : v)
+
+/** `JSON.stringify` without a replacer (much faster); bigint values, which it cannot encode, retry with one. */
+function stringify(data: unknown): string {
+  try {
+    return JSON.stringify(data)
+  } catch (error) {
+    if (error instanceof TypeError && /bigint/i.test(error.message)) return JSON.stringify(data, bigintSafe)
+    throw error
+  }
+}
+
 /** JSON with bigint → string, Date → ISO, and `toJSON()` (Money) respected. */
 export function json(data: unknown, init: ResponseInit = {}): Response {
-  const body = JSON.stringify(data, (_k, v) => (typeof v === 'bigint' ? v.toString() : v))
+  const body = stringify(data)
+  // no headers given: a plain object is cheaper than building a Headers to ask it for content-type
+  if (init.headers === undefined) return new Response(body, { ...init, headers: { 'content-type': JSON_TYPE } })
   const headers = new Headers(init.headers)
-  if (!headers.has('content-type')) headers.set('content-type', 'application/json; charset=utf-8')
+  if (!headers.has('content-type')) headers.set('content-type', JSON_TYPE)
   return new Response(body, { ...init, headers })
 }
 

@@ -27,12 +27,31 @@ export class HttpRequest {
   private parsed?: Promise<Record<string, unknown>>
   readonly url: URL
 
+  private ipFor?: () => string | undefined
+  private ipValue?: string
+
+  /**
+   * `ip` may be a function: the kernel passes one so the socket address (and `X-Forwarded-For`) is looked up only when
+   * something asks. `url` is the already-parsed `raw_.url`, when the caller has one.
+   */
   constructor(
     readonly raw_: Request,
     private readonly scope: Container,
-    readonly ip_: string | undefined,
+    ip: string | undefined | (() => string | undefined),
+    url?: URL,
   ) {
-    this.url = new URL(raw_.url)
+    this.url = url ?? new URL(raw_.url)
+    if (typeof ip === 'function') this.ipFor = ip
+    else this.ipValue = ip
+  }
+
+  /** The client IP (see `ip()`). */
+  get ip_(): string | undefined {
+    if (this.ipFor) {
+      this.ipValue = this.ipFor()
+      this.ipFor = undefined
+    }
+    return this.ipValue
   }
 
   get method(): string {
@@ -202,7 +221,21 @@ const isCslugSchema = (s: unknown): s is Schema => typeof s === 'object' && s !=
 
 /** Outgoing response details set by the handler (cookies, extra headers). */
 export class ResponseBuilder {
-  readonly headers = new Headers()
+  private _headers?: Headers
+  /** Headers to add to the response (created on first use: most requests add none). */
+  get headers(): Headers {
+    this._headers ??= new Headers()
+    return this._headers
+  }
+  /** Whether anything was added to `headers` (the kernel can then skip merging). */
+  get hasHeaders(): boolean {
+    if (!this._headers) return false
+    let any = false
+    this._headers.forEach(() => {
+      any = true
+    })
+    return any
+  }
   status?: number
 
   header(name: string, value: string): this {

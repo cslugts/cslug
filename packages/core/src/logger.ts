@@ -106,7 +106,14 @@ export class Logger {
   constructor(
     private readonly options: LoggerOptions = {},
     shared?: Sink[],
+    inherited?: { redactKeys: string[] },
   ) {
+    // a child (one per request): the parent already worked out the targets and the redacted keys
+    if (shared && inherited && !options.redact) {
+      this.sinks = shared
+      this.redactKeys = inherited.redactKeys
+      return
+    }
     const envLevel = process.env.LOG_LEVEL?.toLowerCase()
     const envFormat = process.env.LOG_FORMAT?.toLowerCase()
     const level = options.level ?? (envLevel && LEVEL_NAMES.has(envLevel) ? (envLevel as LogLevel) : 'info')
@@ -153,7 +160,10 @@ export class Logger {
   }
 
   child(bindings: LogFields): Logger {
-    return new Logger({ ...this.options, bindings: { ...this.options.bindings, ...bindings } }, this.sinks)
+    const { redact: _, ...options } = this.options
+    return new Logger({ ...options, bindings: { ...this.options.bindings, ...bindings } }, this.sinks, {
+      redactKeys: this.redactKeys,
+    })
   }
 
   isEnabled(level: LogLevel): boolean {

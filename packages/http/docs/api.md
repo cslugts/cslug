@@ -95,7 +95,7 @@ Function middleware `(ctx, next) => Response`, or a class with `handle(ctx, next
 
 ## Kernel
 
-`HttpKernel.handle(request)` (no port: used by tests), `listen({ port?, hostname?, reusePort?, tls? })` (`tls`:
+`HttpKernel.handle(request, { ip? })` (no port: used by tests; `ip` is the socket address, or a function that returns it, called only when `ctx.request.ip()` is first read), `listen({ port?, hostname?, reusePort?, tls? })` (`tls`:
 `{ cert, key }`, paths to PEM files; a missing file is named in the error), `stop(timeoutMs)` (waits for
 in-flight requests, then closes the rest), `health('live' | 'ready')` (runs checks tagged `HEALTH_CHECKS`, e.g.
 the database's). One log line per request: method, path, status, ms, route, requestId.

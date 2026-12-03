@@ -8,23 +8,26 @@ import { csrf, session } from './web'
 export { csrf, locale, type SessionOptions, session, throttle } from './web'
 
 /** Security headers on every response (CSP is opt-in: it depends on your assets). */
-export const securityHeaders =
-  (options: { hsts?: boolean; csp?: string; frameOptions?: 'DENY' | 'SAMEORIGIN' } = {}): MiddlewareFn =>
-  async (ctx, next) => {
+export const securityHeaders = (
+  options: { hsts?: boolean; csp?: string; frameOptions?: 'DENY' | 'SAMEORIGIN' } = {},
+): MiddlewareFn => {
+  const frameOptions = options.frameOptions ?? 'DENY'
+  // without `hsts`, on in production: `app.env` is read on the first request (config is frozen once started)
+  let hsts = options.hsts
+  return async (ctx, next) => {
     const res = await next()
     const h = res.headers
-    const set = (k: string, v: string) => {
-      if (!h.has(k)) h.set(k, v)
-    }
-    set('x-content-type-options', 'nosniff')
-    set('x-frame-options', options.frameOptions ?? 'DENY')
-    set('referrer-policy', 'strict-origin-when-cross-origin')
-    set('cross-origin-opener-policy', 'same-origin')
-    if (options.csp) set('content-security-policy', options.csp)
-    if (options.hsts ?? ctx.app.config('app.env') === 'production')
-      set('strict-transport-security', 'max-age=31536000; includeSubDomains')
+    hsts ??= ctx.app.config('app.env') === 'production'
+    if (!h.has('x-content-type-options')) h.set('x-content-type-options', 'nosniff')
+    if (!h.has('x-frame-options')) h.set('x-frame-options', frameOptions)
+    if (!h.has('referrer-policy')) h.set('referrer-policy', 'strict-origin-when-cross-origin')
+    if (!h.has('cross-origin-opener-policy')) h.set('cross-origin-opener-policy', 'same-origin')
+    if (options.csp && !h.has('content-security-policy')) h.set('content-security-policy', options.csp)
+    if (hsts && !h.has('strict-transport-security'))
+      h.set('strict-transport-security', 'max-age=31536000; includeSubDomains')
     return res
   }
+}
 
 const SIZE = /^(\d+(?:\.\d+)?)\s*(b|kb|mb|gb)$/i
 const bytes = (size: string | number) => {
@@ -37,10 +40,10 @@ const bytes = (size: string | number) => {
 }
 
 /** 413 when the declared body size is over the limit: `bodyLimit('1mb')`, `bodyLimit('20mb')` for uploads. */
-export const bodyLimit =
-  (limit: string | number): MiddlewareFn =>
-  async (ctx, next) => {
-    const max = bytes(limit)
+export const bodyLimit = (limit: string | number): MiddlewareFn => {
+  let max: number | undefined // parsed on the first request, then reused
+  return async (ctx, next) => {
+    max ??= bytes(limit)
     const declared = Number(ctx.request.header('content-length') ?? 0)
     if (declared > max) {
       throw Object.assign(new CslugError('http.payload_too_large', `The request body is larger than ${limit}.`), {
@@ -51,6 +54,7 @@ export const bodyLimit =
     ctx.request.maxBodyBytes = Math.min(ctx.request.maxBodyBytes ?? Number.POSITIVE_INFINITY, max)
     return next()
   }
+}
 
 /** Abort the handler's work after a duration (`ctx.signal` fires) and answer 503. */
 export const timeout =
