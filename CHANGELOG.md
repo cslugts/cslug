@@ -2,7 +2,9 @@
 
 All `@cslug/*` packages share one version (lockstep). Entries are grouped by package.
 
-## Unreleased
+## 0.27.0 (2026-12-03)
+
+The HTTP kernel does about 60% less work per request; `HttpKernel.handle()` accepts `ip` as a function.
 
 ### Performance
 - **http:** a request costs about 60% less CPU inside the kernel (`scripts/bench-http.ts`: 22.5 → 8.9 µs for a JSON
